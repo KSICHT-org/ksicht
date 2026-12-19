@@ -499,11 +499,8 @@ class MySubmissionsView(TemplateView):
 
         for application in applications:
             grade = application.grade
-            series_list = (
-                GradeSeries.objects.filter(grade=grade)
-                .prefetch_related("tasks")
-                .order_by("-series")
-            )
+            ranking_applications = grade.ranking_applications()
+            series_list = grade.series.prefetch_related("tasks").order_by("-series")
 
             submissions = {
                 s.task_id: s
@@ -580,7 +577,9 @@ class MySubmissionsView(TemplateView):
                 cumulative_points = None
                 if series.results_published:
                     try:
-                        rankings = series.get_rankings()
+                        rankings = series.get_rankings(
+                            _applications_cache=ranking_applications
+                        )
                         rank_entry = next((r for r in rankings["listing"] if r[0].pk == application.pk), None)
                         if rank_entry:
                             rank = rank_entry[1]

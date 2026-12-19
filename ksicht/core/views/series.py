@@ -26,7 +26,6 @@ class SeriesResultsView(DetailView):
     queryset = (
         models.GradeSeries.objects.filter(results_published=True)
         .select_related("grade")
-        .prefetch_related("tasks")
     )
 
     def get_context_data(self, **kwargs):
@@ -34,14 +33,31 @@ class SeriesResultsView(DetailView):
         series = data["object"]
 
         # Determine if this is the last series in the grade
-        all_series = list(
-            models.GradeSeries.objects.filter(grade=series.grade).order_by("series")
-        )
+        all_series = list(series.grade.series.order_by("series"))
         is_last_series = len(all_series) > 0 and series == all_series[-1]
         data["is_last_series"] = is_last_series
 
+        # The headers, individual scores, and cumulative maximum use the same tasks.
+        grade_tasks = list(
+            models.Task.objects.filter(
+                series__grade=series.grade, series__series__lte=series.series
+            ).select_related("series")
+        )
+        applications = series.grade.ranking_applications()
+
+        def rankings_for(entry):
+            contributing = [t for t in grade_tasks if t.series.series <= entry.series]
+            entry_tasks = [t for t in contributing if t.series_id == entry.pk]
+            return entry_tasks, entry.get_rankings(
+                _applications_cache=applications,
+                _tasks_cache=entry_tasks,
+                _max_score=sum(t.points for t in contributing) if contributing else None,
+            )
+
+        data["tasks"], rankings = rankings_for(series)
+        data["rankings"] = rankings
+
         if is_last_series:
-            rankings = series.get_rankings()
             max_score = rankings["max_score"] or 0
             successful_ids = set()
 
@@ -58,16 +74,15 @@ class SeriesResultsView(DetailView):
         data["has_previous_series"] = current_index > 0
         if current_index > 0:
             prev_series = all_series[current_index - 1]
-            prev_rankings = prev_series.get_rankings()
+            _, prev_rankings = rankings_for(prev_series)
             prev_by_app = {
                 app.pk: (rank, total_score)
                 for app, rank, _, total_score in prev_rankings["listing"]
             }
 
-            current_rankings = series.get_rankings()
             rank_changes = {}
             score_changes = {}
-            for application, rank, _, total_score in current_rankings["listing"]:
+            for application, rank, _, total_score in rankings["listing"]:
                 prev_data = prev_by_app.get(application.pk)
                 if prev_data is not None:
                     prev_rank, prev_score = prev_data
