@@ -159,13 +159,13 @@ class SolutionSubmitView(TemplateView):
             messages.add_message(
                 self.request,
                 messages.SUCCESS,
-                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo <strong>úspěšně odesláno</strong>.",
+                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo úspěšně odesláno.",
             )
         else:
             messages.add_message(
                 self.request,
                 messages.SUCCESS,
-                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo <strong>nahrazeno novou verzí</strong>.",
+                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo nahrazeno novou verzí.",
             )
 
 
@@ -181,7 +181,7 @@ class SolutionSubmitDeleteView(DeleteView):
             messages.add_message(
                 self.request,
                 messages.SUCCESS,
-                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {object.task.title} bylo <strong>smazáno</strong>.",
+                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {object.task.title} bylo smazáno.",
             )
             return super().delete(request, *args, **kwargs)
 
