@@ -1,5 +1,3 @@
-import logging
-
 from cuser.forms import AuthenticationForm, UserChangeForm, UserCreationForm
 from django import forms
 from django.contrib.auth import authenticate
@@ -281,9 +279,6 @@ class KsichtEditProfileForm(UserChangeForm, KsichtProfileMixin):
     def save(self, commit=True):
         user = super().save(commit)
         cd = self.cleaned_data
-
-        logger = logging.getLogger(__name__)
-        logger.error(user.is_applied_in_current_grade())
 
         user.save()
 
