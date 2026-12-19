@@ -4,27 +4,27 @@
     "description": "",
     "main": "index.js",
     "dependencies": {
-        "@fontsource/inter": "^5.3.0",
+        "@fontsource/inter": "^5.3.2",
         "@vizuaalog/bulmajs": "^0.12.2",
         "bulma": "^1.0.4",
-        "core-js": "^3.48.0",
-        "webpack-bundle-tracker": "^3.2.3"
+        "core-js": "^3.52.0",
+        "webpack-bundle-tracker": "^3.2.4"
     },
     "devDependencies": {
-        "@babel/core": "^7.29.0",
-        "@babel/preset-env": "^7.29.0",
-        "@fortawesome/fontawesome-free": "^7.2.0",
-        "babel-loader": "^10.0.0",
-        "concurrently": "^10.0.3",
-        "css-loader": "^7.1.4",
+        "@babel/core": "^8.1.9",
+        "@babel/preset-env": "^8.1.5",
+        "@fortawesome/fontawesome-free": "^7.3.1",
+        "babel-loader": "^10.1.1",
+        "concurrently": "^10.1.0",
+        "css-loader": "^7.1.5",
         "css-minimizer-webpack-plugin": "^8.0.0",
-        "mini-css-extract-plugin": "^2.10.0",
-        "sass": "^1.97.3",
-        "sass-loader": "^16.0.7",
-        "serialize-javascript": "^7.0.3",
-        "terser-webpack-plugin": "^5.3.16",
-        "webpack": "^5.105.3",
-        "webpack-cli": "^6.0.1"
+        "mini-css-extract-plugin": "^2.10.2",
+        "sass": "^2.1.0",
+        "sass-loader": "^17.2.0",
+        "serialize-javascript": "^7.1.5",
+        "terser-webpack-plugin": "^5.6.1",
+        "webpack": "^5.114.1",
+        "webpack-cli": "^7.3.3"
     },
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1"
@@ -41,6 +41,7 @@
     },
     "homepage": "https://github.com/ksicht-org/ksicht/#readme",
     "overrides": {
-        "serialize-javascript": "^7.0.3"
+        "serialize-javascript": "^7.1.5",
+        "css-what": "^8.1.0"
     }
 }
