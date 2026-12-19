@@ -167,8 +167,8 @@ def prepare_submission_for_export(in_file, label: str):
 
     out_normal = PdfFileWriter()
     for page in in_pdf.pages:
-        page.merge_page(memo_page)
         out_normal.add_page(page)
+        out_normal.pages[-1].merge_page(memo_page)
 
     # Write normal version to buffer, then create duplex from it
     normal_buf = io.BytesIO()
