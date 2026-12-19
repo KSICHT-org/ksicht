@@ -5,7 +5,6 @@
 {% block header_sub %}<h3 class="subtitle">{{ object.get_series_display }} série ročníku {{ object.grade }}</h3>{% endblock %}
 
 {% block article %}
-    {% with object.get_rankings as rankings %}
         {% if is_last_series %}
         <p class="is-size-7 has-text-grey mb-3">
             <i class="fas fa-award" style="color: #d4a843; font-size: 0.7em; opacity: 0.8;"></i>  úspěšný řešitel &ndash; řešitel, který získal alespoň 50&nbsp;% z celkového počtu bodů nebo se umístil do 30. místa
@@ -42,7 +41,7 @@
                         {% endif %}
                         <td>Lapis Philosophorum</td>
                         <td class="has-text-centered">5.</td>
-                        {% for task in object.tasks.all %}
+                        {% for task in tasks %}
                             <td class="has-text-centered">{{ task.points|floatformat:2 }}</td>
                         {% endfor %}
                         <td class="has-text-centered"><strong>{{ rankings.max_score|floatformat:2 }}</strong></td>
@@ -104,5 +103,4 @@
                 </tbody>
             </table>
         </div>
-    {% endwith %}
 {% endblock %}

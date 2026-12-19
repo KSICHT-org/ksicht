@@ -169,6 +169,15 @@ class Grade(models.Model):
             )
         return self._prefetched_series
 
+    def ranking_applications(self, exclude_submissionless: bool = True):
+        """Return the ordered participants shared by this grade's series rankings."""
+        applications = self.applications.select_related("participant__user").order_by(
+            "created_at"
+        )
+        if exclude_submissionless:
+            applications = applications.exclude(solution_submissions=None)
+        return applications
+
     def get_current_series(self):
         """Return first series that can still accept solution submissions from participants."""
         return (
@@ -301,7 +310,7 @@ class GradeSeries(models.Model):
     def get_rankings(
         self,
         exclude_submissionless: bool = True,
-        _applications_cache: Optional[list["GradeApplication"]] = None,
+        _applications_cache: Optional[list["GradeApplication"] | models.QuerySet["GradeApplication"]] = None,
         _tasks_cache: Optional[list["Task"]] = None,
         _submissions_cache: Optional[list["TaskSolutionSubmission"]] = None,
         _max_score: Optional[Decimal] = None,
@@ -322,16 +331,11 @@ class GradeSeries(models.Model):
         """
         # Only applications with an actual solution submission
         if _applications_cache is None:
-            applications = self.grade.applications.select_related(
-                "participant__user"
-            ).order_by("created_at")
-
-            if exclude_submissionless:
-                applications = applications.exclude(solution_submissions=None)
+            applications = self.grade.ranking_applications(exclude_submissionless)
         else:
             applications = _applications_cache
 
-        tasks = _tasks_cache or self.tasks.all()
+        tasks = self.tasks.all() if _tasks_cache is None else _tasks_cache
 
         if _submissions_cache is None:
             submissions = TaskSolutionSubmission.objects.filter(
