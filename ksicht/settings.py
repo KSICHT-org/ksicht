@@ -269,9 +269,14 @@ SENTRY_DSN = os.environ.get("SENTRY_DSN")
 if SENTRY_DSN:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        # Add data like request headers and IP for users,
-        # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
-        send_default_pii=True,
+        # Control automatically collected data (replaces removed send_default_pii in sentry-sdk 3.x),
+        # see https://docs.sentry.io/platforms/python/configuration/options/#data_collection for more info
+        data_collection={
+            "user_info": True,
+            "http_headers": {"request": {"mode": "denylist"}},
+            "cookies": {"mode": "denylist"},
+            "url_query_params": {"mode": "denylist"},
+        },
         environment="development" if DEBUG else "production",
     )
 
