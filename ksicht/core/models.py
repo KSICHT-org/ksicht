@@ -51,8 +51,15 @@ def create_grade_application(sender, user: User, **kwargs):
         logger.error("User %r has been activated but has no participant profile", user)
         return
 
+    participant = user.participant_profile
+    if participant.school_year == Participant.GRADE_CHOICES[0][0]:
+        return
+
     if current_grade := Grade.objects.get_current():
-        user.participant_profile.applications.add(current_grade)
+        participant.applications.add(
+            current_grade,
+            through_defaults={"participant_current_grade": participant.school_year},
+        )
 
 
 class GradeManager(models.Manager):

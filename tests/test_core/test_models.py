@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+from django_registration.signals import user_activated
 
 from ksicht.core import models
 
@@ -20,6 +21,37 @@ def sample_grades():
     )
 
     return g1, g2, g3
+
+
+@pytest.mark.parametrize("school_year, should_enroll", (("2", True), ("5", False)))
+def test_user_activated_enrolls_non_graduates_with_profile_school_year(
+    school_year, should_enroll
+):
+    today = date.today()
+    grade = models.Grade.objects.create(
+        school_year="Current activation",
+        start_date=today - timedelta(days=1),
+        end_date=today + timedelta(days=1),
+    )
+    user = models.User.objects.create(email="activated@example.com")
+    participant = models.Participant.objects.create(
+        user=user,
+        street="",
+        city="",
+        zip_code="",
+        country="cz",
+        school="--jiná--",
+        school_year=school_year,
+    )
+
+    user_activated.send(sender=models.User, user=user)
+
+    application = models.GradeApplication.objects.filter(
+        participant=participant, grade=grade
+    ).first()
+    assert (application is not None) is should_enroll
+    if should_enroll:
+        assert application.participant_current_grade == school_year
 
 
 @pytest.mark.parametrize(
