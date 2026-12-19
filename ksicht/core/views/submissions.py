@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.cache import never_cache
 from django.views.generic import FormView, TemplateView
 from django.views.generic.edit import DeleteView
 
@@ -158,13 +159,13 @@ class SolutionSubmitView(TemplateView):
             messages.add_message(
                 self.request,
                 messages.SUCCESS,
-                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo <strong>úspěšně odesláno</strong>.",
+                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo úspěšně odesláno.",
             )
         else:
             messages.add_message(
                 self.request,
                 messages.SUCCESS,
-                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo <strong>nahrazeno novou verzí</strong>.",
+                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {task} bylo nahrazeno novou verzí.",
             )
 
 
@@ -180,7 +181,7 @@ class SolutionSubmitDeleteView(DeleteView):
             messages.add_message(
                 self.request,
                 messages.SUCCESS,
-                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {object.task.title} bylo <strong>smazáno</strong>.",
+                f"<i class='fas fa-check-circle notification-icon'></i> Řešení úlohy {object.task.title} bylo smazáno.",
             )
             return super().delete(request, *args, **kwargs)
 
@@ -199,7 +200,8 @@ class SolutionSubmitDeleteView(DeleteView):
 
 
 @method_decorator(
-    [permission_required("core.change_solution_submission_presence")], name="dispatch"
+    [permission_required("core.change_solution_submission_presence"), never_cache],
+    name="dispatch"
 )
 class SubmissionOverview(FormView):
     form_class = formset_factory(
@@ -252,11 +254,22 @@ class SubmissionOverview(FormView):
 
             return i
 
+        if self.request.method == "POST":
+            participants_by_id = {str(p.user_id): p for p in participants}
+            total = int(self.request.POST.get("form-TOTAL_FORMS", 0))
+            indexed = []
+            for i in range(total):
+                pid = self.request.POST.get(f"form-{i}-participant")
+                if pid is not None and pid in participants_by_id:
+                    indexed.append((i, participants_by_id[pid]))
+        else:
+            indexed = list(enumerate(participants))
+
         return {
             **super().get_form_kwargs(),
             "initial": {
                 i: _build_initial(participant)
-                for i, participant in enumerate(participants)
+                for i, participant in indexed
             },
             "form_kwargs": {
                 str(i): {
@@ -268,7 +281,7 @@ class SubmissionOverview(FormView):
                     ],
                     "tasks": tasks,
                 }
-                for i, participant in enumerate(participants)
+                for i, participant in indexed
             },
         }
 
@@ -322,7 +335,12 @@ class SubmissionOverview(FormView):
         TaskSolutionSubmission.objects.bulk_create(to_create)
 
         if len(filtering) > 0:
-            TaskSolutionSubmission.objects.filter(reduce(or_, filtering)).delete()
+            TaskSolutionSubmission.objects.filter(
+                reduce(or_, filtering),
+                score__isnull=True,
+            ).filter(
+                models.Q(file="") | models.Q(file__isnull=True)
+            ).delete()
 
         messages.add_message(
             self.request,
