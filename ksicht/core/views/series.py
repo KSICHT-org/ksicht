@@ -33,6 +33,9 @@ class SeriesResultsView(DetailView):
         data = super().get_context_data(**kwargs)
         series = data["object"]
 
+        rankings = series.get_rankings()
+        data["rankings"] = rankings
+
         # Determine if this is the last series in the grade
         all_series = list(
             models.GradeSeries.objects.filter(grade=series.grade).order_by("series")
@@ -41,7 +44,6 @@ class SeriesResultsView(DetailView):
         data["is_last_series"] = is_last_series
 
         if is_last_series:
-            rankings = series.get_rankings()
             max_score = rankings["max_score"] or 0
             successful_ids = set()
 
@@ -64,7 +66,7 @@ class SeriesResultsView(DetailView):
                 for app, rank, _, total_score in prev_rankings["listing"]
             }
 
-            current_rankings = series.get_rankings()
+            current_rankings = rankings
             rank_changes = {}
             score_changes = {}
             for application, rank, _, total_score in current_rankings["listing"]:
