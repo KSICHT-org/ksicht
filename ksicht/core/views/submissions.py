@@ -1,4 +1,4 @@
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
 from decimal import Decimal
 from functools import reduce
 from operator import or_
@@ -519,7 +519,7 @@ class MySubmissionsView(TemplateView):
 
         for application in applications:
             grade = application.grade
-            series_list = (
+            series_list = list(
                 GradeSeries.objects.filter(grade=grade)
                 .prefetch_related("tasks")
                 .order_by("-series")
@@ -529,9 +529,36 @@ class MySubmissionsView(TemplateView):
                 s.task_id: s
                 for s in TaskSolutionSubmission.objects.filter(
                     application=application,
-                )
-                .select_related("task")
+                ).select_related("task")
             }
+
+            ranks_by_series = {}
+            if submissions and any(s.results_published for s in series_list):
+                grade_app_ids = list(
+                    grade.applications.exclude(solution_submissions=None)
+                    .order_by("created_at")
+                    .values_list("pk", flat=True)
+                )
+                scores_per_series = defaultdict(lambda: defaultdict(lambda: Decimal("0")))
+                for app_id, series_nr, score in (
+                    TaskSolutionSubmission.objects.filter(application__grade=grade)
+                    .values_list("application_id", "task__series__series", "score")
+                ):
+                    scores_per_series[int(series_nr)][app_id] += score or Decimal("0")
+
+                cumulative = {aid: Decimal("0") for aid in grade_app_ids}
+                total_in_grade = len(grade_app_ids)
+                for s in reversed(series_list):
+                    for aid, s_score in scores_per_series.get(int(s.series), {}).items():
+                        if aid in cumulative:
+                            cumulative[aid] += s_score
+                    if s.results_published and application.pk in cumulative:
+                        ordered = sorted(grade_app_ids, key=cumulative.__getitem__, reverse=True)
+                        ranks_by_series[s.pk] = (
+                            ordered.index(application.pk) + 1,
+                            cumulative[application.pk],
+                            total_in_grade,
+                        )
 
             series_data = []
             for series in series_list:
@@ -595,19 +622,9 @@ class MySubmissionsView(TemplateView):
                         if series.results_published:
                             total_points += submission.score or Decimal("0")
 
-                rank = None
-                total_participants = None
-                cumulative_points = None
-                if series.results_published:
-                    try:
-                        rankings = series.get_rankings()
-                        rank_entry = next((r for r in rankings["listing"] if r[0].pk == application.pk), None)
-                        if rank_entry:
-                            rank = rank_entry[1]
-                            cumulative_points = rank_entry[3]
-                            total_participants = len(rankings["listing"])
-                    except Exception:
-                        pass
+                rank, cumulative_points, total_participants = ranks_by_series.get(
+                    series.pk, (None, None, None)
+                )
 
                 series_data.append(
                     {
@@ -625,15 +642,10 @@ class MySubmissionsView(TemplateView):
                     }
                 )
 
-            final_rank = None
-            final_total_participants = None
-            final_total_points = None
-            published_series_with_rank = [s for s in series_data if s["results_published"] and s.get("rank")]
-            if published_series_with_rank:
-                latest_pub = published_series_with_rank[0]
-                final_rank = latest_pub["rank"]
-                final_total_participants = latest_pub["total_participants"]
-                final_total_points = latest_pub["cumulative_points"]
+            latest_pub = next((s for s in series_data if s["rank"] is not None), None)
+            final_rank = latest_pub["rank"] if latest_pub else None
+            final_total_participants = latest_pub["total_participants"] if latest_pub else None
+            final_total_points = latest_pub["cumulative_points"] if latest_pub else None
 
             grades_data.append(
                 {
