@@ -1,5 +1,5 @@
 # Build image
-FROM python:3.12-slim-bookworm AS build
+FROM python:3.14-slim-trixie AS build
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -22,7 +22,7 @@ RUN pip install --upgrade pip && \
 
 # ------------------------------------------------------------------------------
 # Production image
-FROM python:3.12-slim-bookworm
+FROM python:3.14-slim-trixie
 
 ENV PYTHONPATH=/ksicht
 ENV DJANGO_SETTINGS_MODULE=ksicht.settings
