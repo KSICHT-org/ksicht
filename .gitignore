@@ -18,3 +18,4 @@ static
 media/*
 .excluded
 .agents
+graphify-out/
