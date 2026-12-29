@@ -24,8 +24,12 @@ from django.views.generic import RedirectView, TemplateView
 from django_registration.backends.activation import views as reg_views
 
 from . import forms, views
+from .sitemaps import EventSitemap, StaticViewSitemap
 
-sitemaps = {}
+sitemaps = {
+    "static": StaticViewSitemap,
+    "events": EventSitemap,
+}
 
 urlpatterns = (
     [
@@ -38,6 +42,11 @@ urlpatterns = (
             sitemap,
             {"sitemaps": sitemaps},
             name="django.contrib.sitemaps.views.sitemap",
+        ),
+        path(
+            "robots.txt",
+            TemplateView.as_view(template_name="robots.txt", content_type="text/plain"),
+            name="robots_txt",
         ),
         path(
             "ucet/prihlaseni/",
