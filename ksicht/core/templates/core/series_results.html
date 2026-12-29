@@ -41,7 +41,7 @@
                     {% endif %}
                     <td>Lapis Philosophorum</td>
                     <td class="has-text-centered">5.</td>
-                    {% for task in object.tasks.all %}
+                    {% for task in tasks %}
                         <td class="has-text-centered">{{ task.points|floatformat:2 }}</td>
                     {% endfor %}
                     <td class="has-text-centered"><strong>{{ rankings.max_score|floatformat:2 }}</strong></td>
