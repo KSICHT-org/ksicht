@@ -451,14 +451,34 @@ class SolutionExportView(View):
                 )
             )
 
-        response = HttpResponse(content_type="application/pdf")
-        filename = quote(f"{self.task} - export řešení")
-        response["Content-Disposition"] = f"attachment; filename*=UTF-8''{filename}.pdf"
         is_duplex = bool(request.GET.get("duplex"))
         solution_files = []
 
         for s in submitted_solutions:
-            solution_files.append(s.file_for_export_normal)
+            if not s.file_for_export_normal:
+                s.prepare_for_export()
+            if s.file_for_export_normal:
+                solution_files.append(s.file_for_export_normal)
+
+        if not solution_files:
+            messages.add_message(
+                self.request,
+                messages.WARNING,
+                "<i class='fas fa-exclamation-circle notification-icon'></i> Žádné řešení neobsahuje přiložené soubory.",
+            )
+            return redirect(
+                reverse(
+                    "core:series_detail",
+                    kwargs={
+                        "grade_id": self.task.series.grade_id,
+                        "pk": self.task.series.pk,
+                    },
+                )
+            )
+
+        response = HttpResponse(content_type="application/pdf")
+        filename = quote(f"{self.task}_export-reseni")
+        response["Content-Disposition"] = f"attachment; filename*=UTF-8''{filename}.pdf"
 
         # Join all files in one large batch.
         pdf.concatenate(solution_files, response, is_duplex)
