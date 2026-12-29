@@ -1,3 +1,5 @@
+import re
+
 from cuser.forms import AuthenticationForm, UserChangeForm, UserCreationForm
 from django import forms
 from django.contrib.auth import authenticate
@@ -34,6 +36,21 @@ phone_validator = validators.RegexValidator(
     r"^\+?[0-9 ]{9,}$",
     "Zadejte platný telefon ve formátu +420 777 123123.",
 )
+
+def normalize_phone(raw_phone: str) -> str:
+    if not raw_phone:
+        return ""
+
+    digits = re.sub(r"[^\d+]", "", raw_phone)
+
+    if digits.startswith("+420") and len(digits) == 13:
+        return f"+420 {digits[4:7]} {digits[7:10]} {digits[10:13]}"
+    if digits.startswith("+421") and len(digits) == 13:
+        return f"+421 {digits[4:7]} {digits[7:10]} {digits[10:13]}"
+    if len(digits) == 9 and digits.isdigit():
+        return f"{digits[0:3]} {digits[3:6]} {digits[6:9]}"
+    
+    return raw_phone.strip()
 
 
 class KsichtProfileMixin(forms.ModelForm):
@@ -109,7 +126,7 @@ class KsichtProfileMixin(forms.ModelForm):
         # Run validation
         phone_validator(phone)
 
-        return phone
+        return normalize_phone(phone)
 
     def clean(self):
         cd = self.cleaned_data

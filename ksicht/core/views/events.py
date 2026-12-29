@@ -10,6 +10,8 @@ from django.utils.decorators import method_decorator
 from django.views.generic import DetailView, ListView, TemplateView
 from django.views.generic.detail import BaseDetailView
 
+from ksicht.forms import normalize_phone
+
 from .decorators import is_participant
 from .. import models
 
@@ -167,10 +169,10 @@ class EventAttendeesExportView(BaseDetailView):
                 "Jméno",
                 "Příjmení",
                 "Status",
-                "(Telefon)",
-                "(Datum narození))",
-                "(Škola)",
-                "(Město)",
+                "Telefon",
+                "Datum narození",
+                "Škola",
+                "Město",
             ]
         )
 
@@ -190,7 +192,9 @@ class EventAttendeesExportView(BaseDetailView):
                 attendee.user.first_name,
                 attendee.user.last_name,
                 "Náhradník" if is_substitute else "Účastník",
-                (participant.phone if participant else None) or attendee.user_phone,
+                normalize_phone(
+                    (participant.phone if participant else None) or attendee.user_phone
+                ),
                 (
                     formats.date_format(birth_date, "SHORT_DATE_FORMAT")
                     if birth_date
