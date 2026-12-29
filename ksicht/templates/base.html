@@ -29,6 +29,7 @@
     {% block head %}{% endblock %}
 </head>
 <body class="layout {% block body_class %}{% endblock %}">
+    <a href="#main-content" class="is-sr-only is-sr-only-focusable">Přejít k hlavnímu obsahu</a>
     {% block body %}
         {% include "includes/announcements.html" %}
 
@@ -72,7 +73,7 @@
         {% endif %}
 
         {% block main %}
-        <main role="main" class="layout-main">
+        <main role="main" class="layout-main" id="main-content">
             {% block content %}{% endblock %}
         </main>
         {% endblock %}
