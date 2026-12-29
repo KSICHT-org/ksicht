@@ -55,7 +55,10 @@ class UserProfileEditView(UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context["no_birth_date"] = self.object.participant_profile.birth_date is None
+        context["no_birth_date"] = (
+            not hasattr(self.object, "participant_profile")
+            or self.object.participant_profile.birth_date is None
+        )
         return context
 
 
