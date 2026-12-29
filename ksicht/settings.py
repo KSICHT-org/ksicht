@@ -152,6 +152,7 @@ DATABASES = {
         "PASSWORD": db.password,
         "HOST": db.host,
         "PORT": db.port,
+        "CONN_MAX_AGE": int(os.environ.get("CONN_MAX_AGE", 600)),
     }
 }
 
