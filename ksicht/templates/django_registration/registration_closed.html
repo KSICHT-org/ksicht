@@ -1,14 +1,17 @@
 {% extends "focused.html" %}
 
-{% block headline %}{% block page_title %}Omlouváme se{% endblock %}{% endblock %}
-{% block header_sub %}<p class="subtitle">Registrace jsou aktuálně pozastaveny.</p>{% endblock %}
+{% block headline %}{% block page_title %}Registrace jsou pozastaveny{% endblock %}{% endblock %}
+{% block header_sub %}<p class="subtitle">Momentálně se nelze registrovat.</p>{% endblock %}
 
 {% block container %}
-    <article class="message is-warning is-light" style="border-radius: 0.5rem;">
+    <article class="message is-warning is-light">
         <div class="message-body is-size-6">
-            <i class="fas fa-exclamation-triangle pr-2 has-text-warning-dark"></i>
-            Pro více informací nás kontaktuj na e-mailu <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
+            <i class="fas fa-exclamation-triangle pr-2" aria-hidden="true"></i>
+            Pro více informací nám napiš na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
         </div>
     </article>
+    <p class="has-text-centered mt-4">
+        <a href="{% url 'login' %}">Přihlášení</a> &nbsp;·&nbsp;
+        <a href="{% url 'core:home' %}">Úvod</a>
+    </p>
 {% endblock %}
-

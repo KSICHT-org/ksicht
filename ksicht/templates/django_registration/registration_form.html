@@ -1,13 +1,16 @@
 {% extends "focused.html" %}
 {% load crispy_forms_tags %}
-{% load webpack_static from webpack_loader %}
+{% load render_bundle from webpack_loader %}
 
 {% block headline %}{% block page_title %}Registrace{% endblock %}{% endblock %}
 
 {% block container %}
-{% crispy form %}
+<div class="box p-5" data-submit-once>
+    {% crispy form %}
+</div>
+{% include "includes/password_strength.html" with input_id="id_password1" %}
 {% endblock %}
 
 {% block after_body %}
-<script src="{% webpack_static "js/user-form.js" %}"></script>
+{% render_bundle 'island_school_selector' %}
 {% endblock %}
