@@ -5,7 +5,8 @@ from django.contrib.auth.decorators import user_passes_test
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 
-from ..models import Grade, Participant
+from ..models.accounts import Participant
+from ..models.grades import Grade
 
 
 def is_participant(
