@@ -1,0 +1,121 @@
+{% extends "page.html" %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{% url 'core:organizers' %}?tab=log">Záznam změn</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">Detail záznamu</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}Detail záznamu změn{% endblock %}
+{% block header_sub %}
+    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 mt-2">
+        <span class="tag is-link is-light is-rounded">{{ entry.get_action_display }}</span>
+        <span class="is-size-6 ks-text-muted is-tabular-nums">{{ entry.created_at|date:"d.m.Y H:i:s" }}</span>
+    </div>
+{% endblock %}
+
+{% block article %}
+    <div class="box mb-5">
+        <div class="columns is-multiline">
+            <div class="column is-6-desktop is-12-tablet">
+                <p class="mb-2"><strong>Shrnutí:</strong> {{ entry.summary }}</p>
+                <p class="mb-2"><strong>Typ / ID záznamu:</strong> {{ entry.target_type }}{% if entry.target_id %} (<code>{{ entry.target_id }}</code>){% endif %}</p>
+                <p class="mb-0">
+                    <strong>Cíl:</strong> {{ entry.target_label }}
+                    {% if entry.batch_id %}
+                        <a href="{% url 'core:organizers' %}?tab=log&amp;batch={{ entry.batch_id }}" class="tag is-link is-light is-small ml-2">Celá dávka</a>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="column is-6-desktop is-12-tablet">
+                <p class="mb-2">
+                    <strong>Provedl(a):</strong> {{ entry.actor_label }}
+                    {% if actor_profile_url %}
+                        · <a href="{{ actor_profile_url }}">Profil</a>
+                    {% endif %}
+                    {% if actor_admin_url %}
+                        · <a href="{{ actor_admin_url }}">Admin</a>
+                    {% endif %}
+                </p>
+                {% if entry.hijacked_as_label %}
+                    <p class="mb-2">
+                        <strong>V zastoupení za:</strong>
+                        <span class="tag is-warning is-light is-small is-rounded">{{ entry.hijacked_as_label }}</span>
+                    </p>
+                {% endif %}
+                <p class="mb-0">
+                    <strong>Dotčený účet:</strong>
+                    {% if entry.subject_participant %}
+                        <a href="{{ subject_profile_url }}">{{ entry.subject_participant.get_full_name }}</a>
+                        {% if subject_admin_url %}
+                            · <a href="{{ subject_admin_url }}">Admin</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="ks-text-muted">–</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    {% if diff_rows %}
+        <h2 class="title is-4 mb-3 is-flex is-align-items-center is-gap-2">
+            <span class="icon has-text-link" aria-hidden="true"><i class="fas fa-exchange-alt"></i></span>
+            <span>Změněné hodnoty</span>
+        </h2>
+        <div class="box mb-5">
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-narrow ks-log-table">
+                    <colgroup>
+                        <col style="width: 24%;">
+                        <col style="width: 38%;">
+                        <col style="width: 38%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">Pole</th>
+                            <th scope="col">Původní hodnota</th>
+                            <th scope="col">Nová hodnota</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in diff_rows %}
+                            <tr>
+                                <td><code>{{ row.field }}</code></td>
+                                <td>
+                                    {% if row.old_file_url %}
+                                        <a href="{{ row.old_file_url }}" target="_blank" rel="noopener">
+                                            <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>{{ row.old }}
+                                        </a>
+                                    {% else %}
+                                        {{ row.old|default_if_none:"–" }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row.new_file_url %}
+                                        <a href="{{ row.new_file_url }}" target="_blank" rel="noopener">
+                                            <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>{{ row.new }}
+                                        </a>
+                                    {% else %}
+                                        {{ row.new|default_if_none:"–" }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-3">
+        <a href="{% url 'core:organizers' %}?tab=log" class="button is-light is-small">
+            <span class="icon is-small"><i class="fas fa-arrow-left" aria-hidden="true"></i></span>
+            <span>Zpět na záznam změn</span>
+        </a>
+    </div>
+{% endblock %}
