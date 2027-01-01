@@ -7,7 +7,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.views import View
 
-from .base import has_staff_perm
+from ..base import has_staff_perm
 
 
 __all__ = ("HijackPickerView",)

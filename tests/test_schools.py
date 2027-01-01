@@ -457,7 +457,7 @@ def test_school_import_diff_apply_permissions_and_roundtrip(client: Client):
 
     # Corrupted preview JSON returns 404 cleanly
     from pathlib import Path
-    from ksicht.core.schools_import import _preview_path
+    from ksicht.core.import_preview_store import _preview_path
     bad_tok = "11111111-1111-4111-8111-111111111111"
     bad_path = Path(_preview_path(bad_tok))
     bad_path.write_text("{not-json", encoding="utf-8")

@@ -8,10 +8,10 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView
 
-from .helpers import serve_protected_pdf
-from ..audit import log_action
-from ..models.accounts import Participant
-from ..models.audit import ActionLog
+from ..helpers import serve_protected_pdf
+from ...audit import log_action
+from ...models.accounts import Participant
+from ...models.audit import ActionLog
 
 
 __all__ = (

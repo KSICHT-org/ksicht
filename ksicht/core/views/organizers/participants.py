@@ -15,21 +15,21 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView
 
-from .. import forms
-from ..audit import can_hijack_check, log_action
-from ..models.accounts import Participant
-from ..models.audit import ActionLog
-from ..models.events import Event, EventAttendee
-from ..models.grades import Grade, GradeSeries, Task
-from ..models.stickers import Sticker, StickerAssignment
-from ..models.submissions import GradeApplication, TaskSolutionSubmission
-from ..school_field import OTHER_SCHOOL_VALUE, normalize_school_data
-from ..sessions import revoke_all_user_sessions
-from ..stickers.limits import get_sticker_display_info, is_assignment_in_series
-from ..stickers.services import grant_stickers_for_series
-from ..utils import delete_storage_files_on_commit, validate_pdf_upload
-from .base import has_staff_perm
-from .helpers import serve_protected_pdf
+from ... import forms
+from ...audit import can_hijack_check, log_action
+from ...models.accounts import Participant
+from ...models.audit import ActionLog
+from ...models.events import Event, EventAttendee
+from ...models.grades import Grade, GradeSeries, Task
+from ...models.stickers import Sticker, StickerAssignment
+from ...models.submissions import GradeApplication, TaskSolutionSubmission
+from ...school_field import OTHER_SCHOOL_VALUE, normalize_school_data
+from ...sessions import revoke_all_user_sessions
+from ...stickers.limits import get_sticker_display_info, is_assignment_in_series
+from ...stickers.services import grant_stickers_for_series
+from ...utils import delete_storage_files_on_commit, validate_pdf_upload
+from ..base import has_staff_perm
+from ..helpers import serve_protected_pdf
 
 
 __all__ = (
