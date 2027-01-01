@@ -1,0 +1,45 @@
+{% extends "page.html" %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">Školy</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">Import škol</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}Import škol{% endblock %}
+{% block header_sub %}
+    <p class="subtitle is-6 ks-text-muted mt-1">Nahrajte upravený CSV export škol (<code>ksicht_skoly.csv</code>). Před uložením uvidíte porovnání změn i závěrečný souhrn.</p>
+{% endblock %}
+
+{% block article %}
+    {% if error %}
+        <div class="notification is-danger is-light mb-4" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <div class="box" style="max-width: 44rem;">
+        <h2 class="title is-5 mb-3">Nahrát CSV soubor</h2>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="field">
+                <label class="label is-small" for="import-file">CSV soubor <span class="has-text-danger" aria-hidden="true">*</span></label>
+                <div class="control">
+                    <input id="import-file" type="file" name="file" accept=".csv,text/csv" class="input is-small" required>
+                </div>
+                <p class="help">Podporuje formát exportu <code>ksicht_skoly.csv</code> včetně českých i slovenských škol (UTF-8 / CP1250, oddělovač <code>;</code> nebo <code>,</code>, max 20 MB).</p>
+            </div>
+
+            <div class="buttons mt-4">
+                <button type="submit" class="button is-small is-primary">
+                    <span class="icon is-small"><i class="fas fa-exchange-alt" aria-hidden="true"></i></span>
+                    <span>Porovnat s databází</span>
+                </button>
+                <a href="{{ back_url }}" class="button is-small is-light">Zpět na školy</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

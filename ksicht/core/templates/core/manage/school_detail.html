@@ -1,0 +1,377 @@
+{% extends "page.html" %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">Školy</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">{{ school.label }}</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}{{ school.label }}{% endblock %}
+{% block header_sub %}
+    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 mt-2">
+        <span class="subtitle mb-0 is-size-6 ks-text-muted">{{ school.get_school_category_display }} · {{ school.country|upper }}</span>
+        {% if school.is_listed %}
+            <span class="tag is-success is-light is-rounded">V nabídce</span>
+        {% else %}
+            <span class="tag is-warning is-light is-rounded">Skrytá z nabídky</span>
+        {% endif %}
+        {% if school.receive_envelopes %}
+            <span class="tag is-link is-light is-rounded">Zasílat obálky</span>
+        {% else %}
+            <span class="tag is-light is-rounded">Bez obálek</span>
+        {% endif %}
+        <span class="tag is-light is-rounded">Zdroj: {{ school.get_source_display }}</span>
+    </div>
+{% endblock %}
+
+{% block article %}
+    {# Summary card (no reveal required) #}
+    <div class="box mb-5">
+        <div class="columns is-multiline is-vcentered">
+            <div class="column is-7-desktop is-12-tablet">
+                {% if school.display_name %}
+                    <p class="mb-2"><strong>Plný název:</strong> {{ school.full_name }}</p>
+                {% endif %}
+                {% if school.envelope_name %}
+                    <p class="mb-2"><strong>Název pro obálky:</strong> {{ school.envelope_name }}</p>
+                {% endif %}
+                <p class="mb-2">
+                    <strong>Adresa:</strong>
+                    {% if school.street or school.zip_code or school.city %}
+                        {% if school.street %}{{ school.street }}, {% endif %}{{ school.zip_code }} {{ school.city }}
+                    {% else %}
+                        <span class="ks-text-muted">Nevyplněna</span>
+                    {% endif %}
+                </p>
+                <p class="mb-2">
+                    <strong>E-mail:</strong>
+                    {% if school.email %}
+                        <a href="mailto:{{ school.email }}">{{ school.email }}</a>
+                    {% else %}
+                        <span class="ks-text-muted">Nevyplněn</span>
+                    {% endif %}
+                </p>
+                <p class="mb-2">
+                    <strong>Telefon:</strong>
+                    {% if school.phone %}
+                        <span class="is-tabular-nums">{{ school.phone }}</span>
+                    {% else %}
+                        <span class="ks-text-muted">Nevyplněn</span>
+                    {% endif %}
+                </p>
+                <p class="mb-2">
+                    <strong>Web:</strong>
+                    {% if school.website %}
+                        <a href="{{ school.website }}" target="_blank" rel="noopener">{{ school.website }}</a>
+                    {% else %}
+                        <span class="ks-text-muted">Nevyplněn</span>
+                    {% endif %}
+                </p>
+                <p class="mb-0 is-tabular-nums">
+                    <strong>Kód (RED_IZO / EDUID):</strong> {{ school.external_id|default:"–" }}
+                    <span class="mx-2 ks-text-muted">·</span>
+                    <strong>IČO:</strong> {{ school.ico|default:"–" }}
+                </p>
+            </div>
+            <div class="column is-5-desktop is-12-tablet">
+                <div class="is-flex is-flex-wrap-wrap is-gap-2 is-tabular-nums">
+                    <span class="tag is-light is-medium">Ročníky:<strong class="ml-1">{{ stats.grades }}</strong></span>
+                    <span class="tag is-light is-medium">Účastníci:<strong class="ml-1">{{ stats.participants }}</strong></span>
+                    <span class="tag is-light is-medium">Řešení:<strong class="ml-1">{{ stats.submissions }}</strong></span>
+                </div>
+                <p class="is-size-7 ks-text-muted mt-3 mb-0 is-tabular-nums">
+                    Přidáno: {{ school.created_at|date:"d.m.Y H:i" }} · Upraveno: {{ school.updated_at|date:"d.m.Y H:i" }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div id="school-detail-tabs" data-default-tab="{{ active_tab }}">
+        <div class="tabs is-boxed mb-5" role="tablist" aria-label="Sekce detailu školy">
+            <ul>
+                <li class="{% if active_tab == 'rocniky' %}is-active{% endif %}" role="presentation">
+                    <a href="#rocniky" role="tab" aria-selected="{% if active_tab == 'rocniky' %}true{% else %}false{% endif %}" aria-controls="tab-panel-rocniky" class="js-school-tab" data-tab="rocniky">
+                        <span class="icon is-small"><i class="fas fa-graduation-cap" aria-hidden="true"></i></span>
+                        <span>Ročníky a účastníci</span>
+                        <span class="tag is-light is-rounded is-small ml-2 is-tabular-nums">{{ stats.participants }}</span>
+                    </a>
+                </li>
+                <li class="{% if active_tab == 'udaje' %}is-active{% endif %}" role="presentation">
+                    <a href="#udaje" role="tab" aria-selected="{% if active_tab == 'udaje' %}true{% else %}false{% endif %}" aria-controls="tab-panel-udaje" class="js-school-tab" data-tab="udaje">
+                        <span class="icon is-small"><i class="fas fa-edit" aria-hidden="true"></i></span>
+                        <span>Údaje</span>
+                    </a>
+                </li>
+                {% if user.is_superuser %}
+                    <li class="{% if active_tab == 'historie' %}is-active{% endif %}" role="presentation">
+                        <a href="#historie" role="tab" aria-selected="{% if active_tab == 'historie' %}true{% else %}false{% endif %}" aria-controls="tab-panel-historie" class="js-school-tab" data-tab="historie">
+                            <span class="icon is-small"><i class="fas fa-history" aria-hidden="true"></i></span>
+                            <span>Historie změn</span>
+                            <span class="tag is-light is-rounded is-small ml-2 is-tabular-nums">{{ audit_logs_total }}</span>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        {# Tab 1: Grades & participants #}
+        <div id="tab-panel-rocniky" role="tabpanel" class="js-school-tab-panel {% if active_tab != 'rocniky' %}is-hidden{% endif %}" data-tab="rocniky">
+            {% for gdata in grades_data %}
+                <div class="card mb-4 ks-accordion">
+                    <div class="ks-accordion__header">
+                        <button type="button" class="ks-accordion__trigger" aria-expanded="{% if gdata.expanded %}true{% else %}false{% endif %}" aria-controls="s-grade-{{ gdata.grade.pk }}" onclick="toggleSchoolAccordion(this);">
+                            <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                <span class="title is-5 mb-0">Ročník {{ gdata.grade }}</span>
+                                {% if gdata.grade.is_in_progress %}<span class="tag is-link is-light is-rounded">Aktuální</span>{% endif %}
+                                <span class="is-size-7 ks-text-muted is-tabular-nums">{{ gdata.participant_count }} účastníků · {{ gdata.submission_count }} řešení</span>
+                            </span>
+                            <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div id="s-grade-{{ gdata.grade.pk }}" class="card-content p-4 {% if not gdata.expanded %}is-hidden{% endif %}">
+                        <div class="box p-3 mb-4 is-shadowless" style="background: var(--ksicht-surface-subtle);">
+                            <div class="is-flex is-flex-wrap-wrap is-gap-4 is-size-7 is-tabular-nums">
+                                <span><strong>Počet účastníků:</strong> {{ gdata.participant_count }}</span>
+                                <span><strong>Průměr bodů:</strong> {% if gdata.mean_score is not None %}{{ gdata.mean_score|floatformat:2 }} b.{% else %}–{% endif %}</span>
+                                <span>
+                                    <strong>Nejlepší řešitel:</strong>
+                                    {% if gdata.best %}
+                                        <a href="{% url 'core:organizer_participant_detail' pk=gdata.best.participant.pk %}">{{ gdata.best.participant.get_full_name }}</a>
+                                        ({{ gdata.best.total_score|floatformat:2 }} b.)
+                                    {% else %}
+                                        –
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="table-container mb-0">
+                            <table class="table is-fullwidth is-striped is-hoverable is-narrow is-tabular-nums">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Účastník</th>
+                                        <th scope="col">E-mail</th>
+                                        <th scope="col">Ročník studia</th>
+                                        <th scope="col">Řešení</th>
+                                        <th scope="col">Body</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in gdata.rows %}
+                                        <tr>
+                                            <td><a href="{% url 'core:organizer_participant_detail' pk=row.participant.pk %}" class="has-text-weight-semibold">{{ row.participant.get_full_name }}</a></td>
+                                            <td>{{ row.participant.user.email }}</td>
+                                            <td>{{ row.school_year_display }}</td>
+                                            <td>{{ row.sub_count }}</td>
+                                            <td>{% if row.total_score is not None %}{{ row.total_score|floatformat:2 }}{% else %}–{% endif %}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="ks-empty-state mb-4">
+                    <p class="mb-0">Z této školy se zatím nikdo nepřihlásil do žádného ročníku.</p>
+                </div>
+            {% endfor %}
+
+            {% if unenrolled_participants %}
+                <div class="box mb-4">
+                    <h2 class="title is-6 mb-3">Profily bez přihlášky do ročníku ({{ unenrolled_participants|length }})</h2>
+                    <div class="table-container mb-0">
+                        <table class="table is-fullwidth is-striped is-hoverable is-narrow">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Účastník</th>
+                                    <th scope="col">E-mail</th>
+                                    <th scope="col">Ročník studia</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in unenrolled_participants %}
+                                    <tr>
+                                        <td><a href="{% url 'core:organizer_participant_detail' pk=p.pk %}" class="has-text-weight-semibold">{{ p.get_full_name }}</a></td>
+                                        <td>{{ p.user.email }}</td>
+                                        <td>{{ p.get_school_year_display }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        {# Tab 2: Editable school data #}
+        <div id="tab-panel-udaje" role="tabpanel" class="js-school-tab-panel {% if active_tab != 'udaje' %}is-hidden{% endif %}" data-tab="udaje">
+            <div class="box mb-5">
+                {% if not can_change %}
+                    <p class="is-size-7 ks-text-muted mb-4">Nemáte oprávnění upravovat údaje školy (pouze ke čtení).</p>
+                {% endif %}
+                <form method="post" action="{% url 'core:organizer_school_detail' pk=school.pk %}" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="notification is-danger is-light mb-4" role="alert">
+                            {% for err in form.non_field_errors %}<p class="mb-0">{{ err }}</p>{% endfor %}
+                        </div>
+                    {% endif %}
+                    <fieldset {% if not can_change %}disabled{% endif %} style="border: 0; padding: 0; margin: 0;">
+                        <div class="columns is-multiline">
+                            {% for field in form.visible_fields %}
+                                <div class="column is-6-desktop is-12-tablet">
+                                    {% if field.field.widget.input_type == 'checkbox' %}
+                                        <label class="checkbox mt-2">
+                                            {{ field }}
+                                            <span>{{ field.label }}</span>
+                                        </label>
+                                        {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                                        {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                                    {% else %}
+                                        <div class="field">
+                                            <label class="label is-small" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="has-text-danger" aria-hidden="true">*</span>{% endif %}</label>
+                                            <div class="control">
+                                                {% if field.field.widget.input_type == 'select' %}
+                                                    <div class="select is-small is-fullwidth">{{ field }}</div>
+                                                {% else %}
+                                                    {{ field }}
+                                                {% endif %}
+                                            </div>
+                                            {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                                            {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3 mt-5 pt-4" style="border-top: 1px solid var(--ksicht-border);">
+                        <div class="buttons are-small mb-0">
+                            {% if can_change %}
+                                <button type="submit" class="button is-primary">
+                                    <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                                    <span>Uložit</span>
+                                </button>
+                            {% endif %}
+                            <a href="{{ back_url }}" class="button is-light">Zpět na školy</a>
+                        </div>
+                        {% if delete_url %}
+                            <button
+                                type="submit"
+                                formaction="{{ delete_url }}"
+                                class="button is-small is-danger is-outlined"
+                                onclick="return confirm('Opravdu chcete tuto školu trvale smazat?');"
+                            >
+                                <span class="icon is-small"><i class="fas fa-trash" aria-hidden="true"></i></span>
+                                <span>Smazat</span>
+                            </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {# Tab 3: Audit history (superuser-only) #}
+        {% if user.is_superuser %}
+            <div id="tab-panel-historie" role="tabpanel" class="js-school-tab-panel {% if active_tab != 'historie' %}is-hidden{% endif %}" data-tab="historie">
+                <div class="box mb-5">
+                    <p class="mb-3 is-size-7">
+                        <a href="{% url 'core:organizers' %}?tab=log&amp;target_type=School&amp;q={{ school.label|urlencode }}">Otevřít v záložce Záznam změn</a>
+                    </p>
+                    {% if audit_logs %}
+                        <div class="table-container mb-0">
+                            <table class="table is-fullwidth is-striped is-narrow is-size-7 is-tabular-nums ks-log-table">
+                                <colgroup>
+                                    <col style="width: 15%;">
+                                    <col style="width: 22%;">
+                                    <col style="width: 15%;">
+                                    <col style="width: 38%;">
+                                    <col style="width: 10%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Čas</th>
+                                        <th scope="col">Uživatel</th>
+                                        <th scope="col">Akce</th>
+                                        <th scope="col">Shrnutí</th>
+                                        <th scope="col" class="has-text-right">Detail</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in audit_logs %}
+                                        <tr>
+                                            <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                                            <td>
+                                                <div>{{ entry.actor_label }}</div>
+                                                {% if entry.hijacked_as_label %}
+                                                    <span class="tag is-warning is-light is-small is-rounded mt-1" title="V zastoupení za {{ entry.hijacked_as_label }}">jako {{ entry.hijacked_as_label }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td><span class="tag is-light is-small">{{ entry.get_action_display }}</span></td>
+                                            <td>{{ entry.summary }}</td>
+                                            <td class="has-text-right">
+                                                <a href="{% url 'core:organizer_audit_log_detail' pk=entry.pk %}">Detail</a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="ks-text-muted mb-0">Žádné záznamy pro tuto školu.</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block after_body %}
+<script>
+    function toggleSchoolAccordion(btn) {
+        var panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!panel) return;
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        panel.classList.toggle('is-hidden', expanded);
+        btn.setAttribute('aria-expanded', String(!expanded));
+    }
+
+    (function() {
+        var tabLinks = Array.prototype.slice.call(document.querySelectorAll('.js-school-tab'));
+        var tabPanels = Array.prototype.slice.call(document.querySelectorAll('.js-school-tab-panel'));
+        if (!tabLinks.length) return;
+
+        function activateTab(tabName, updateHash) {
+            var exists = tabLinks.some(function(a) { return a.getAttribute('data-tab') === tabName; });
+            var target = exists ? tabName : tabLinks[0].getAttribute('data-tab');
+            tabLinks.forEach(function(a) {
+                var active = a.getAttribute('data-tab') === target;
+                a.parentElement.classList.toggle('is-active', active);
+                a.setAttribute('aria-selected', String(active));
+            });
+            tabPanels.forEach(function(p) {
+                p.classList.toggle('is-hidden', p.getAttribute('data-tab') !== target);
+            });
+            if (updateHash && history.replaceState) {
+                history.replaceState(null, '', '#' + target);
+            }
+        }
+
+        tabLinks.forEach(function(a) {
+            a.addEventListener('click', function(e) {
+                e.preventDefault();
+                activateTab(a.getAttribute('data-tab'), true);
+            });
+        });
+
+        var initialHash = (window.location.hash || '').replace(/^#/, '');
+        if (initialHash) activateTab(initialHash, false);
+    })();
+</script>
+{% endblock %}
