@@ -1,173 +1,2225 @@
 {% extends "page.html" %}
 {% load grades %}
-{% load markdown_deux_tags %}
 
 {% block headline %}Organizátorská sekce{% endblock %}
 
 {% block article %}
-    <div class="box p-5 mb-5" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem;">
-        <div class="columns is-vcentered is-multiline">
-            <div class="column is-6-desktop is-12-tablet">
-                <p class="subsubtitle has-text-warning has-text-weight-bold">ADMINISTRACE</p>
-                <h3 class="title is-4 mb-2">Správa ročníků a hodnocení</h3>
-            </div>
-            <div class="column is-6-desktop is-12-tablet has-text-right-desktop">
-                <div class="buttons is-justify-content-flex-end-desktop">
-                    <a href="{% url "admin:index" %}" class="button is-dark">
-                        <i class="fas fa-cog pr-2"></i><span class="pl-2">Administrace</span>
+    {% if selected_grade %}
+        <div class="tabs is-boxed mb-5">
+            <ul>
+                <li class="{% if active_tab == 'serie' %}is-active{% endif %}">
+                    <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=serie">
+                        <span class="icon is-small"><i class="fas fa-tasks" aria-hidden="true"></i></span>
+                        <span>Série a úlohy</span>
                     </a>
-                    {% if perms.core.add_event %}
-                        <a href="{% url "admin:core_event_add" %}" class="button is-link is-outlined">
-                            <i class="fas fa-calendar-plus pr-2"></i><span class="pl-2">Nová akce</span>
+                </li>
+                <li class="{% if active_tab == 'ucastnici' %}is-active{% endif %}">
+                    <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=ucastnici">
+                        <span class="icon is-small"><i class="fas fa-users" aria-hidden="true"></i></span>
+                        <span>Správa uživatelů</span>
+                    </a>
+                </li>
+                {% if can_manage_grades %}
+                    <li class="{% if active_tab == 'rocniky' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=rocniky">
+                            <span class="icon is-small"><i class="fas fa-calendar-alt" aria-hidden="true"></i></span>
+                            <span>Ročníky a série</span>
                         </a>
-                    {% endif %}
-                </div>
-            </div>
+                    </li>
+                {% endif %}
+                {% if can_manage_events %}
+                    <li class="{% if active_tab == 'akce' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=akce">
+                            <span class="icon is-small"><i class="fas fa-campground" aria-hidden="true"></i></span>
+                            <span>Akce</span>
+                        </a>
+                    </li>
+                {% endif %}
+                {% if can_manage_team %}
+                    <li class="{% if active_tab == 'tym' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=tym">
+                            <span class="icon is-small"><i class="fas fa-id-badge" aria-hidden="true"></i></span>
+                            <span>Tým</span>
+                        </a>
+                    </li>
+                {% endif %}
+                {% if can_manage_flatpages %}
+                    <li class="{% if active_tab == 'stranky' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=stranky">
+                            <span class="icon is-small"><i class="fas fa-file-alt" aria-hidden="true"></i></span>
+                            <span>Stránky a návody</span>
+                        </a>
+                    </li>
+                {% endif %}
+                {% if can_manage_schools %}
+                    <li class="{% if active_tab == 'skoly' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly">
+                            <span class="icon is-small"><i class="fas fa-school" aria-hidden="true"></i></span>
+                            <span>Školy</span>
+                        </a>
+                    </li>
+                {% endif %}
+                {% if user.is_superuser %}
+                    <li class="{% if active_tab == 'log' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=log">
+                            <span class="icon is-small"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+                            <span>Záznam změn</span>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
         </div>
-    </div>
 
-    <div class="card mb-5" style="border-radius: 0.75rem; border: 1px solid #e2e8f0;">
-        <div class="card-content p-4 is-flex is-align-items-center is-justify-content-between is-flex-wrap-wrap">
-            <div class="mr-3 mb-2 mb-0-desktop">
-                <span class="has-text-weight-bold is-size-6 mr-2">
-                    <i class="fas fa-layer-group has-text-link pr-1"></i> Vybraný ročník pro správu:
-                </span>
-                <span class="tag is-info is-light is-medium has-text-weight-bold">
-                    {{ selected_grade }}
-                    {% if selected_grade == current_grade %}(Aktuální){% else %}(Archiv){% endif %}
-                </span>
-            </div>
-            <div>
-                <form method="get" class="is-flex is-align-items-center">
-                    <label for="rocnik-select" class="is-size-7 has-text-grey mr-2 has-text-weight-semibold">Přepnout ročník:</label>
+        {% if active_tab == 'serie' %}
+            <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3 mb-4">
+                <form method="get" class="is-flex is-align-items-center is-gap-2">
+                    <input type="hidden" name="tab" value="serie">
+                    <label for="rocnik-select" class="has-text-weight-semibold is-size-6">Ročník:</label>
                     <div class="select is-small">
                         <select id="rocnik-select" name="rocnik" onchange="this.form.submit()">
                             {% for g in all_grades %}
-                                <option value="{{ g.pk }}" {% if g.pk == selected_grade.pk %}selected{% endif %}>
-                                    {{ g }} {% if g == current_grade %}(Aktuální){% endif %}
+                                <option value="{{ g.pk }}" {% if selected_grade and g.pk == selected_grade.pk %}selected{% endif %}>
+                                    {{ g }}{% if g == current_grade %} (Aktuální){% endif %}
                                 </option>
                             {% endfor %}
                         </select>
                     </div>
                 </form>
+                <div class="buttons are-small mb-0">
+                    <button type="button" class="button is-light" onclick="toggleAllSeries(true)">Rozbalit vše</button>
+                    <button type="button" class="button is-light" onclick="toggleAllSeries(false)">Sbalit vše</button>
+                </div>
             </div>
-        </div>
-    </div>
 
-    {% if selected_grade %}
-        <h3 class="title is-4 mb-4">
-            <i class="fas fa-tasks has-text-link pr-2"></i> Detail ročníku {{ selected_grade }}
-        </h3>
+            {% for entry in series_entries %}
+                {% with series=entry.series %}
+                <div id="series-{{ series.pk }}" class="card mb-4 org-series-card ks-accordion">
+                <div class="ks-accordion__header is-flex-wrap-wrap">
+                    <button type="button" class="ks-accordion__trigger series-toggle-btn" aria-expanded="{% if series.pk == expanded_series_id %}true{% else %}false{% endif %}" aria-controls="org-series-panel-{{ series.pk }}" onclick="toggleSeriesCard(this.closest('.org-series-card'));">
+                        <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                            <span class="title is-5 mb-0">{{ series }}</span>
+                            {% include "core/includes/series_status_badge.html" with series=series %}
+                            <span class="is-size-7 ks-text-muted is-tabular-nums">
+                                Uzávěrka {{ series.submission_deadline | date:"d.m.Y H:i" }} · {{ entry.task_count }} úloh · {{ entry.submission_count }} řešení
+                            </span>
+                        </span>
+                        <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                    </button>
 
-        {% for series in all_series %}
-            <div class="card mb-5" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                <div class="card-header p-4 is-flex is-align-items-center" style="background: #f9fbfd;">
-                    <div>
-                        <span class="title is-5 mr-3">{{ series }}</span>
-                        <span class="tag is-light is-rounded">Deadline: {{ series.submission_deadline | date:"d.m.Y H:i" }}</span>
-                    </div>
-                    <div class="buttons are-small mb-0">
-                        {% if series.tasks_with_submission_count|length > 0 %}
-                            <a href="{% url "core:series_submission_overview" grade_id=selected_grade.pk series_id=series.pk %}" class="button is-link is-light">
-                                <i class="fas fa-inbox pr-1"></i> Odevzdaná řešení
+                    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 px-4 py-2">
+                        {% if entry.task_count > 0 %}
+                            <a href="{% url "core:series_submission_overview" grade_id=selected_grade.pk series_id=series.pk %}" class="button is-small is-link is-light">
+                                <span class="icon is-small"><i class="fas fa-inbox" aria-hidden="true"></i></span>
+                                <span>Odevzdaná řešení</span>
                             </a>
                         {% endif %}
-                        {% if perms.core.view_gradeseries and series.tasks_with_submission_count|length > 0 %}
-                            <a href="{% url "core:series_sticker_assignment_overview" grade_id=selected_grade.pk pk=series.pk %}" class="button is-warning is-light">
-                                <i class="fas fa-award pr-1"></i> Udělené nálepky
+                        {% if perms.core.view_gradeseries and entry.task_count > 0 %}
+                            <a href="{% url "core:series_sticker_assignment_overview" grade_id=selected_grade.pk pk=series.pk %}" class="button is-small is-warning is-light">
+                                <span class="icon is-small"><i class="fas fa-award" aria-hidden="true"></i></span>
+                                <span>Nálepky</span>
                             </a>
                         {% endif %}
                         {% if series.results_published %}
-                            <a href="{% url "core:series_results" grade_id=selected_grade.pk pk=series.pk %}" class="button is-success is-light">
-                                <i class="fas fa-trophy pr-1"></i> Výsledky
+                            <a href="{% url "core:series_results" grade_id=selected_grade.pk pk=series.pk %}" class="button is-small is-success is-light">
+                                <span class="icon is-small"><i class="fas fa-trophy" aria-hidden="true"></i></span>
+                                <span>Výsledky</span>
                             </a>
                         {% endif %}
-                        {% if perms.core.series_task_envelopes_printout %}
-                            <a href="{% url "core:series_task_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="button is-light" title="Tisk obálek se zadáním pro školy">
-                                <i class="fas fa-school pr-1 mr-1"></i> Obálky školy
-                            </a>
-                        {% endif %}
-                        {% if perms.core.series_solution_envelopes_printout %}
-                            <a href="{% url "core:series_active_participants_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="button is-light" title="Tisk obálek pro řešitele této série">
-                                <i class="fas fa-envelope pr-1"></i> Obálky řešitelé
-                            </a>
-                        {% endif %}
-                    </div>
-                </div>
 
-                <div class="card-content p-4">
-                    {% with series.tasks_with_submission_count as tasks %}
-                        {% if tasks|length > 0 %}
-                            <div class="columns is-multiline">
-                                {% for task in tasks %}
-                                    <div class="column is-4-desktop is-6-tablet">
-                                        {% include "core/includes/admin_task_card.html" with object=task %}
+                        {% if not series.is_upcoming and perms.core.series_task_envelopes_printout or not series.is_upcoming and perms.core.series_solution_envelopes_printout %}
+                            <div class="dropdown is-right org-print-dropdown">
+                                <div class="dropdown-trigger">
+                                    <button type="button" class="button is-small is-light" aria-haspopup="true" aria-expanded="false" onclick="toggleOrgDropdown(this, event)">
+                                        <span class="icon is-small"><i class="fas fa-print" aria-hidden="true"></i></span>
+                                        <span>Obálky</span>
+                                        <span class="icon is-small"><i class="fas fa-angle-down" aria-hidden="true"></i></span>
+                                    </button>
+                                </div>
+                                <div class="dropdown-menu" role="menu">
+                                    <div class="dropdown-content">
+                                        {% if perms.core.series_task_envelopes_printout %}
+                                            <a href="{% url "core:series_task_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="dropdown-item" role="menuitem">
+                                                <span class="icon is-small mr-2"><i class="fas fa-school" aria-hidden="true"></i></span>
+                                                <span>Obálky pro školy</span>
+                                            </a>
+                                        {% endif %}
+                                        {% if perms.core.series_solution_envelopes_printout %}
+                                            <a href="{% url "core:series_active_participants_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="dropdown-item" role="menuitem">
+                                                <span class="icon is-small mr-2"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+                                                <span>Obálky pro řešitele série</span>
+                                            </a>
+                                        {% endif %}
                                     </div>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <p class="has-text-grey is-size-6">Žádné úlohy pro tuto sérii nebyly vytvořeny.</p>
-                        {% endif %}
-                    {% endwith %}
-                </div>
-            </div>
-        {% endfor %}
-
-        <div class="columns is-desktop mt-5">
-            <div class="column is-6">
-                <div class="box p-5 h-100" style="border-radius: 0.75rem;">
-                    <h4 class="title is-5 mb-3"><i class="fas fa-envelope-open-text pr-2 has-text-link"></i> Tisk obálek</h4>
-                    <p class="is-size-7 has-text-weight-bold has-text-grey mb-2">CELÝ ROČNÍK:</p>
-                    <div class="buttons are-small mb-4">
-                        {% if perms.core.series_solution_envelopes_printout %}
-                            <a href="{% url "core:series_all_participants_envelopes_printout" pk=selected_grade.pk %}" class="button is-link is-light">
-                                <i class="fas fa-envelope pr-1"></i> Všichni přihlášení
-                            </a>
-                            <a href="{% url "core:series_all_participants_with_brochure_preference_envelopes_printout" pk=selected_grade.pk %}" class="button is-link is-light">
-                                <i class="fas fa-envelope pr-1"></i> Jen přihlášení s brožurou
-                            </a>
-                        {% endif %}
-                    </div>
-
-                    <p class="is-size-7 has-text-weight-bold has-text-grey mb-2">JEDNOTLIVÉ SÉRIE:</p>
-                    <div>
-                        {% for series in all_series %}
-                            <div class="is-flex is-justify-content-between is-align-items-center mb-2 pb-2" style="border-bottom: 1px solid #f1f5f9;">
-                                <span class="has-text-weight-semibold pr-2">{{ series }}</span>
-                                <div class="buttons are-small mb-0">
-                                    {% if perms.core.series_task_envelopes_printout %}
-                                        <a href="{% url "core:series_task_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="button is-small is-light" title="Tisk obálek se zadáním pro školy">
-                                            <i class="fas fa-school pr-1 mr-1"></i> Školy
-                                        </a>
-                                    {% endif %}
-                                    {% if perms.core.series_solution_envelopes_printout %}
-                                        <a href="{% url "core:series_active_participants_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="button is-small is-light" title="Tisk obálek pro řešitele">
-                                            <i class="fas fa-envelope pr-1 mr-1"></i> Řešitelé
-                                        </a>
-                                    {% endif %}
                                 </div>
                             </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div id="org-series-panel-{{ series.pk }}" class="card-content p-4 {% if series.pk != expanded_series_id %}is-hidden{% endif %}">
+                    {% if entry.tasks %}
+                        <div class="columns is-multiline">
+                            {% for task in entry.tasks %}
+                                <div class="column is-4-desktop is-6-tablet">
+                                    {% include "core/includes/admin_task_card.html" with object=task %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="ks-text-muted is-size-6">Žádné úlohy pro tuto sérii nebyly vytvořeny.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+        {% endfor %}
+
+        {% if perms.core.series_solution_envelopes_printout or perms.core.view_grade %}
+            <hr class="my-5">
+            <h2 class="title is-5 mb-3">Exporty a obálky</h2>
+            <div class="columns is-multiline">
+                {% if perms.core.series_solution_envelopes_printout %}
+                    <div class="column is-4-desktop is-12-tablet">
+                        <div class="card is-shadowless" style="height: 100%;">
+                            <div class="card-content p-4">
+                                <h3 class="title is-6 mb-1">
+                                    <i class="fas fa-envelope has-text-link pr-2" aria-hidden="true"></i>Obálky – všichni přihlášení
+                                </h3>
+                                <p class="is-size-7 ks-text-muted mb-3">PDF s adresami řešitelů ročníku {{ selected_grade }}.</p>
+                                <a href="{% url "core:series_all_participants_envelopes_printout" pk=selected_grade.pk %}" class="button is-link is-light is-small">
+                                    <span class="icon is-small"><i class="fas fa-print" aria-hidden="true"></i></span>
+                                    <span>Stáhnout PDF</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="column is-4-desktop is-12-tablet">
+                        <div class="card is-shadowless" style="height: 100%;">
+                            <div class="card-content p-4">
+                                <h3 class="title is-6 mb-1">
+                                    <i class="fas fa-book has-text-link pr-2" aria-hidden="true"></i>Obálky – jen s brožurou
+                                </h3>
+                                <p class="is-size-7 ks-text-muted mb-3">PDF jen pro řešitele s papírovou brožurou.</p>
+                                <a href="{% url "core:series_all_participants_with_brochure_preference_envelopes_printout" pk=selected_grade.pk %}" class="button is-link is-light is-small">
+                                    <span class="icon is-small"><i class="fas fa-print" aria-hidden="true"></i></span>
+                                    <span>Stáhnout PDF</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                {% if perms.core.view_grade %}
+                    <div class="column is-4-desktop is-12-tablet">
+                        <div class="card is-shadowless" style="height: 100%;">
+                            <div class="card-content p-4">
+                                <h3 class="title is-6 mb-1">
+                                    <i class="fas fa-file-csv has-text-link pr-2" aria-hidden="true"></i>Výsledky ročníku (CSV)
+                                </h3>
+                                <p class="is-size-7 ks-text-muted mb-3">Tabulka bodů a pořadí za ročník {{ selected_grade }}.</p>
+                                <a href="{% url "core:grade_results_export" pk=selected_grade.pk %}" class="button is-link is-light is-small">
+                                    <span class="icon is-small"><i class="fas fa-download" aria-hidden="true"></i></span>
+                                    <span>Stáhnout CSV</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% elif active_tab == 'ucastnici' %}
+            <form method="get" class="box p-4 mb-4 is-shadowless">
+                <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                <input type="hidden" name="tab" value="ucastnici">
+                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-3">
+                    <div class="control has-icons-left" style="flex: 1 1 240px; max-width: 24rem;">
+                        <input type="search" name="q" value="{{ participant_query }}" class="input is-small" placeholder="Hledat jméno, e-mail nebo školu…" aria-label="Hledat účastníka">
+                        <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="select is-small">
+                        <select name="scope" aria-label="Filtr ročníku" onchange="this.form.submit()">
+                            <option value="all" {% if participant_scope == 'all' %}selected{% endif %}>Všichni uživatelé</option>
+                            {% for g in all_grades %}
+                                <option value="{{ g.pk }}" {% if participant_scope == g.pk|stringformat:"s" %}selected{% endif %}>
+                                    Ročník {{ g }}{% if g == current_grade %} (Aktuální){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="button is-small is-link">Hledat</button>
+                    {% if participant_query %}
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=ucastnici&amp;scope={{ participant_scope }}" class="button is-small is-light">Zrušit filtr</a>
+                    {% endif %}
+                </div>
+            </form>
+
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums ks-log-table">
+                    <colgroup>
+                        <col style="width: 24%;">
+                        <col style="width: 26%;">
+                        <col style="width: 28%;">
+                        <col style="width: 12%;">
+                        <col style="width: 10%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <a href="{{ sort_links.name.query }}" class="ks-sort-link">
+                                    <span>Účastník</span>
+                                    <i class="fas {{ sort_links.name.icon }} is-size-7 {% if not sort_links.name.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.email.query }}" class="ks-sort-link">
+                                    <span>E-mail</span>
+                                    <i class="fas {{ sort_links.email.icon }} is-size-7 {% if not sort_links.email.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.school.query }}" class="ks-sort-link">
+                                    <span>Škola</span>
+                                    <i class="fas {{ sort_links.school.icon }} is-size-7 {% if not sort_links.school.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.grade.query }}" class="ks-sort-link">
+                                    <span>Ročník</span>
+                                    <i class="fas {{ sort_links.grade.icon }} is-size-7 {% if not sort_links.grade.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">Stav</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in page_obj %}
+                            <tr>
+                                <td><a href="{% url 'core:organizer_participant_detail' pk=p.pk %}" class="has-text-weight-semibold">{{ p.get_full_name }}</a></td>
+                                <td>{{ p.user.email }}</td>
+                                <td>{{ p.school_display }}</td>
+                                <td>{{ p.get_school_year_display }}</td>
+                                <td>
+                                    {% if p.user.is_active %}
+                                        <span class="tag is-success is-light is-small is-rounded">Aktivní</span>
+                                    {% else %}
+                                        <span class="tag is-danger is-light is-small is-rounded">Neaktivní</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="has-text-centered ks-text-muted py-5">Žádný účastník neodpovídá filtru.</td>
+                            </tr>
                         {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}
+
+        {% elif active_tab == 'rocniky' and can_manage_grades %}
+            <div
+                id="grade-batch-root"
+                data-save-url="{% url 'core:organizer_grade_batch_save' pk=selected_grade.pk %}"
+                data-csrf="{{ csrf_token }}"
+                data-grade-label="{{ selected_grade }}"
+            >
+                <div class="box p-4 mb-4 is-shadowless">
+                    <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3 mb-4">
+                        <form method="get" class="is-flex is-align-items-center is-gap-2">
+                            <input type="hidden" name="tab" value="rocniky">
+                            <label for="rocnik-manage-select" class="has-text-weight-semibold is-size-6">Ročník:</label>
+                            <div class="select is-small">
+                                <select id="rocnik-manage-select" name="rocnik" onchange="this.form.submit()">
+                                    {% for g in all_grades %}
+                                        <option value="{{ g.pk }}" {% if selected_grade and g.pk == selected_grade.pk %}selected{% endif %}>
+                                            {{ g }}{% if g == current_grade %} (Aktuální){% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <span class="is-size-7 ks-text-muted is-tabular-nums">{{ managed_series|length }} / 4 série</span>
+                        </form>
+                        <div class="buttons are-small mb-0">
+                            {% if perms.core.add_gradeseries and can_add_series %}
+                                <a href="{% url 'core:organizer_series_create' %}?grade={{ selected_grade.pk }}" class="button is-link is-light">
+                                    <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                    <span>Nová série</span>
+                                </a>
+                            {% endif %}
+                            {% if perms.core.add_grade %}
+                                <a href="{% url 'core:organizer_grade_create' %}" class="button is-primary">
+                                    <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                    <span>Nový ročník</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="columns is-multiline is-variable is-2 mb-0" id="grade-meta-fields">
+                        <div class="column is-4-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="grade-school-year">Školní rok</label>
+                            <input
+                                id="grade-school-year"
+                                type="text"
+                                class="input is-small js-grade-field"
+                                data-field="school_year"
+                                data-label="Školní rok"
+                                data-initial="{{ selected_grade.school_year }}"
+                                value="{{ selected_grade.school_year }}"
+                                maxlength="50"
+                                {% if not perms.core.change_grade %}readonly{% endif %}
+                            >
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="grade-start-date">Začíná</label>
+                            <input
+                                id="grade-start-date"
+                                type="date"
+                                class="input is-small js-grade-field"
+                                data-field="start_date"
+                                data-label="Začátek ročníku"
+                                data-initial="{{ selected_grade.start_date|date:'Y-m-d' }}"
+                                value="{{ selected_grade.start_date|date:'Y-m-d' }}"
+                                {% if not perms.core.change_grade %}readonly{% endif %}
+                            >
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="grade-end-date">Končí</label>
+                            <input
+                                id="grade-end-date"
+                                type="date"
+                                class="input is-small js-grade-field"
+                                data-field="end_date"
+                                data-label="Konec ročníku"
+                                data-initial="{{ selected_grade.end_date|date:'Y-m-d' }}"
+                                value="{{ selected_grade.end_date|date:'Y-m-d' }}"
+                                {% if not perms.core.change_grade %}readonly{% endif %}
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                {% for entry in managed_series %}
+                    {% with s=entry.series %}
+                    <div class="card mb-4 org-series-card ks-accordion js-manage-series" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                        <div class="ks-accordion__header is-flex-wrap-wrap">
+                            <button type="button" class="ks-accordion__trigger series-toggle-btn" aria-expanded="{% if s.pk == expanded_manage_series_id %}true{% else %}false{% endif %}" aria-controls="manage-series-panel-{{ s.pk }}" onclick="toggleSeriesCard(this.closest('.org-series-card'));">
+                                <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                    <span class="title is-5 mb-0">{{ s }}</span>
+                                    {% include "core/includes/series_status_badge.html" with series=s %}
+                                    <span class="is-size-7 ks-text-muted is-tabular-nums js-series-count" data-series-id="{{ s.pk }}">
+                                        Uzávěrka {{ s.submission_deadline|date:"d.m.Y H:i" }} · <span class="js-series-task-count">{{ entry.task_count }}</span> / 5 úloh
+                                    </span>
+                                </span>
+                                <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                            </button>
+                            {% if perms.core.delete_gradeseries and entry.submission_count == 0 %}
+                                <div class="px-4 py-2">
+                                    <form method="post" action="{% url 'core:organizer_series_delete' pk=s.pk %}" onsubmit="return confirm('Opravdu trvale smazat sérii „{{ s|escapejs }}“?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="button is-small is-danger is-outlined">
+                                            <span class="icon is-small"><i class="fas fa-trash" aria-hidden="true"></i></span>
+                                            <span>Smazat sérii</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div id="manage-series-panel-{{ s.pk }}" class="card-content p-4 {% if s.pk != expanded_manage_series_id %}is-hidden{% endif %}">
+                            <div class="columns is-multiline is-variable is-2 mb-4">
+                                <div class="column is-narrow-desktop is-6-tablet">
+                                    <label class="label is-small mb-1" for="s-pub-{{ s.pk }}">Předpokládané zveřejnění</label>
+                                    <input
+                                        id="s-pub-{{ s.pk }}"
+                                        type="date"
+                                        class="input is-small js-series-field"
+                                        data-series-id="{{ s.pk }}"
+                                        data-field="expected_publish_date"
+                                        data-label="Zveřejnění"
+                                        data-initial="{{ s.expected_publish_date|date:'Y-m-d'|default:'' }}"
+                                        value="{{ s.expected_publish_date|date:'Y-m-d'|default:'' }}"
+                                        {% if not perms.core.change_gradeseries %}readonly{% endif %}
+                                    >
+                                </div>
+                                <div class="column is-3-desktop is-6-tablet">
+                                    <label class="label is-small mb-1" for="s-dl-{{ s.pk }}">Uzávěrka řešení</label>
+                                    <input
+                                        id="s-dl-{{ s.pk }}"
+                                        type="datetime-local"
+                                        class="input is-small is-tabular-nums js-series-field"
+                                        data-series-id="{{ s.pk }}"
+                                        data-field="submission_deadline"
+                                        data-label="Uzávěrka"
+                                        data-initial="{{ entry.deadline_local }}"
+                                        value="{{ entry.deadline_local }}"
+                                        {% if not perms.core.change_gradeseries %}readonly{% endif %}
+                                    >
+                                </div>
+                                <div class="column is-4-desktop is-6-tablet">
+                                    <span class="label is-small mb-1">Brožura zadání (PDF)</span>
+                                    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                        {% if s.task_file %}
+                                            <a href="{{ s.task_file.url }}" target="_blank" rel="noopener" class="is-size-7">
+                                                <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Aktuální PDF
+                                            </a>
+                                        {% else %}
+                                            <span class="is-size-7 ks-text-muted">Nenahrána</span>
+                                        {% endif %}
+                                        {% if perms.core.change_gradeseries %}
+                                            <label class="ks-file-pick">
+                                                <input type="file" accept="application/pdf,.pdf" class="is-sr-only js-series-brochure" data-series-id="{{ s.pk }}" aria-label="Nahrát brožuru pro {{ s }}">
+                                                <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                                                <span>{% if s.task_file %}Nahradit PDF{% else %}Nahrát PDF{% endif %}</span>
+                                            </label>
+                                            <span class="is-size-7 ks-text-muted js-brochure-note" data-series-id="{{ s.pk }}"></span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="column is-narrow-desktop is-6-tablet is-flex is-align-items-flex-end">
+                                    <label class="checkbox is-size-7 pb-2">
+                                        <input
+                                            type="checkbox"
+                                            class="js-series-field"
+                                            data-series-id="{{ s.pk }}"
+                                            data-field="results_published"
+                                            data-label="Zveřejněné výsledky"
+                                            data-initial="{% if s.results_published %}1{% else %}0{% endif %}"
+                                            {% if s.results_published %}checked{% endif %}
+                                            {% if not perms.core.change_gradeseries %}disabled{% endif %}
+                                        >
+                                        <span class="ml-1">Výsledky zveřejněny</span>
+                                    </label>
+                                </div>
+                                {% if has_series_errata %}
+                                    <div class="column is-12">
+                                        <label class="label is-small mb-1" for="s-errata-{{ s.pk }}">Errata</label>
+                                        <textarea
+                                            id="s-errata-{{ s.pk }}"
+                                            rows="2"
+                                            class="textarea is-small js-series-field js-autogrow"
+                                            style="min-height: 3.5rem; resize: vertical; overflow-y: hidden;"
+                                            data-series-id="{{ s.pk }}"
+                                            data-field="errata"
+                                            data-label="Errata"
+                                            data-initial="{{ entry.errata_val }}"
+                                            {% if not perms.core.change_gradeseries %}readonly{% endif %}
+                                        >
+{{ entry.errata_val }}</textarea>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {# Attachments #}
+                            <div class="mb-4 p-3" style="background: var(--ksicht-surface-subtle); border-radius: var(--ksicht-radius-md);">
+                                <p class="is-size-7 has-text-weight-semibold mb-2">
+                                    <i class="fas fa-paperclip mr-1 has-text-link" aria-hidden="true"></i>Přílohy série
+                                </p>
+                                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2 mb-2 js-attachments-list" data-series-id="{{ s.pk }}">
+                                    {% for att in entry.attachments %}
+                                        <span class="tag is-light is-rounded is-small js-att-item" data-attachment-id="{{ att.pk }}">
+                                            <a href="{{ att.file.url }}" target="_blank" rel="noopener" class="mr-2">{{ att.title }}</a>
+                                            {% if perms.core.change_gradeseries %}
+                                                <button
+                                                    type="button"
+                                                    class="button is-small is-danger is-outlined py-0 px-2 js-att-remove"
+                                                    style="height: 1.35rem;"
+                                                    data-attachment-id="{{ att.pk }}"
+                                                    data-series-label="{{ s }}"
+                                                    data-title="{{ att.title }}"
+                                                    aria-label="Odebrat přílohu {{ att.title }}"
+                                                    aria-pressed="false"
+                                                >
+                                                    <i class="fas fa-times" aria-hidden="true"></i>
+                                                </button>
+                                            {% endif %}
+                                        </span>
+                                    {% empty %}
+                                        <span class="is-size-7 ks-text-muted js-att-empty">Zatím žádné přílohy.</span>
+                                    {% endfor %}
+                                </div>
+                                {% if perms.core.change_gradeseries %}
+                                    <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+                                        <input
+                                            type="text"
+                                            class="input is-small js-att-new-title"
+                                            style="max-width: 16rem;"
+                                            data-series-id="{{ s.pk }}"
+                                            placeholder="Název nové přílohy…"
+                                            aria-label="Název nové přílohy pro {{ s }}"
+                                        >
+                                        <label class="ks-file-pick">
+                                            <input type="file" class="is-sr-only js-att-new-file" data-series-id="{{ s.pk }}" aria-label="Vybrat soubor přílohy pro {{ s }}">
+                                            <i class="fas fa-upload" aria-hidden="true"></i>
+                                            <span class="js-att-new-filename">Vybrat soubor</span>
+                                        </label>
+                                        <button type="button" class="button is-small is-link is-light js-att-add-btn" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                                            <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                            <span>Přidat přílohu</span>
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {# Task cards (matching "Série a úlohy" grid) #}
+                            <div class="columns is-multiline js-task-cards-grid" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                                {% for t in entry.tasks %}
+                                    <div class="column is-4-desktop is-6-tablet js-task-card-col" data-task-id="{{ t.pk }}" data-series-id="{{ s.pk }}" data-initial-nr="{{ t.nr }}" data-initial-title="{{ t.title }}" data-initial-points="{{ t.points }}" {% if perms.core.change_task %}draggable="true"{% endif %}>
+                                        <div class="card is-flex is-flex-direction-column is-shadowless" style="height: 100%;">
+                                            <div class="card-content p-4 is-flex is-flex-direction-column is-gap-2 is-flex-grow-1">
+                                                <div class="is-flex is-justify-content-space-between is-align-items-center is-gap-2">
+                                                    <div class="is-flex is-align-items-center is-gap-1">
+                                                        {% if perms.core.change_task %}
+                                                            <span class="ks-text-muted mr-1" style="cursor: grab;" title="Přetáhněte pro změnu pořadí" aria-hidden="true">
+                                                                <i class="fas fa-grip-vertical"></i>
+                                                            </span>
+                                                        {% endif %}
+                                                        <span class="tag is-link is-light is-rounded has-text-weight-bold is-tabular-nums js-task-nr-badge">{{ t.nr }}. úloha</span>
+                                                        <input type="hidden" class="js-task-field" data-field="nr" value="{{ t.nr }}">
+                                                        {% if perms.core.change_task %}
+                                                            <button type="button" class="button is-small is-light py-0 px-1 js-task-move-prev" style="height: 1.4rem;" aria-label="Posunout úlohu {{ t.title }} dříve">
+                                                                <i class="fas fa-arrow-left is-size-7" aria-hidden="true"></i>
+                                                            </button>
+                                                            <button type="button" class="button is-small is-light py-0 px-1 js-task-move-next" style="height: 1.4rem;" aria-label="Posunout úlohu {{ t.title }} později">
+                                                                <i class="fas fa-arrow-right is-size-7" aria-hidden="true"></i>
+                                                            </button>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="is-flex is-align-items-center is-gap-1">
+                                                        <span class="tag is-light is-rounded is-small is-tabular-nums" title="Odevzdaná řešení">
+                                                            <i class="fas fa-user-friends mr-1" aria-hidden="true"></i>{{ t.submission_count }}
+                                                        </span>
+                                                        {% if perms.core.delete_task and t.submission_count == 0 %}
+                                                            <button
+                                                                type="button"
+                                                                class="button is-small is-danger is-outlined js-task-delete"
+                                                                data-task-id="{{ t.pk }}"
+                                                                data-series-id="{{ s.pk }}"
+                                                                data-series-label="{{ s }}"
+                                                                data-label="{{ t.nr }}. {{ t.title }}"
+                                                                aria-label="Smazat úlohu {{ t.nr }}. {{ t.title }}"
+                                                                aria-pressed="false"
+                                                            >
+                                                                <i class="fas fa-trash" aria-hidden="true"></i>
+                                                            </button>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label class="label is-small mb-1" for="task-title-{{ t.pk }}">Název úlohy</label>
+                                                    <input
+                                                        id="task-title-{{ t.pk }}"
+                                                        type="text"
+                                                        maxlength="150"
+                                                        class="input is-small js-task-field"
+                                                        data-field="title"
+                                                        value="{{ t.title }}"
+                                                        {% if not perms.core.change_task %}readonly{% endif %}
+                                                    >
+                                                </div>
+
+                                                <div class="mt-auto">
+                                                    <label class="label is-small mb-1" for="task-points-{{ t.pk }}">Max. bodů</label>
+                                                    <input
+                                                        id="task-points-{{ t.pk }}"
+                                                        type="number"
+                                                        min="1"
+                                                        class="input is-small is-tabular-nums js-task-field"
+                                                        data-field="points"
+                                                        value="{{ t.points }}"
+                                                        style="max-width: 6.5rem;"
+                                                        {% if not perms.core.change_task or t.submission_count > 0 %}disabled{% endif %}
+                                                    >
+                                                    {% if t.submission_count > 0 %}
+                                                        <p class="help is-size-7 mb-0">Nelze měnit (odevzdáno)</p>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+
+                                {% if perms.core.add_task %}
+                                    <div class="column is-4-desktop is-6-tablet js-add-task-slot {% if not entry.can_add_task %}is-hidden{% endif %}" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                                        <button
+                                            type="button"
+                                            class="js-add-task-btn is-flex is-flex-direction-column is-align-items-center is-justify-content-center p-4"
+                                            style="width: 100%; height: 100%; min-height: 11rem; border: 2px dashed var(--ksicht-border-input); border-radius: var(--ksicht-radius-lg); background: transparent; color: var(--ksicht-text-primary); cursor: pointer;"
+                                        >
+                                            <span class="icon is-medium has-text-link mb-1"><i class="fas fa-plus fa-lg" aria-hidden="true"></i></span>
+                                            <span class="has-text-weight-semibold">Přidat úlohu</span>
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                {% empty %}
+                    <div class="ks-empty-state">
+                        <p class="mb-0">Tento ročník zatím nemá žádné série.</p>
+                    </div>
+                {% endfor %}
+
+                <template id="new-task-card-template">
+                    <div class="column is-4-desktop is-6-tablet js-task-card-col" draggable="true">
+                        <div class="card is-flex is-flex-direction-column is-shadowless" style="height: 100%; border-color: var(--bulma-link);">
+                            <div class="card-content p-4 is-flex is-flex-direction-column is-gap-2 is-flex-grow-1">
+                                <div class="is-flex is-justify-content-space-between is-align-items-center is-gap-2">
+                                    <div class="is-flex is-align-items-center is-gap-1">
+                                        <span class="ks-text-muted mr-1" style="cursor: grab;" title="Přetáhněte pro změnu pořadí" aria-hidden="true">
+                                            <i class="fas fa-grip-vertical"></i>
+                                        </span>
+                                        <span class="tag is-link is-light is-rounded has-text-weight-bold is-tabular-nums js-task-nr-badge"></span>
+                                        <input type="hidden" class="js-task-field" data-field="nr">
+                                        <button type="button" class="button is-small is-light py-0 px-1 js-task-move-prev" style="height: 1.4rem;" aria-label="Posunout novou úlohu dříve">
+                                            <i class="fas fa-arrow-left is-size-7" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="button is-small is-light py-0 px-1 js-task-move-next" style="height: 1.4rem;" aria-label="Posunout novou úlohu později">
+                                            <i class="fas fa-arrow-right is-size-7" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <button type="button" class="button is-small is-light js-new-task-cancel" aria-label="Odebrat rozpracovanou úlohu">
+                                        <i class="fas fa-times" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div>
+                                    <label class="label is-small mb-1 js-new-task-title-label">Název úlohy</label>
+                                    <input type="text" maxlength="150" class="input is-small js-task-field js-new-task-title" data-field="title">
+                                </div>
+                                <div class="mt-auto">
+                                    <label class="label is-small mb-1 js-new-task-points-label">Max. bodů</label>
+                                    <input type="number" min="1" value="10" class="input is-small is-tabular-nums js-task-field js-new-task-points" data-field="points" style="max-width: 6.5rem;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                {# Sticky batch save bar #}
+                <div id="grade-sticky-bar" class="ks-sticky-bar is-hidden" role="region" aria-label="Neuložené změny ročníku">
+                    <div class="ks-sticky-bar__inner">
+                        <div>
+                            <strong id="grade-staged-count" class="is-size-7 is-tabular-nums" role="status" aria-live="polite">Neuložené změny: 0</strong>
+                            <p id="grade-save-error" class="help is-danger mb-0 is-hidden" role="alert"></p>
+                        </div>
+                        <div class="ks-sticky-bar__actions">
+                            <button type="button" id="grade-discard-btn" class="button is-small is-light">Zrušit změny</button>
+                            <button type="button" id="grade-save-btn" class="button is-small is-primary">
+                                <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                                <span>Uložit změny</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="column is-6">
-                <div class="box p-5 h-100" style="border-radius: 0.75rem;">
-                    <h4 class="title is-5 mb-3"><i class="fas fa-file-export pr-2 has-text-success"></i> Export výsledků</h4>
-                    <p class="is-size-6 mb-3">Stažení kompletní tabulky výsledků všech sérií ročníku {{ selected_grade }}:</p>
-                    <a href="{% url "core:grade_results_export" pk=selected_grade.pk %}" class="button is-success is-outlined is-fullwidth">
-                        <i class="fas fa-file-csv pr-2"></i> Výsledky {{ selected_grade }} v CSV
-                    </a>
+        {% elif active_tab == 'akce' and can_manage_events %}
+            <div class="box p-4 mb-4 is-shadowless">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+                    <form method="get" class="is-flex is-align-items-center is-gap-2" style="flex: 1 1 240px;">
+                        <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                        <input type="hidden" name="tab" value="akce">
+                        <div class="control has-icons-left" style="max-width: 22rem; width: 100%;">
+                            <input type="search" name="q" value="{{ list_query }}" class="input is-small" placeholder="Hledat akci nebo místo…" aria-label="Hledat akci">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                    </form>
+                    {% if perms.core.add_event %}
+                        <a href="{% url 'core:organizer_event_create' %}" class="button is-small is-primary">
+                            <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                            <span>Nová akce</span>
+                        </a>
+                    {% endif %}
                 </div>
             </div>
-        </div>
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                    <thead>
+                        <tr>
+                            <th scope="col">Akce</th>
+                            <th scope="col">Termín</th>
+                            <th scope="col">Místo</th>
+                            <th scope="col">Obsazenost</th>
+                            <th scope="col">Stav</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in page_obj %}
+                            <tr>
+                                <td><a href="{{ ev.get_absolute_url }}" class="has-text-weight-semibold">{{ ev.title }}</a></td>
+                                <td>{{ ev.start_date|date:"d.m.Y" }}–{{ ev.end_date|date:"d.m.Y" }}</td>
+                                <td>{{ ev.place|default:"–" }}</td>
+                                <td>{{ ev.attendee_count }}{% if ev.capacity %} / {{ ev.capacity }}{% endif %}</td>
+                                <td>
+                                    <div class="is-flex is-flex-wrap-wrap is-gap-1">
+                                        {% if ev.is_public %}
+                                            <span class="tag is-success is-light is-small is-rounded">Veřejná</span>
+                                        {% else %}
+                                            <span class="tag is-warning is-light is-small is-rounded">Neveřejná</span>
+                                        {% endif %}
+                                        {% if ev.enlistment_enabled %}
+                                            <span class="tag is-link is-light is-small is-rounded">Přihlašování otevřeno</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="has-text-right">
+                                    <div class="buttons are-small is-justify-content-flex-end mb-0">
+                                        {% if perms.core.export_event_attendees %}
+                                            <a href="{{ ev.get_export_url }}" class="button is-light">CSV</a>
+                                        {% endif %}
+                                        {% if perms.core.change_event or perms.core.export_event_attendees or perms.core.send_email %}
+                                            <a href="{% url 'core:organizer_event_email' pk=ev.pk %}" class="button is-light">
+                                                <span class="icon is-small"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+                                                <span>E-mail</span>
+                                            </a>
+                                        {% endif %}
+                                        {% if perms.core.change_event %}
+                                            <a href="{% url 'core:organizer_event_edit' pk=ev.pk %}" class="button is-link is-light">Upravit</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="has-text-centered ks-text-muted py-5">Žádné akce nenalezeny.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}
+
+        {% elif active_tab == 'tym' and can_manage_team %}
+            <div class="box p-4 mb-4 is-shadowless">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+                    <form method="get" class="is-flex is-align-items-center is-gap-2" style="flex: 1 1 240px;">
+                        <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                        <input type="hidden" name="tab" value="tym">
+                        <div class="control has-icons-left" style="max-width: 22rem; width: 100%;">
+                            <input type="search" name="q" value="{{ list_query }}" class="input is-small" placeholder="Hledat jméno nebo roli…" aria-label="Hledat člena týmu">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                    </form>
+                    {% if perms.core.add_teammember %}
+                        <a href="{% url 'core:organizer_teammember_create' %}" class="button is-small is-primary">
+                            <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                            <span>Nový člen týmu</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if perms.core.change_teammember and not list_query %}
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+                    <p id="team-reorder-status" class="is-size-7 ks-text-muted mb-0" role="status" aria-live="polite">
+                        <i class="fas fa-grip-vertical mr-1" aria-hidden="true"></i>Pořadí lze měnit přetažením řádků nebo tlačítky šipek.
+                    </p>
+                    <div id="team-order-actions" class="buttons are-small mb-0 is-hidden">
+                        <button type="button" id="team-order-cancel" class="button is-light">Zrušit změny</button>
+                        <button type="button" id="team-order-save" class="button is-primary">
+                            <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                            <span>Uložit pořadí</span>
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                    <thead>
+                        <tr>
+                            {% if perms.core.change_teammember and not list_query %}
+                                <th scope="col" style="width: 6.5rem;">Přesun</th>
+                            {% endif %}
+                            <th scope="col" style="width: 5rem;">Pořadí</th>
+                            <th scope="col">Jméno</th>
+                            <th scope="col">Role</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody id="team-sortable-body" {% if perms.core.change_teammember and not list_query %}data-reorder-url="{% url 'core:organizer_teammember_reorder' %}" data-csrf="{{ csrf_token }}"{% endif %}>
+                        {% for member in team_members %}
+                            <tr data-member-id="{{ member.pk }}" {% if perms.core.change_teammember and not list_query %}draggable="true"{% endif %}>
+                                {% if perms.core.change_teammember and not list_query %}
+                                    <td>
+                                        <div class="is-flex is-align-items-center is-gap-1">
+                                            <span class="ks-text-muted mr-1" style="cursor: grab;" title="Přetáhněte pro změnu pořadí" aria-hidden="true">
+                                                <i class="fas fa-grip-vertical"></i>
+                                            </span>
+                                            <button type="button" class="button is-small is-light py-0 px-2 js-move-up" style="height: 1.5rem;" aria-label="Posunout {{ member.name }} výše">
+                                                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="button is-small is-light py-0 px-2 js-move-down" style="height: 1.5rem;" aria-label="Posunout {{ member.name }} níže">
+                                                <i class="fas fa-arrow-down" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                                <td class="js-member-order">{{ member.order }}</td>
+                                <td class="has-text-weight-semibold">{{ member.name }}</td>
+                                <td>{{ member.role|default:"–" }}</td>
+                                <td class="has-text-right">
+                                    {% if perms.core.change_teammember %}
+                                        <a href="{% url 'core:organizer_teammember_edit' pk=member.pk %}" class="button is-small is-link is-light">Upravit</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="{% if perms.core.change_teammember and not list_query %}5{% else %}4{% endif %}" class="has-text-centered ks-text-muted py-5">Žádní členové týmu nenalezeni.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% elif active_tab == 'stranky' %}
+            <div class="box p-4 mb-4 is-shadowless">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+                    <form method="get" class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2" style="flex: 1 1 280px;">
+                        <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                        <input type="hidden" name="tab" value="stranky">
+                        <div class="control has-icons-left" style="max-width: 22rem; width: 100%;">
+                            <input type="search" name="q" value="{{ list_query }}" class="input is-small" placeholder="Hledat název nebo URL…" aria-label="Hledat stránku">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="select is-small">
+                            <select name="type" aria-label="Typ stránky" onchange="this.form.submit()">
+                                <option value="all" {% if page_type == 'all' %}selected{% endif %}>Všechny</option>
+                                <option value="navody" {% if page_type == 'navody' %}selected{% endif %}>Návody</option>
+                                <option value="stranky" {% if page_type == 'stranky' %}selected{% endif %}>Stránky</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                    </form>
+                    {% if perms.flatpages.add_flatpage %}
+                        <div class="buttons are-small mb-0">
+                            <a href="{% url 'core:organizer_guide_create' %}" class="button is-primary">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Nový návod</span>
+                            </a>
+                            <a href="{% url 'core:organizer_flatpage_create' %}" class="button is-link is-light">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Nová stránka</span>
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Název</th>
+                            <th scope="col">Typ</th>
+                            <th scope="col">URL</th>
+                            <th scope="col">Viditelnost</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for page_item in flatpages_list %}
+                            <tr>
+                                <td><a href="{{ page_item.url }}" class="has-text-weight-semibold">{{ page_item.title }}</a></td>
+                                <td>
+                                    {% if page_item.is_guide %}
+                                        <span class="tag is-link is-light is-small is-rounded">Návod</span>
+                                    {% else %}
+                                        <span class="tag is-light is-small is-rounded">Stránka</span>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ page_item.url }}</code></td>
+                                <td>
+                                    {% if page_item.allowed_group_names %}
+                                        <span class="tag is-warning is-light is-small is-rounded">Interní: {{ page_item.allowed_group_names|join:", " }}</span>
+                                    {% else %}
+                                        <span class="tag is-success is-light is-small is-rounded">Veřejná</span>
+                                    {% endif %}
+                                </td>
+                                <td class="has-text-right">
+                                    <div class="buttons are-small is-justify-content-flex-end mb-0">
+                                        <a href="{{ page_item.url }}" class="button is-light">Otevřít</a>
+                                        {% if perms.flatpages.change_flatpage %}
+                                            <a href="{% url 'core:organizer_flatpage_edit' pk=page_item.pk %}" class="button is-link is-light">Upravit</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="has-text-centered ks-text-muted py-5">Žádné stránky nenalezeny.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% elif active_tab == 'skoly' and can_manage_schools %}
+            {% if can_review_schools %}
+                <div class="mb-4">
+                    <div class="buttons are-small mb-2" role="tablist" aria-label="Pohledy správy škol">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=all" class="button {% if school_view == 'all' %}is-link{% else %}is-light{% endif %}">Školy v databázi</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=pending" class="button {% if school_view == 'pending' %}is-link{% else %}is-light{% endif %}">Čekající „Jiná škola“</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=matches" class="button {% if school_view == 'matches' %}is-link{% else %}is-light{% endif %}">Shody s databází</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=similar" class="button {% if school_view == 'similar' %}is-link{% else %}is-light{% endif %}">Podobné skupiny</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=ignored" class="button {% if school_view == 'ignored' %}is-link{% else %}is-light{% endif %}">Ignorované duplicity</a>
+                    </div>
+                    <p class="is-size-7 ks-text-muted mb-0">
+                        {% if school_view == 'all' %}
+                            Přehled všech škol uložených v databázi KSICHTu (aktivních i skrytých z nabídky).
+                        {% elif school_view == 'pending' %}
+                            Všechny ručně zadané školy („Jiná škola“), které zatím nejsou propojené s databází.
+                        {% elif school_view == 'matches' %}
+                            Podmnožina čekajících ručních záznamů, u kterých byla nalezena pravděpodobná shoda v databázi (snadné sloučení).
+                        {% elif school_view == 'similar' %}
+                            Skupiny duplicitních škol v databázi (např. shodný kód) a podobných ručních záznamů ke sjednocení.
+                        {% elif school_view == 'ignored' %}
+                            Skupiny označené jako „není duplicita“, které jsou skryté z přehledu podobných škol.
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+
+            {% if school_view == 'all' %}
+            <form method="get" class="box p-4 mb-4 is-shadowless">
+                <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                <input type="hidden" name="tab" value="skoly">
+                <div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center is-gap-3">
+                    <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2" style="flex: 1 1 360px;">
+                        <div class="control has-icons-left" style="flex: 1 1 200px; max-width: 20rem;">
+                            <input type="search" name="q" value="{{ school_filters.q }}" class="input is-small" placeholder="Název, obec, PSČ, IČO, RED_IZO…" aria-label="Hledat školu">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="select is-small">
+                            <select name="country" aria-label="Stát" onchange="this.form.submit()">
+                                <option value="">Všechny státy</option>
+                                {% for val, label in school_country_choices %}
+                                    <option value="{{ val }}" {% if school_filters.country == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="select is-small">
+                            <select name="category" aria-label="Kategorie" onchange="this.form.submit()">
+                                <option value="">Všechny kategorie</option>
+                                {% for val, label in school_category_choices %}
+                                    <option value="{{ val }}" {% if school_filters.category == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="select is-small">
+                            <select name="listed" aria-label="V nabídce" onchange="this.form.submit()">
+                                <option value="">Nabídka: vše</option>
+                                <option value="1" {% if school_filters.listed == '1' %}selected{% endif %}>V nabídce</option>
+                                <option value="0" {% if school_filters.listed == '0' %}selected{% endif %}>Skryté</option>
+                            </select>
+                        </div>
+                        <div class="select is-small">
+                            <select name="envelopes" aria-label="Obálky" onchange="this.form.submit()">
+                                <option value="">Obálky: vše</option>
+                                <option value="1" {% if school_filters.envelopes == '1' %}selected{% endif %}>Zasílat obálky</option>
+                                <option value="0" {% if school_filters.envelopes == '0' %}selected{% endif %}>Nezasílat</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                        {% if school_has_filters %}
+                            <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly" class="button is-small is-light">Zrušit filtr</a>
+                        {% endif %}
+                    </div>
+                    <div class="buttons are-small mb-0">
+                        {% if perms.core.import_schools %}
+                            <a href="{% url 'core:organizer_school_import' %}" class="button is-light">
+                                <span class="icon is-small"><i class="fas fa-file-import" aria-hidden="true"></i></span>
+                                <span>Import</span>
+                            </a>
+                        {% endif %}
+                        {% if perms.core.export_schools %}
+                            <a href="{% url 'core:organizer_school_export' %}{% if school_export_query %}?{{ school_export_query }}{% endif %}" class="button is-light">
+                                <span class="icon is-small"><i class="fas fa-file-csv" aria-hidden="true"></i></span>
+                                <span>Export CSV</span>
+                            </a>
+                        {% endif %}
+                        {% if perms.core.add_school %}
+                            <a href="{% url 'core:organizer_school_create' %}" class="button is-primary">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Nová škola</span>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums ks-log-table">
+                    <colgroup>
+                        <col style="width: 30%;">
+                        <col style="width: 15%;">
+                        <col style="width: 6%;">
+                        <col style="width: 12%;">
+                        <col style="width: 11%;">
+                        <col style="width: 10%;">
+                        <col style="width: 8%;">
+                        <col style="width: 8%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <a href="{{ sort_links.name.query }}" class="ks-sort-link">
+                                    <span>Škola</span>
+                                    <i class="fas {{ sort_links.name.icon }} is-size-7 {% if not sort_links.name.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.city.query }}" class="ks-sort-link">
+                                    <span>Obec</span>
+                                    <i class="fas {{ sort_links.city.icon }} is-size-7 {% if not sort_links.city.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.country.query }}" class="ks-sort-link">
+                                    <span>Stát</span>
+                                    <i class="fas {{ sort_links.country.icon }} is-size-7 {% if not sort_links.country.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col" class="has-text-nowrap">
+                                <a href="{{ sort_links.category.query }}" class="ks-sort-link is-flex-wrap-nowrap">
+                                    <span>Kategorie</span>
+                                    <i class="fas {{ sort_links.category.icon }} is-size-7 {% if not sort_links.category.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col" class="has-text-nowrap">
+                                <a href="{{ sort_links.participants.query }}" class="ks-sort-link is-flex-wrap-nowrap">
+                                    <span>Účastníci</span>
+                                    <i class="fas {{ sort_links.participants.icon }} is-size-7 {% if not sort_links.participants.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col" class="has-text-nowrap">
+                                <a href="{{ sort_links.updated_at.query }}" class="ks-sort-link is-flex-wrap-nowrap">
+                                    <span>Upraveno</span>
+                                    <i class="fas {{ sort_links.updated_at.icon }} is-size-7 {% if not sort_links.updated_at.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">Stav</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in page_obj %}
+                            <tr>
+                                <td>
+                                    <div class="has-text-weight-semibold">{% if perms.core.view_school or perms.core.change_school %}<a href="{% url 'core:organizer_school_detail' pk=s.pk %}">{{ s.label }}</a>{% else %}{{ s.label }}{% endif %}</div>
+                                    {% if s.display_name %}
+                                        <div class="is-size-7 ks-text-muted">{{ s.full_name }}</div>
+                                    {% endif %}
+                                    {% if s.external_id %}
+                                        <div class="is-size-7 ks-text-muted">{{ s.external_id }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>{{ s.city }}</div>
+                                    {% if s.zip_code %}
+                                        <div class="is-size-7 ks-text-muted">{{ s.zip_code }}</div>
+                                    {% endif %}
+                                </td>
+                                <td><span class="tag is-light is-small is-rounded">{{ s.country|upper }}</span></td>
+                                <td>{{ s.get_school_category_display }}</td>
+                                <td>{{ s.participant_count }}</td>
+                                <td class="is-size-7 has-text-nowrap">
+                                    <div>{{ s.updated_at|date:"d.m.Y" }}</div>
+                                    <div class="ks-text-muted">{{ s.updated_at|date:"H:i" }}</div>
+                                </td>
+                                <td>
+                                    <div class="is-flex is-flex-wrap-nowrap is-gap-2">
+                                        {% if s.is_listed %}
+                                            <span class="tag is-success is-light is-small is-rounded" title="Škola je zobrazena v nabídce pro účastníky" aria-label="V nabídce">
+                                                <i class="fas fa-eye" aria-hidden="true"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="tag is-warning is-light is-small is-rounded" title="Škola je skryta z nabídky pro účastníky" aria-label="Skrytá z nabídky">
+                                                <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                                            </span>
+                                        {% endif %}
+                                        {% if s.receive_envelopes %}
+                                            <span class="tag is-link is-light is-small is-rounded" title="Škole se zasílají papírové obálky se zadáním" aria-label="Zasílat obálky">
+                                                <i class="fas fa-envelope" aria-hidden="true"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="tag is-light is-small is-rounded ks-text-muted" title="Škole se nezasílají papírové obálky se zadáním" aria-label="Nezasílat obálky">
+                                                <i class="far fa-envelope" aria-hidden="true"></i>
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="has-text-right">
+                                    {% if perms.core.view_school or perms.core.change_school %}
+                                        <a href="{% url 'core:organizer_school_detail' pk=s.pk %}" class="button is-small is-link is-light">Detail</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="8" class="has-text-centered ks-text-muted py-5">Žádná škola neodpovídá filtru.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}
+            {% elif school_view == 'pending' or school_view == 'matches' %}
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                        <thead>
+                            <tr>
+                                <th scope="col">Uživatelem zadaná škola</th>
+                                <th scope="col">Obec / adresa</th>
+                                <th scope="col">Účastníci</th>
+                                <th scope="col">Nejlepší shoda v DB</th>
+                                <th scope="col" class="has-text-right">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for g in page_obj %}
+                                <tr>
+                                    <td class="has-text-weight-semibold">{{ g.name }}</td>
+                                    <td>
+                                        <div>{{ g.city|default:"–" }}{% if g.zip_code %} · {{ g.zip_code }}{% endif %}</div>
+                                        {% if g.street %}<div class="is-size-7 ks-text-muted">{{ g.street }}</div>{% endif %}
+                                    </td>
+                                    <td>{{ g.count }}</td>
+                                    <td>
+                                        {% if g.best_match %}
+                                            <div>{{ g.best_match.school.label }} <span class="tag is-info is-light is-small is-rounded">{{ g.best_match.score }} %</span></div>
+                                            <div class="is-size-7 ks-text-muted">{{ g.best_match.school.city }}</div>
+                                        {% else %}
+                                            <span class="ks-text-muted is-size-7">Bez shody</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="has-text-right">
+                                        <a href="{% url 'core:organizer_school_review' %}?city={{ g.city|urlencode }}&amp;name={{ g.name|urlencode }}&amp;from={{ school_view }}" class="button is-small is-link is-light">Zkontrolovat</a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="has-text-centered ks-text-muted py-5">Žádné čekající záznamy.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/pagination.html" %}
+            {% elif school_view == 'similar' %}
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Důvod</th>
+                                <th scope="col">Položky ve skupině</th>
+                                <th scope="col" class="has-text-right">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cl in page_obj %}
+                                <tr>
+                                    <td class="has-text-nowrap"><span class="tag is-warning is-light is-small is-rounded">{{ cl.reason }}</span></td>
+                                    <td>
+                                        {% for s in cl.schools %}
+                                            <div class="is-size-7 mb-1">
+                                                <strong>{{ s.label }}</strong> · {{ s.city }}{% if s.street %}, {{ s.street }}{% endif %}
+                                            </div>
+                                        {% endfor %}
+                                        {% for pg in cl.pending %}
+                                            <div class="is-size-7 mb-1">
+                                                <a href="{% url 'core:organizer_school_review' %}?city={{ pg.city|urlencode }}&amp;name={{ pg.name|urlencode }}&amp;from=similar"><strong>{{ pg.name }}</strong></a>
+                                                · {{ pg.city|default:"–" }} ({{ pg.count }}×)
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+                                    <td class="has-text-right">
+                                        <div class="buttons are-small is-justify-content-flex-end mb-0 is-flex-wrap-nowrap">
+                                            {% if cl.school_ids_param %}
+                                                <a href="{% url 'core:organizer_school_review' %}?school_ids={{ cl.school_ids_param|urlencode }}&amp;from=similar" class="button is-link is-light">Sloučit</a>
+                                            {% elif cl.pending_items %}
+                                                <a href="{% url 'core:organizer_school_review' %}?from=similar{% for it in cl.pending_items %}&amp;item={{ it|urlencode }}{% endfor %}" class="button is-link is-light">Zkontrolovat</a>
+                                            {% endif %}
+                                            <form method="post" action="{% url 'core:organizer_school_ignore_duplicate' %}" onsubmit="return confirm('Označit tuto skupinu jako „není duplicita“ a skrýt ji ze seznamu?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="cluster_key" value="{{ cl.cluster_key }}">
+                                                <input type="hidden" name="label" value="{{ cl.label }}">
+                                                <button type="submit" class="button is-light">Není duplicita</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="has-text-centered ks-text-muted py-5">Žádné podobné skupiny nenalezeny.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/pagination.html" %}
+            {% elif school_view == 'ignored' %}
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                        <thead>
+                            <tr>
+                                <th scope="col">Skupina</th>
+                                <th scope="col">Označil(a)</th>
+                                <th scope="col">Datum</th>
+                                <th scope="col" class="has-text-right">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ig in page_obj %}
+                                <tr>
+                                    <td>
+                                        <div class="has-text-weight-semibold">{{ ig.label|default:ig.pair_key }}</div>
+                                    </td>
+                                    <td class="is-size-7">
+                                        {% if ig.created_by %}
+                                            {{ ig.created_by.get_full_name|default:ig.created_by.email }}
+                                        {% else %}
+                                            <span class="ks-text-muted">–</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="is-size-7 has-text-nowrap">
+                                        <div>{{ ig.created_at|date:"d.m.Y" }}</div>
+                                        <div class="ks-text-muted">{{ ig.created_at|date:"H:i" }}</div>
+                                    </td>
+                                    <td class="has-text-right">
+                                        <form method="post" action="{% url 'core:organizer_school_ignore_duplicate' %}" onsubmit="return confirm('Vrátit tuto skupinu zpět mezi podobné školy?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="restore">
+                                            <input type="hidden" name="cluster_key" value="{{ ig.pair_key }}">
+                                            <button type="submit" class="button is-small is-link is-light">Vrátit do podobných</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="has-text-centered ks-text-muted py-5">Žádné ignorované duplicity.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/pagination.html" %}
+            {% endif %}
+
+        {% elif active_tab == 'log' and user.is_superuser %}
+            <form method="get" class="box p-4 mb-4 is-shadowless ks-log-filters" id="log-filters-form">
+                <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                <input type="hidden" name="tab" value="log">
+                <input type="hidden" name="sort" value="{{ sort_key }}">
+                <input type="hidden" name="dir" value="{{ sort_dir }}">
+                {% if log_filters.batch %}
+                    <input type="hidden" name="batch" value="{{ log_filters.batch }}">
+                {% endif %}
+
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 ks-log-filters__header">
+                    <button
+                        type="button"
+                        class="ks-log-filters__toggle is-hidden-tablet"
+                        id="log-filters-toggle"
+                        aria-expanded="false"
+                        aria-controls="log-filters-body"
+                    >
+                        <span class="is-flex is-align-items-center is-gap-2">
+                            <span class="has-text-weight-semibold is-size-6">Filtrování</span>
+                            {% if log_active_filter_count %}
+                                <span class="tag is-link is-light is-rounded is-small is-tabular-nums">Aktivní: {{ log_active_filter_count }}</span>
+                            {% endif %}
+                        </span>
+                        <i class="fas fa-chevron-down ks-log-filters__chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="is-hidden-mobile is-flex is-align-items-center is-gap-2">
+                        <span class="has-text-weight-semibold is-size-6">Filtrování</span>
+                        {% if log_active_filter_count %}
+                            <span class="tag is-link is-light is-rounded is-small is-tabular-nums">Aktivní: {{ log_active_filter_count }}</span>
+                        {% endif %}
+                    </div>
+                    {% if log_active_filter_count %}
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=log" class="button is-small is-light">
+                            <span class="icon is-small"><i class="fas fa-times" aria-hidden="true"></i></span>
+                            <span>Vymazat filtry</span>
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div id="log-filters-body" class="ks-log-filters__body">
+                    {% if log_filters.batch %}
+                        <div class="notification is-info is-light py-2 px-3 mb-3 is-size-7">
+                            Filtrováno na dávku změn <code>{{ log_filters.batch }}</code>.
+                        </div>
+                    {% endif %}
+
+                    <div class="columns is-multiline is-variable is-2 mb-0">
+                        <div class="column is-4-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-q">Hledat</label>
+                            <input id="log-q" type="search" name="q" value="{{ log_filters.q }}" class="input is-small" placeholder="Shrnutí, cíl nebo účastník…">
+                        </div>
+                        <div class="column is-3-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-actor">Uživatel</label>
+                            <input id="log-actor" type="text" name="actor" value="{{ log_filters.actor }}" class="input is-small" placeholder="Jméno nebo e-mail…">
+                        </div>
+                        <div class="column is-2-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-action">Akce</label>
+                            <div class="select is-small is-fullwidth">
+                                <select id="log-action" name="action">
+                                    <option value="">Všechny</option>
+                                    {% for val, label in log_action_choices %}
+                                        <option value="{{ val }}" {% if log_filters.action == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="column is-3-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-type">Typ záznamu</label>
+                            <div class="select is-small is-fullwidth">
+                                <select id="log-type" name="target_type">
+                                    <option value="">Všechny</option>
+                                    {% for ttype in log_target_types %}
+                                        <option value="{{ ttype }}" {% if log_filters.target_type == ttype %}selected{% endif %}>{{ ttype }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-from">Od data</label>
+                            <input id="log-from" type="date" name="date_from" value="{{ log_filters.date_from }}" class="input is-small">
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-to">Do data</label>
+                            <input id="log-to" type="date" name="date_to" value="{{ log_filters.date_to }}" class="input is-small">
+                        </div>
+                        <div class="column is-12-mobile is-flex is-align-items-flex-end is-justify-content-flex-end">
+                            <button type="submit" class="button is-small is-link">
+                                <span class="icon is-small"><i class="fas fa-filter" aria-hidden="true"></i></span>
+                                <span>Použít filtry</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-size-7 is-tabular-nums ks-log-table">
+                    <colgroup>
+                        <col style="width: 14%;">
+                        <col style="width: 18%;">
+                        <col style="width: 14%;">
+                        <col style="width: 21%;">
+                        <col style="width: 26%;">
+                        <col style="width: 7%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <a href="{{ sort_links.created_at.query }}" class="ks-sort-link">
+                                    <span>Čas</span>
+                                    <i class="fas {{ sort_links.created_at.icon }} is-size-7 {% if not sort_links.created_at.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.actor_label.query }}" class="ks-sort-link">
+                                    <span>Uživatel</span>
+                                    <i class="fas {{ sort_links.actor_label.icon }} is-size-7 {% if not sort_links.actor_label.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.action.query }}" class="ks-sort-link">
+                                    <span>Akce</span>
+                                    <i class="fas {{ sort_links.action.icon }} is-size-7 {% if not sort_links.action.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.target_type.query }}" class="ks-sort-link">
+                                    <span>Typ / Cíl</span>
+                                    <i class="fas {{ sort_links.target_type.icon }} is-size-7 {% if not sort_links.target_type.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">Shrnutí</th>
+                            <th scope="col" class="has-text-right">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in page_obj %}
+                            <tr>
+                                <td>{{ entry.created_at|date:"d.m.Y H:i:s" }}</td>
+                                <td>
+                                    <div>{{ entry.actor_label }}</div>
+                                    {% if entry.hijacked_as_label %}
+                                        <span class="tag is-warning is-light is-small is-rounded mt-1" title="V zastoupení za {{ entry.hijacked_as_label }}">jako {{ entry.hijacked_as_label }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="tag is-light is-small">{{ entry.get_action_display }}</span>
+                                    {% if entry.batch_id %}
+                                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=log&amp;batch={{ entry.batch_id }}" class="tag is-link is-light is-small mt-1" title="Filtrovat celou dávku">dávka</a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ entry.target_type }}</strong>:
+                                    {% if entry.subject_participant_id %}
+                                        <a href="{% url 'core:organizer_participant_detail' pk=entry.subject_participant_id %}">{{ entry.target_label }}</a>
+                                    {% else %}
+                                        {{ entry.target_label }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>{{ entry.summary }}</div>
+                                    {% if entry.changes_pretty %}
+                                        <details class="mt-1">
+                                            <summary class="ks-text-muted" style="cursor: pointer;">Změny</summary>
+                                            <pre class="ks-log-diff">{{ entry.changes_pretty }}</pre>
+                                        </details>
+                                    {% endif %}
+                                </td>
+                                <td class="has-text-right">
+                                    <a href="{% url 'core:organizer_audit_log_detail' pk=entry.pk %}">Otevřít</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="has-text-centered ks-text-muted py-5">Žádné záznamy neodpovídají filtru.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}
+        {% endif %}
 
     {% else %}
-        <article class="message is-warning is-light is-size-5" style="border-radius: 0.75rem;">
-            <div class="message-body">
-                <p><i class="fas fa-info-circle pr-2 has-text-warning-dark"></i> Nebyly nalezeny žádné ročníky soutěže.</p>
-            </div>
-        </article>
+        <div class="ks-empty-state">
+            <p class="is-size-5 mb-0"><i class="fas fa-info-circle pr-2 ks-empty-state__icon" aria-hidden="true"></i> Nebyly nalezeny žádné ročníky soutěže.</p>
+        </div>
     {% endif %}
+{% endblock %}
+
+{% block after_body %}
+<script>
+    function autoGrowTextarea(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        if (el.scrollHeight > 0) {
+            el.style.height = el.scrollHeight + 'px';
+        }
+    }
+
+    function setSeriesCardState(card, expanded) {
+        var content = card.querySelector('.card-content');
+        var btn = card.querySelector('.series-toggle-btn');
+        if (!content || !btn) return;
+        content.classList.toggle('is-hidden', !expanded);
+        btn.setAttribute('aria-expanded', String(expanded));
+        if (expanded) {
+            content.querySelectorAll('.js-autogrow').forEach(autoGrowTextarea);
+        }
+    }
+
+    document.querySelectorAll('.js-autogrow').forEach(function(el) {
+        autoGrowTextarea(el);
+        el.addEventListener('input', function() { autoGrowTextarea(el); });
+    });
+
+    function toggleSeriesCard(card) {
+        var content = card.querySelector('.card-content');
+        if (!content) return;
+        setSeriesCardState(card, content.classList.contains('is-hidden'));
+    }
+
+    function toggleAllSeries(expanded) {
+        document.querySelectorAll('.org-series-card').forEach(function(card) {
+            setSeriesCardState(card, expanded);
+        });
+    }
+
+    function closeOrgDropdowns(returnFocus) {
+        document.querySelectorAll('.org-print-dropdown.is-active').forEach(function(d) {
+            d.classList.remove('is-active');
+            var b = d.querySelector('.dropdown-trigger button');
+            if (b) {
+                b.setAttribute('aria-expanded', 'false');
+                if (returnFocus) b.focus();
+            }
+        });
+    }
+
+    function toggleOrgDropdown(triggerBtn, event) {
+        event.stopPropagation();
+        var dropdown = triggerBtn.closest('.org-print-dropdown');
+        var willOpen = !dropdown.classList.contains('is-active');
+        closeOrgDropdowns(false);
+        if (willOpen) {
+            dropdown.classList.add('is-active');
+            triggerBtn.setAttribute('aria-expanded', 'true');
+        }
+    }
+
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.org-print-dropdown')) {
+            closeOrgDropdowns(false);
+        }
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeOrgDropdowns(true);
+        }
+    });
+
+    // Collapsible action log filters on mobile
+    (function() {
+        var btn = document.getElementById('log-filters-toggle');
+        var form = document.getElementById('log-filters-form');
+        if (!btn || !form) return;
+        btn.addEventListener('click', function() {
+            var isOpen = form.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    })();
+
+    function parseJsonResponse(r) {
+        return r.text().then(function(text) {
+            var data = {};
+            try { data = text ? JSON.parse(text) : {}; } catch (e) {
+                if (!r.ok) throw new Error('Chyba serveru (HTTP ' + r.status + ').');
+                throw new Error('Neplatná odpověď serveru.');
+            }
+            return { ok: r.ok, data: data };
+        });
+    }
+
+    // Staged inline editing for Ročníky a série (with diff confirm dialog)
+    (function() {
+        var root = document.getElementById('grade-batch-root');
+        if (!root) return;
+
+        var saveUrl = root.getAttribute('data-save-url');
+        var csrfToken = root.getAttribute('data-csrf');
+        var gradeLabel = root.getAttribute('data-grade-label');
+        var stickyBar = document.getElementById('grade-sticky-bar');
+        var countEl = document.getElementById('grade-staged-count');
+        var errorEl = document.getElementById('grade-save-error');
+        var discardBtn = document.getElementById('grade-discard-btn');
+        var saveBtn = document.getElementById('grade-save-btn');
+
+        var brochureFiles = new Map();   // seriesId -> { file, seriesLabel }
+        var attRemoves = new Map();      // attId -> { title, seriesLabel }
+        var attAdds = [];                // [{ tempId, seriesId, seriesLabel, title, file, el }]
+        var taskDeletes = new Map();     // taskId -> { label, seriesId, seriesLabel }
+        var taskCreates = [];            // [{ tempId, seriesId, seriesLabel, colEl }]
+        var nextTemp = 1;
+        var isSubmitting = false;
+
+        function buildOps() {
+            var ops = [];
+            var labels = [];
+            var files = [];
+
+            // Grade metadata
+            var gradeData = {};
+            var gradeChanged = [];
+            root.querySelectorAll('.js-grade-field').forEach(function(el) {
+                var f = el.getAttribute('data-field');
+                var init = el.getAttribute('data-initial') || '';
+                var val = el.value.trim();
+                gradeData[f] = val;
+                if (val !== init) {
+                    gradeChanged.push(el.getAttribute('data-label') + ': ' + (init || '–') + ' → ' + (val || '–'));
+                }
+            });
+            if (gradeChanged.length) {
+                gradeData.type = 'grade_update';
+                ops.push(gradeData);
+                gradeChanged.forEach(function(c) { labels.push('Ročník ' + gradeLabel + ' – ' + c); });
+            }
+
+            // Series metadata & brochure PDF
+            root.querySelectorAll('.js-manage-series').forEach(function(card) {
+                var sId = card.getAttribute('data-series-id');
+                var sLabel = card.getAttribute('data-series-label');
+                var sData = { type: 'series_update', series_id: sId };
+                var sChanged = [];
+                card.querySelectorAll('.js-series-field').forEach(function(el) {
+                    var f = el.getAttribute('data-field');
+                    var init = el.getAttribute('data-initial') || '';
+                    var val = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+                    sData[f] = el.type === 'checkbox' ? el.checked : el.value;
+                    if (val !== init) {
+                        var fmtInit = el.type === 'checkbox' ? (init === '1' ? 'Ano' : 'Ne') : (init || '–');
+                        var fmtVal = el.type === 'checkbox' ? (el.checked ? 'Ano' : 'Ne') : (el.value || '–');
+                        sChanged.push(el.getAttribute('data-label') + ': ' + fmtInit + ' → ' + fmtVal);
+                    }
+                });
+                var b = brochureFiles.get(sId);
+                if (b) {
+                    var bKey = 'brochure_' + sId;
+                    sData.file_key = bKey;
+                    files.push([bKey, b.file]);
+                    sChanged.push('brožura PDF: ' + b.file.name);
+                }
+                if (sChanged.length) {
+                    ops.push(sData);
+                    sChanged.forEach(function(c) { labels.push(sLabel + ' – ' + c); });
+                }
+            });
+
+            // Attachments
+            attRemoves.forEach(function(v, attId) {
+                ops.push({ type: 'attachment_remove', attachment_id: attId });
+                labels.push(v.seriesLabel + ' – odebrat přílohu „' + v.title + '“');
+            });
+            attAdds.forEach(function(a) {
+                var aKey = 'att_' + a.tempId;
+                ops.push({ type: 'attachment_add', series_id: a.seriesId, title: a.title, file_key: aKey });
+                files.push([aKey, a.file]);
+                labels.push(a.seriesLabel + ' – přidat přílohu „' + a.title + '“ (' + a.file.name + ')');
+            });
+
+            // Task deletes
+            taskDeletes.forEach(function(v, taskId) {
+                ops.push({ type: 'task_delete', task_id: taskId });
+                labels.push(v.seriesLabel + ' – smazat úlohu ' + v.label);
+            });
+
+            // Existing task updates
+            root.querySelectorAll('.js-task-card-col[data-task-id]').forEach(function(col) {
+                var tId = col.getAttribute('data-task-id');
+                if (taskDeletes.has(tId)) return;
+                var grid = col.closest('.js-task-cards-grid');
+                var sLabel = grid ? grid.getAttribute('data-series-label') : '';
+                var initNr = col.getAttribute('data-initial-nr');
+                var initTitle = col.getAttribute('data-initial-title');
+                var initPoints = col.getAttribute('data-initial-points');
+                var nr = col.querySelector('[data-field="nr"]').value;
+                var title = col.querySelector('[data-field="title"]').value.trim();
+                var points = col.querySelector('[data-field="points"]').value.trim();
+                var diffs = [];
+                if (nr !== initNr) diffs.push('číslo ' + initNr + ' → ' + nr);
+                if (title !== initTitle) diffs.push('název „' + initTitle + '“ → „' + title + '“');
+                if (points !== initPoints) diffs.push('body ' + initPoints + ' → ' + points);
+                if (diffs.length) {
+                    ops.push({ type: 'task_update', task_id: tId, nr: nr, title: title, points: points });
+                    labels.push(sLabel + ' – úloha ' + nr + ': ' + diffs.join(', '));
+                }
+            });
+
+            // New tasks
+            taskCreates.forEach(function(tc) {
+                var nr = tc.colEl.querySelector('[data-field="nr"]').value;
+                var title = tc.colEl.querySelector('[data-field="title"]').value.trim();
+                var points = tc.colEl.querySelector('[data-field="points"]').value.trim();
+                ops.push({ type: 'task_create', series_id: tc.seriesId, nr: nr, title: title, points: points });
+                labels.push(tc.seriesLabel + ' – přidat úlohu ' + nr + '. ' + (title || '(bez názvu)') + ' (' + (points || '?') + ' b.)');
+            });
+
+            return { ops: ops, labels: labels, files: files };
+        }
+
+        function updateSeriesCounts(sId) {
+            var grid = root.querySelector('.js-task-cards-grid[data-series-id="' + sId + '"]');
+            if (!grid) return;
+            var existingCount = 0;
+            grid.querySelectorAll('.js-task-card-col[data-task-id]').forEach(function(c) {
+                if (!taskDeletes.has(c.getAttribute('data-task-id'))) existingCount += 1;
+            });
+            var newCount = taskCreates.filter(function(tc) { return tc.seriesId === sId; }).length;
+            var total = existingCount + newCount;
+            var countSpan = root.querySelector('.js-series-count[data-series-id="' + sId + '"] .js-series-task-count');
+            if (countSpan) countSpan.textContent = String(total);
+            var slot = grid.querySelector('.js-add-task-slot');
+            if (slot) slot.classList.toggle('is-hidden', total >= 5);
+        }
+
+        function refreshBar() {
+            var built = buildOps();
+            var n = built.labels.length;
+            countEl.textContent = 'Neuložené změny: ' + n;
+            stickyBar.classList.toggle('is-hidden', n === 0);
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (!isSubmitting && buildOps().ops.length > 0) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        root.addEventListener('input', function(e) {
+            if (e.target.matches('.js-grade-field, .js-series-field, .js-task-field')) refreshBar();
+        });
+        root.addEventListener('change', function(e) {
+            if (e.target.matches('.js-grade-field, .js-series-field, .js-task-field')) refreshBar();
+        });
+
+        // Brochure PDF selection
+        root.querySelectorAll('.js-series-brochure').forEach(function(inp) {
+            inp.addEventListener('change', function() {
+                var sId = inp.getAttribute('data-series-id');
+                var card = inp.closest('.js-manage-series');
+                var note = root.querySelector('.js-brochure-note[data-series-id="' + sId + '"]');
+                if (inp.files && inp.files[0]) {
+                    brochureFiles.set(sId, { file: inp.files[0], seriesLabel: card.getAttribute('data-series-label') });
+                    if (note) note.textContent = 'Vybráno: ' + inp.files[0].name;
+                } else {
+                    brochureFiles.delete(sId);
+                    if (note) note.textContent = '';
+                }
+                refreshBar();
+            });
+        });
+
+        // Attachment remove toggle
+        root.querySelectorAll('.js-att-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var attId = btn.getAttribute('data-attachment-id');
+                if (attRemoves.has(attId)) {
+                    attRemoves.delete(attId);
+                    btn.classList.add('is-outlined');
+                    btn.setAttribute('aria-pressed', 'false');
+                } else {
+                    attRemoves.set(attId, {
+                        title: btn.getAttribute('data-title'),
+                        seriesLabel: btn.getAttribute('data-series-label')
+                    });
+                    btn.classList.remove('is-outlined');
+                    btn.setAttribute('aria-pressed', 'true');
+                }
+                refreshBar();
+            });
+        });
+
+        // Attachment new file label
+        root.querySelectorAll('.js-att-new-file').forEach(function(inp) {
+            inp.addEventListener('change', function() {
+                var span = inp.closest('label').querySelector('.js-att-new-filename');
+                if (span) span.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'Vybrat soubor';
+            });
+        });
+
+        // Stage new attachment
+        root.querySelectorAll('.js-att-add-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var sId = btn.getAttribute('data-series-id');
+                var sLabel = btn.getAttribute('data-series-label');
+                var titleInp = root.querySelector('.js-att-new-title[data-series-id="' + sId + '"]');
+                var fileInp = root.querySelector('.js-att-new-file[data-series-id="' + sId + '"]');
+                var title = titleInp ? titleInp.value.trim() : '';
+                var file = (fileInp && fileInp.files && fileInp.files[0]) ? fileInp.files[0] : null;
+                if (!title || !file) {
+                    window.alert('Vyplňte název přílohy a vyberte soubor.');
+                    return;
+                }
+                var tempId = nextTemp++;
+                var list = root.querySelector('.js-attachments-list[data-series-id="' + sId + '"]');
+                var empty = list.querySelector('.js-att-empty');
+                if (empty) empty.classList.add('is-hidden');
+                var tag = document.createElement('span');
+                tag.className = 'tag is-link is-light is-rounded is-small';
+                var txt = document.createElement('span');
+                txt.textContent = title + ' (' + file.name + ') ';
+                var rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'delete is-small ml-1';
+                rm.setAttribute('aria-label', 'Zrušit přidání přílohy ' + title);
+                var rec = { tempId: tempId, seriesId: sId, seriesLabel: sLabel, title: title, file: file, el: tag };
+                rm.addEventListener('click', function() {
+                    attAdds = attAdds.filter(function(item) { return item.tempId !== tempId; });
+                    tag.remove();
+                    if (empty) {
+                        var hasExisting = list.querySelectorAll('.js-att-item').length > 0;
+                        var hasNew = attAdds.some(function(item) { return item.seriesId === sId; });
+                        empty.classList.toggle('is-hidden', hasExisting || hasNew);
+                    }
+                    refreshBar();
+                });
+                tag.appendChild(txt);
+                tag.appendChild(rm);
+                list.appendChild(tag);
+                attAdds.push(rec);
+                titleInp.value = '';
+                fileInp.value = '';
+                var fn = fileInp.closest('label').querySelector('.js-att-new-filename');
+                if (fn) fn.textContent = 'Vybrat soubor';
+                refreshBar();
+            });
+        });
+
+        // Skip cards staged for deletion so remaining tasks preview contiguous 1..N numbering.
+        function syncTaskGrid(grid, renumber) {
+            if (!grid) return;
+            var activeCols = Array.from(grid.querySelectorAll('.js-task-card-col')).filter(function(c) {
+                var tId = c.getAttribute('data-task-id');
+                return !tId || !taskDeletes.has(tId);
+            });
+            activeCols.forEach(function(col, idx) {
+                if (renumber) {
+                    var n = String(idx + 1);
+                    var nrInp = col.querySelector('[data-field="nr"]');
+                    if (nrInp) nrInp.value = n;
+                    var badge = col.querySelector('.js-task-nr-badge');
+                    if (badge) badge.textContent = n + '. úloha';
+                }
+                var prevBtn = col.querySelector('.js-task-move-prev');
+                var nextBtn = col.querySelector('.js-task-move-next');
+                if (prevBtn) prevBtn.disabled = (idx === 0);
+                if (nextBtn) nextBtn.disabled = (idx === activeCols.length - 1);
+            });
+        }
+
+        root.querySelectorAll('.js-task-cards-grid').forEach(function(grid) {
+            syncTaskGrid(grid, false);
+        });
+
+        // Move task left/right via keyboard/click buttons
+        root.addEventListener('click', function(e) {
+            var prevBtn = e.target.closest('.js-task-move-prev');
+            var nextBtn = e.target.closest('.js-task-move-next');
+            if (!prevBtn && !nextBtn) return;
+            var col = e.target.closest('.js-task-card-col');
+            var grid = col && col.closest('.js-task-cards-grid');
+            if (!col || !grid) return;
+            var activeCols = Array.from(grid.querySelectorAll('.js-task-card-col')).filter(function(c) {
+                var tId = c.getAttribute('data-task-id');
+                return !tId || !taskDeletes.has(tId);
+            });
+            var idx = activeCols.indexOf(col);
+            if (idx === -1) return;
+            if (prevBtn && idx > 0) {
+                grid.insertBefore(col, activeCols[idx - 1]);
+                prevBtn.focus();
+            } else if (nextBtn && idx < activeCols.length - 1) {
+                grid.insertBefore(col, activeCols[idx + 1].nextSibling);
+                nextBtn.focus();
+            } else {
+                return;
+            }
+            syncTaskGrid(grid, true);
+            refreshBar();
+        });
+
+        // Drag-and-drop reorder within the same series grid
+        var draggedTask = null;
+        var draggedGrid = null;
+        var taskOrderBeforeDrag = [];
+        var taskDropped = false;
+        root.addEventListener('dragstart', function(e) {
+            var col = e.target.closest('.js-task-card-col[draggable="true"]');
+            if (!col) return;
+            if (e.target.closest('input, textarea, button')) {
+                e.preventDefault();
+                return;
+            }
+            var tId = col.getAttribute('data-task-id');
+            if (tId && taskDeletes.has(tId)) {
+                e.preventDefault();
+                return;
+            }
+            draggedTask = col;
+            draggedGrid = col.closest('.js-task-cards-grid');
+            taskOrderBeforeDrag = Array.from(draggedGrid.querySelectorAll('.js-task-card-col'));
+            taskDropped = false;
+            col.style.opacity = '0.5';
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', tId || 'new');
+            }
+        });
+        root.addEventListener('dragover', function(e) {
+            if (!draggedTask || !draggedGrid) return;
+            var target = e.target.closest('.js-task-card-col');
+            if (!target || target === draggedTask || target.closest('.js-task-cards-grid') !== draggedGrid) return;
+            e.preventDefault();
+            var rect = target.getBoundingClientRect();
+            var after = e.clientY > rect.bottom ? true : (e.clientY < rect.top ? false : e.clientX > rect.left + rect.width / 2);
+            draggedGrid.insertBefore(draggedTask, after ? target.nextSibling : target);
+        });
+        root.addEventListener('drop', function(e) {
+            if (!draggedTask || !draggedGrid) return;
+            if (draggedGrid.contains(e.target)) {
+                e.preventDefault();
+                taskDropped = true;
+            }
+        });
+        root.addEventListener('dragend', function() {
+            if (!draggedTask) return;
+            draggedTask.style.opacity = '';
+            var g = draggedGrid;
+            var addSlot = g.querySelector('.js-add-task-slot');
+            if (!taskDropped) {
+                taskOrderBeforeDrag.forEach(function(el) {
+                    g.insertBefore(el, addSlot || null);
+                });
+            }
+            draggedTask = null;
+            draggedGrid = null;
+            taskOrderBeforeDrag = [];
+            if (taskDropped) {
+                syncTaskGrid(g, true);
+                refreshBar();
+            }
+        });
+
+        // Existing task delete toggle
+        root.querySelectorAll('.js-task-delete').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var tId = btn.getAttribute('data-task-id');
+                var sId = btn.getAttribute('data-series-id');
+                var col = btn.closest('.js-task-card-col');
+                var grid = col && col.closest('.js-task-cards-grid');
+                if (taskDeletes.has(tId)) {
+                    taskDeletes.delete(tId);
+                    btn.classList.add('is-outlined');
+                    btn.setAttribute('aria-pressed', 'false');
+                    if (col) col.style.opacity = '';
+                } else {
+                    taskDeletes.set(tId, {
+                        label: btn.getAttribute('data-label'),
+                        seriesId: sId,
+                        seriesLabel: btn.getAttribute('data-series-label')
+                    });
+                    btn.classList.remove('is-outlined');
+                    btn.setAttribute('aria-pressed', 'true');
+                    if (col) col.style.opacity = '0.5';
+                }
+                syncTaskGrid(grid, true);
+                updateSeriesCounts(sId);
+                refreshBar();
+            });
+        });
+
+        // Add task card (up to 5 per series)
+        var newTaskTpl = document.getElementById('new-task-card-template');
+        root.querySelectorAll('.js-add-task-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (!newTaskTpl) return;
+                var slot = btn.closest('.js-add-task-slot');
+                var sId = slot.getAttribute('data-series-id');
+                var sLabel = slot.getAttribute('data-series-label');
+                var grid = slot.closest('.js-task-cards-grid');
+
+                var used = new Set();
+                grid.querySelectorAll('.js-task-card-col[data-task-id]').forEach(function(c) {
+                    if (!taskDeletes.has(c.getAttribute('data-task-id'))) {
+                        used.add(c.querySelector('[data-field="nr"]').value);
+                    }
+                });
+                taskCreates.forEach(function(tc) {
+                    if (tc.seriesId === sId) used.add(tc.colEl.querySelector('[data-field="nr"]').value);
+                });
+                var nextNr = ['1', '2', '3', '4', '5'].find(function(n) { return !used.has(n); }) || '1';
+                var tempId = nextTemp++;
+
+                var col = newTaskTpl.content.firstElementChild.cloneNode(true);
+                col.querySelector('.js-task-nr-badge').textContent = nextNr + '. úloha';
+                col.querySelector('[data-field="nr"]').value = nextNr;
+                var titleLbl = col.querySelector('.js-new-task-title-label');
+                var titleInp = col.querySelector('.js-new-task-title');
+                titleLbl.htmlFor = 'new-task-title-' + tempId;
+                titleInp.id = 'new-task-title-' + tempId;
+                var ptsLbl = col.querySelector('.js-new-task-points-label');
+                var ptsInp = col.querySelector('.js-new-task-points');
+                ptsLbl.htmlFor = 'new-task-points-' + tempId;
+                ptsInp.id = 'new-task-points-' + tempId;
+                col.querySelector('.js-new-task-cancel').addEventListener('click', function() {
+                    taskCreates = taskCreates.filter(function(item) { return item.tempId !== tempId; });
+                    col.remove();
+                    syncTaskGrid(grid, true);
+                    updateSeriesCounts(sId);
+                    refreshBar();
+                });
+
+                grid.insertBefore(col, slot);
+                taskCreates.push({ tempId: tempId, seriesId: sId, seriesLabel: sLabel, colEl: col });
+                syncTaskGrid(grid, true);
+                updateSeriesCounts(sId);
+                refreshBar();
+                titleInp.focus();
+            });
+        });
+
+        discardBtn.addEventListener('click', function() {
+            if (!window.confirm('Zahodit všechny neuložené změny?')) return;
+            isSubmitting = true;
+            window.location.reload();
+        });
+
+        saveBtn.addEventListener('click', function() {
+            var built = buildOps();
+            if (!built.ops.length) return;
+            var msg = 'Uložit následující změny?\n\n' + built.labels.map(function(l) { return '• ' + l; }).join('\n');
+            if (!window.confirm(msg)) return;
+
+            var formData = new FormData();
+            formData.append('csrfmiddlewaretoken', csrfToken);
+            formData.append('operations', JSON.stringify(built.ops));
+            built.files.forEach(function(pair) { formData.append(pair[0], pair[1]); });
+
+            errorEl.classList.add('is-hidden');
+            errorEl.textContent = '';
+            saveBtn.classList.add('is-loading');
+            saveBtn.disabled = true;
+
+            fetch(saveUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRFToken': csrfToken },
+                body: formData
+            })
+                .then(parseJsonResponse)
+                .then(function(res) {
+                    if (!res.ok || !res.data.ok) throw new Error((res.data && res.data.error) || 'Uložení selhalo.');
+                    isSubmitting = true;
+                    window.location.reload();
+                })
+                .catch(function(err) {
+                    errorEl.textContent = err.message || 'Uložení selhalo.';
+                    errorEl.classList.remove('is-hidden');
+                    saveBtn.classList.remove('is-loading');
+                    saveBtn.disabled = false;
+                });
+        });
+    })();
+
+    // Drag-and-drop + arrow-button team member reordering with Save / Cancel
+    (function() {
+        var tbody = document.getElementById('team-sortable-body');
+        if (!tbody) return;
+        var reorderUrl = tbody.getAttribute('data-reorder-url');
+        var csrfToken = tbody.getAttribute('data-csrf');
+        var statusEl = document.getElementById('team-reorder-status');
+        var actionsBar = document.getElementById('team-order-actions');
+        var saveBtn = document.getElementById('team-order-save');
+        var cancelBtn = document.getElementById('team-order-cancel');
+        if (!reorderUrl) return;
+
+        function getRows() {
+            return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-member-id]'));
+        }
+        function getOrder() {
+            return getRows().map(function(r) { return Number(r.getAttribute('data-member-id')); });
+        }
+        var initialOrder = getOrder();
+        var isDirty = false;
+
+        function syncOrderUI() {
+            var current = getOrder();
+            getRows().forEach(function(r, idx) {
+                var cell = r.querySelector('.js-member-order');
+                if (cell) cell.textContent = String(idx);
+            });
+            isDirty = current.length !== initialOrder.length || current.some(function(id, i) { return id !== initialOrder[i]; });
+            if (actionsBar) actionsBar.classList.toggle('is-hidden', !isDirty);
+            if (statusEl && isDirty) statusEl.textContent = 'Pořadí bylo změněno – nezapomeňte změny uložit.';
+            if (statusEl && !isDirty) statusEl.textContent = 'Pořadí lze měnit přetažením řádků nebo tlačítky šipek.';
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        tbody.addEventListener('click', function(e) {
+            var upBtn = e.target.closest('.js-move-up');
+            var downBtn = e.target.closest('.js-move-down');
+            if (!upBtn && !downBtn) return;
+            var row = e.target.closest('tr[data-member-id]');
+            if (!row) return;
+            if (upBtn && row.previousElementSibling) {
+                tbody.insertBefore(row, row.previousElementSibling);
+                upBtn.focus();
+                syncOrderUI();
+            } else if (downBtn && row.nextElementSibling) {
+                tbody.insertBefore(row.nextElementSibling, row);
+                downBtn.focus();
+                syncOrderUI();
+            }
+        });
+
+        var dragged = null;
+        var rowsBeforeDrag = [];
+        var dropped = false;
+        tbody.addEventListener('dragstart', function(e) {
+            var row = e.target.closest('tr[draggable="true"]');
+            if (!row) return;
+            dragged = row;
+            rowsBeforeDrag = getRows();
+            dropped = false;
+            row.style.opacity = '0.5';
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        tbody.addEventListener('dragover', function(e) {
+            if (!dragged) return;
+            e.preventDefault();
+            var target = e.target.closest('tr[draggable="true"]');
+            if (!target || target === dragged) return;
+            var rect = target.getBoundingClientRect();
+            var after = (e.clientY - rect.top) > (rect.height / 2);
+            tbody.insertBefore(dragged, after ? target.nextSibling : target);
+        });
+        tbody.addEventListener('drop', function(e) {
+            if (!dragged) return;
+            e.preventDefault();
+            dropped = true;
+        });
+        tbody.addEventListener('dragend', function() {
+            if (!dragged) return;
+            dragged.style.opacity = '';
+            if (!dropped) {
+                rowsBeforeDrag.forEach(function(r) { tbody.appendChild(r); });
+            }
+            dragged = null;
+            rowsBeforeDrag = [];
+            if (dropped) syncOrderUI();
+        });
+
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function() {
+                var byId = {};
+                getRows().forEach(function(r) { byId[Number(r.getAttribute('data-member-id'))] = r; });
+                initialOrder.forEach(function(id) {
+                    if (byId[id]) tbody.appendChild(byId[id]);
+                });
+                syncOrderUI();
+            });
+        }
+
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function() {
+                var orderIds = getOrder();
+                saveBtn.classList.add('is-loading');
+                saveBtn.disabled = true;
+                fetch(reorderUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ order: orderIds })
+                })
+                    .then(parseJsonResponse)
+                    .then(function(res) {
+                        if (!res.ok || !res.data.ok) throw new Error((res.data && res.data.error) || 'Uložení selhalo.');
+                        initialOrder = orderIds;
+                        syncOrderUI();
+                        if (statusEl) statusEl.textContent = 'Pořadí členů týmu bylo uloženo.';
+                    })
+                    .catch(function(err) {
+                        if (statusEl) statusEl.textContent = 'Chyba při ukládání pořadí: ' + err.message;
+                    })
+                    .finally(function() {
+                        saveBtn.classList.remove('is-loading');
+                        saveBtn.disabled = false;
+                    });
+            });
+        }
+    })();
+</script>
 {% endblock %}
