@@ -1,7 +1,7 @@
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from ksicht.core.models import Event
+from ksicht.core.models.events import Event
 
 class StaticViewSitemap(Sitemap):
     def items(self):

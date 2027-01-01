@@ -1,6 +1,7 @@
 from cuser.admin import UserAdmin
 from django import forms
 from django.contrib import admin
+from django.contrib.admin.utils import unquote
 from django.contrib.auth.models import Permission
 from django.contrib.flatpages.admin import FlatPageAdmin
 from django.contrib.flatpages.models import FlatPage
@@ -9,6 +10,7 @@ from django.db.models.query import QuerySet
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from imagekit import ImageSpec
 from imagekit.admin import AdminThumbnail
@@ -16,7 +18,15 @@ from imagekit.cachefiles import ImageCacheFile
 from imagekit.processors import ResizeToFill
 from markdownx.widgets import AdminMarkdownxWidget
 
-from . import models
+from .audit import log_action
+from .models.accounts import Participant, User
+from .models.audit import ActionLog
+from .models.content import Announcement, FlatPageMeta, TeamMember
+from .models.events import Event, EventAttendee
+from .models.grades import Grade, GradeSeries, GradeSeriesAttachment, Task
+from .models.schools import School
+from .models.stickers import Sticker, StickerAssignment
+from .models.submissions import GradeApplication, TaskSolutionSubmission
 
 
 class GradeSeriesInlineFormSet(BaseInlineFormSet):
@@ -31,7 +41,8 @@ class GradeSeriesInlineFormSet(BaseInlineFormSet):
 
 
 class GradeSeriesInline(admin.TabularInline):
-    model = models.GradeSeries
+    model = GradeSeries
+    exclude = ("errata",)
     min_num = 4
     max_num = 4
     formset = GradeSeriesInlineFormSet
@@ -40,13 +51,9 @@ class GradeSeriesInline(admin.TabularInline):
         return False
 
 
-@admin.register(models.Grade)
+@admin.register(Grade)
 class GradeAdmin(admin.ModelAdmin):
     inlines = (GradeSeriesInline,)
-
-    formfield_overrides = {
-        TextField: {"widget": AdminMarkdownxWidget},
-    }
 
 
 class TaskInlineFormSet(BaseInlineFormSet):
@@ -62,18 +69,18 @@ class TaskInlineFormSet(BaseInlineFormSet):
 
 
 class TaskInline(admin.TabularInline):
-    model = models.Task
+    model = Task
     min_num = 5
     max_num = 5
     formset = TaskInlineFormSet
 
 
 class GradeSeriesAttachmentInline(admin.TabularInline):
-    model = models.GradeSeriesAttachment
+    model = GradeSeriesAttachment
     extra = 0
 
 
-@admin.register(models.GradeSeries)
+@admin.register(GradeSeries)
 class GradeSeriesAdmin(admin.ModelAdmin):
     list_display = ("grade", "series", "submission_deadline")
     list_filter = ("grade",)
@@ -82,8 +89,20 @@ class GradeSeriesAdmin(admin.ModelAdmin):
     inlines = (GradeSeriesAttachmentInline, TaskInline)
     ordering = ("grade", "-submission_deadline")
 
+    formfield_overrides = {
+        TextField: {"widget": AdminMarkdownxWidget},
+    }
 
-@admin.register(models.Participant)
+
+@admin.register(School)
+class SchoolAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "display_name", "city", "country", "school_category", "is_listed", "receive_envelopes", "source")
+    list_filter = ("country", "school_category", "is_listed", "receive_envelopes", "source")
+    search_fields = ("full_name", "display_name", "city", "zip_code", "external_id", "ico")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(Participant)
 class ParticipantAdmin(admin.ModelAdmin):
     list_display = (
         "first_name",
@@ -91,14 +110,17 @@ class ParticipantAdmin(admin.ModelAdmin):
         "school",
         "user_link",
     )
-    list_select_related = ("user",)
+    list_select_related = ("user", "school")
     search_fields = (
         "user__first_name",
         "user__last_name",
         "user__email",
-        "school",
+        "school__full_name",
+        "school__display_name",
+        "school__city",
+        "school_alt_name",
     )
-    autocomplete_fields = ("user",)
+    autocomplete_fields = ("user", "school")
     readonly_fields = ("first_name", "last_name", "user_link")
     actions = ["increase_school_year"]
 
@@ -109,24 +131,47 @@ class ParticipantAdmin(admin.ModelAdmin):
         return obj.user.last_name
 
     def user_link(self, obj):
-        return mark_safe(
-            f"<a href=\"{reverse('admin:core_user_change', args=(obj.user.pk,))}\">{obj.user.email}</a>"
+        return format_html(
+            '<a href="{}">{}</a>',
+            reverse("admin:core_user_change", args=(obj.user.pk,)),
+            obj.user.email,
         )
 
     user_link.short_description = "Uživatel"
 
     def increase_school_year(self, request, queryset):
+        grade_codes = [code for code, _ in Participant.GRADE_CHOICES]
+        to_update = []
         for participant in queryset:
-            GCH0, GCH1 = zip(*participant.GRADE_CHOICES)
-            index = GCH0.index(participant.school_year)
+            if participant.school_year not in grade_codes:
+                continue
+            index = grade_codes.index(participant.school_year)
             if index != 0:
-                participant.school_year = participant.GRADE_CHOICES[index - 1][0]
-                participant.save()
+                participant.school_year = grade_codes[index - 1]
+                to_update.append(participant)
+        if to_update:
+            Participant.objects.bulk_update(to_update, ["school_year"])
 
     increase_school_year.short_description = "Zvýšit ročník studia"
 
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        response = super().change_view(request, object_id, form_url, extra_context)
+        if request.method == "GET" and response.status_code == 200:
+            obj = self.get_object(request, unquote(object_id))
+            if obj is not None:
+                log_action(
+                    request.user,
+                    ActionLog.Action.REVEAL,
+                    "Participant",
+                    str(obj),
+                    "Zobrazení detailu účastníka v Django administraci.",
+                    target_id=obj.pk,
+                    subject_participant=obj,
+                )
+        return response
 
-@admin.register(models.Task)
+
+@admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
     list_display = ("nr", "title", "series", "school_year")
     search_fields = ("title", "nr", "series__grade__school_year")
@@ -139,7 +184,7 @@ class TaskAdmin(admin.ModelAdmin):
     school_year.short_description = "Školní rok"
 
 
-@admin.register(models.GradeApplication)
+@admin.register(GradeApplication)
 class GradeApplicationAdmin(admin.ModelAdmin):
     search_fields = ("grade__school_year", "participant__user__email")
     list_select_related = (
@@ -157,7 +202,7 @@ class GradeApplicationAdmin(admin.ModelAdmin):
     paste_school_grade.short_description = "Změnit ročník studia v přihlášce."
 
 
-@admin.register(models.TaskSolutionSubmission)
+@admin.register(TaskSolutionSubmission)
 class SolutionSubmissionAdmin(admin.ModelAdmin):
     list_display = (
         "task",
@@ -186,30 +231,30 @@ class SolutionSubmissionAdmin(admin.ModelAdmin):
         "task__nr",
     )
 
-    def user(self, obj: models.TaskSolutionSubmission):
+    def user(self, obj: TaskSolutionSubmission):
         return obj.application.participant.user
 
     user.short_description = "Uživatel"
 
-    def series(self, obj: models.TaskSolutionSubmission):
+    def series(self, obj: TaskSolutionSubmission):
         return obj.task.series
 
     series.short_description = "Série"
 
-    def task_nr(self, obj: models.TaskSolutionSubmission):
+    def task_nr(self, obj: TaskSolutionSubmission):
         return obj.task.nr
 
     task_nr.short_description = "Č. úlohy"
 
 
-@admin.register(models.Sticker)
+@admin.register(Sticker)
 class StickerAdmin(admin.ModelAdmin):
     search_fields = ("nr", "title")
     list_display = ("nr", "title", "handpicked", "assignment_limit")
     list_filter = ("handpicked", "assignment_limit")
 
 
-@admin.register(models.StickerAssignment)
+@admin.register(StickerAssignment)
 class StickerAssignmentAdmin(admin.ModelAdmin):
     list_display = (
         "participant_name",
@@ -231,6 +276,7 @@ class StickerAssignmentAdmin(admin.ModelAdmin):
         "sticker",
         "awarded_in_series__grade",
         "awarded_for_submission__task__series",
+        "awarded_for_submission__application__participant__user",
         "awarded_for_event",
     )
     search_fields = (
@@ -296,7 +342,7 @@ class StickerAssignmentAdmin(admin.ModelAdmin):
 
 
 class EventAttendeeInline(admin.TabularInline):
-    model = models.EventAttendee
+    model = EventAttendee
     readonly_fields = ("signup_date",)
     raw_id_fields = ("user",)
 
@@ -306,7 +352,7 @@ class EventAttendeeInline(admin.TabularInline):
 
 class EventAdminForm(forms.ModelForm):
     class Meta:
-        model = models.Event
+        model = Event
         fields = "__all__"  # required in new versions
 
     def __init__(self, *args, **kwargs):
@@ -318,7 +364,7 @@ class EventAdminForm(forms.ModelForm):
             ].queryset.order_by("last_name", "first_name", "email")
 
 
-@admin.register(models.Event)
+@admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
     search_fields = ("title",)
     list_display = (
@@ -343,11 +389,11 @@ class EventAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Permission)
-admin.site.register(models.User, UserAdmin)
+admin.site.register(User, UserAdmin)
 
 
 class MetadataInline(admin.StackedInline):
-    model = models.FlatPageMeta
+    model = FlatPageMeta
 
 
 class MarkdownFlatPageAdmin(FlatPageAdmin):
@@ -385,10 +431,10 @@ class TeamMemberAdmin(admin.ModelAdmin):
     }
 
 
-admin.site.register(models.TeamMember, TeamMemberAdmin)
+admin.site.register(TeamMember, TeamMemberAdmin)
 
 
-@admin.register(models.Announcement)
+@admin.register(Announcement)
 class AnnouncementAdmin(admin.ModelAdmin):
     list_display = (
         "__str__",
@@ -435,4 +481,43 @@ class AnnouncementAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+
+@admin.register(ActionLog)
+class ActionLogAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "actor_label", "hijacked_as_label", "action", "target_type", "target_label", "summary")
+    list_filter = ("action", "target_type", "created_at")
+    search_fields = ("actor_label", "hijacked_as_label", "target_label", "summary", "target_id")
+    readonly_fields = (
+        "id",
+        "created_at",
+        "actor",
+        "actor_label",
+        "hijacked_as",
+        "hijacked_as_label",
+        "action",
+        "batch_id",
+        "target_type",
+        "target_id",
+        "target_label",
+        "subject_participant",
+        "summary",
+        "changes",
+    )
+    ordering = ("-created_at",)
+
+    def has_view_permission(self, request, obj=None):
+        return bool(request.user.is_superuser)
+
+    def has_module_permission(self, request):
+        return bool(request.user.is_superuser)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 

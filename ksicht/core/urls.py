@@ -2,16 +2,233 @@ from django.contrib.auth.decorators import permission_required
 from django.urls import path
 from django.views.generic import DetailView, ListView, RedirectView
 
-from . import models, views
+from . import views
+from .models.content import TeamMember
+from .views.spark import UserSparkAdminView
 
 
 app_name = "core"
 
 
 urlpatterns = [
-    path("", views.HomeView.as_view(), name="home"),
+        path("_/spark/", UserSparkAdminView.as_view(), name="ui_spark_admin"),
+        path("", views.HomeView.as_view(), name="home"),
+    path("skoly/hledat/", views.SchoolSearchView.as_view(), name="school_search"),
+    path(
+        "organizatori/skoly/nova/",
+        views.OrganizerSchoolFormView.as_view(),
+        name="organizer_school_create",
+    ),
+    path(
+        "organizatori/skoly/export/",
+        views.OrganizerSchoolExportView.as_view(),
+        name="organizer_school_export",
+    ),
+    path(
+        "organizatori/skoly/import/",
+        views.OrganizerSchoolImportView.as_view(),
+        name="organizer_school_import",
+    ),
+    path(
+        "organizatori/skoly/import/<uuid:token>/",
+        views.OrganizerSchoolImportReviewView.as_view(),
+        name="organizer_school_import_review",
+    ),
+    path(
+        "organizatori/skoly/import/<uuid:token>/potvrzeni/",
+        views.OrganizerSchoolImportConfirmView.as_view(),
+        name="organizer_school_import_confirm",
+    ),
+    path(
+        "organizatori/skoly/sloucit/",
+        views.OrganizerSchoolReviewView.as_view(),
+        name="organizer_school_review",
+    ),
+    path(
+        "organizatori/skoly/ignorovane-duplicity/",
+        views.OrganizerSchoolIgnoreDuplicateView.as_view(),
+        name="organizer_school_ignore_duplicate",
+    ),
+    path(
+        "organizatori/skoly/<uuid:pk>/",
+        views.OrganizerSchoolDetailView.as_view(),
+        name="organizer_school_detail",
+    ),
+    path(
+        "organizatori/skoly/<uuid:pk>/upravit/",
+        views.OrganizerSchoolDetailView.as_view(default_tab="udaje"),
+        name="organizer_school_edit",
+    ),
+    path(
+        "organizatori/skoly/<uuid:pk>/smazat/",
+        views.OrganizerSchoolDeleteView.as_view(),
+        name="organizer_school_delete",
+    ),
+    path("rocniky", RedirectView.as_view(url="/rocniky/", permanent=True)),
     path("rocniky/", views.CurrentGradeView.as_view(), name="grades_hub"),
+    path("organizatori", RedirectView.as_view(url="/organizatori/", permanent=True)),
     path("organizatori/", views.OrganizersView.as_view(), name="organizers"),
+    path("organizatori/zobrazit-jako/", views.HijackPickerView.as_view(), name="hijack_picker"),
+    path(
+        "organizatori/uzivatele/<int:pk>/",
+        views.OrganizerParticipantDetailView.as_view(),
+        name="organizer_participant_detail",
+    ),
+    path(
+        "organizatori/uzivatele/<int:pk>/ulozit/",
+        views.OrganizerParticipantBatchSaveView.as_view(),
+        name="organizer_participant_batch_save",
+    ),
+    path(
+        "organizatori/uzivatele/<int:pk>/reseni/<int:submission_id>/",
+        views.OrganizerSubmissionDownloadView.as_view(),
+        name="organizer_submission_download",
+    ),
+    path(
+        "organizatori/uzivatele/<int:pk>/telefon/",
+        views.OrganizerParticipantPhoneView.as_view(),
+        name="organizer_participant_phone",
+    ),
+    path(
+        "organizatori/uzivatele/<int:pk>/adresa/",
+        views.OrganizerParticipantAddressView.as_view(),
+        name="organizer_participant_address",
+    ),
+    path(
+        "organizatori/uzivatele/<int:pk>/ucet/",
+        views.OrganizerParticipantAccountView.as_view(),
+        name="organizer_participant_account",
+    ),
+    path(
+        "organizatori/uzivatele/<int:pk>/email/",
+        views.OrganizerParticipantEmailView.as_view(),
+        name="organizer_participant_email",
+    ),
+    path(
+        "organizatori/zaznam-zmen/<uuid:pk>/",
+        views.OrganizerAuditLogDetailView.as_view(),
+        name="organizer_audit_log_detail",
+    ),
+    path(
+        "organizatori/zaznam-zmen/<uuid:pk>/soubor/<str:which>/",
+        views.OrganizerAuditLogFileView.as_view(),
+        name="organizer_audit_log_file",
+    ),
+    path(
+        "organizatori/rocniky/novy/",
+        views.OrganizerGradeFormView.as_view(),
+        name="organizer_grade_create",
+    ),
+    path(
+        "organizatori/rocniky/<uuid:pk>/upravit/",
+        views.OrganizerGradeFormView.as_view(),
+        name="organizer_grade_edit",
+    ),
+    path(
+        "organizatori/rocniky/<uuid:pk>/smazat/",
+        views.OrganizerGradeDeleteView.as_view(),
+        name="organizer_grade_delete",
+    ),
+    path(
+        "organizatori/rocniky/<uuid:pk>/ulozit/",
+        views.OrganizerGradeBatchSaveView.as_view(),
+        name="organizer_grade_batch_save",
+    ),
+    path(
+        "organizatori/serie/nova/",
+        views.OrganizerGradeSeriesFormView.as_view(),
+        name="organizer_series_create",
+    ),
+    path(
+        "organizatori/serie/<uuid:pk>/upravit/",
+        views.OrganizerGradeSeriesFormView.as_view(),
+        name="organizer_series_edit",
+    ),
+    path(
+        "organizatori/serie/<uuid:pk>/smazat/",
+        views.OrganizerGradeSeriesDeleteView.as_view(),
+        name="organizer_series_delete",
+    ),
+    path(
+        "organizatori/ulohy/nova/",
+        views.OrganizerTaskFormView.as_view(),
+        name="organizer_task_create",
+    ),
+    path(
+        "organizatori/ulohy/<uuid:pk>/upravit/",
+        views.OrganizerTaskFormView.as_view(),
+        name="organizer_task_edit",
+    ),
+    path(
+        "organizatori/ulohy/<uuid:pk>/smazat/",
+        views.OrganizerTaskDeleteView.as_view(),
+        name="organizer_task_delete",
+    ),
+    path(
+        "organizatori/akce/nova/",
+        views.OrganizerEventFormView.as_view(),
+        name="organizer_event_create",
+    ),
+    path(
+        "organizatori/akce/<int:pk>/upravit/",
+        views.OrganizerEventFormView.as_view(),
+        name="organizer_event_edit",
+    ),
+    path(
+        "organizatori/akce/<int:pk>/smazat/",
+        views.OrganizerEventDeleteView.as_view(),
+        name="organizer_event_delete",
+    ),
+    path(
+        "organizatori/akce/<int:pk>/email/",
+        views.OrganizerEventEmailView.as_view(),
+        name="organizer_event_email",
+    ),
+    path(
+        "organizatori/tym/novy/",
+        views.OrganizerTeamMemberFormView.as_view(),
+        name="organizer_teammember_create",
+    ),
+    path(
+        "organizatori/tym/poradi/",
+        views.OrganizerTeamMemberReorderView.as_view(),
+        name="organizer_teammember_reorder",
+    ),
+    path(
+        "organizatori/tym/<int:pk>/upravit/",
+        views.OrganizerTeamMemberFormView.as_view(),
+        name="organizer_teammember_edit",
+    ),
+    path(
+        "organizatori/tym/<int:pk>/smazat/",
+        views.OrganizerTeamMemberDeleteView.as_view(),
+        name="organizer_teammember_delete",
+    ),
+    path(
+        "organizatori/navody/novy/",
+        views.OrganizerFlatPageFormView.as_view(is_guide_mode=True),
+        name="organizer_guide_create",
+    ),
+    path(
+        "organizatori/stranky/nova/",
+        views.OrganizerFlatPageFormView.as_view(is_guide_mode=False),
+        name="organizer_flatpage_create",
+    ),
+    path(
+        "organizatori/stranky/nahled/",
+        views.OrganizerFlatPagePreviewView.as_view(),
+        name="organizer_flatpage_preview",
+    ),
+    path(
+        "organizatori/stranky/<int:pk>/upravit/",
+        views.OrganizerFlatPageFormView.as_view(),
+        name="organizer_flatpage_edit",
+    ),
+    path(
+        "organizatori/stranky/<int:pk>/smazat/",
+        views.OrganizerFlatPageDeleteView.as_view(),
+        name="organizer_flatpage_delete",
+    ),
     path(
         "aktualni-rocnik/",
         RedirectView.as_view(url="/rocniky/", permanent=False),
@@ -22,6 +239,7 @@ urlpatterns = [
         RedirectView.as_view(url="/rocniky/#archiv", permanent=True),
         name="grade_archive",
     ),
+    path("akce", RedirectView.as_view(url="/akce/", permanent=True)),
     path(
         "akce/",
         views.EventListView.as_view(paginate_by=10),
@@ -45,10 +263,11 @@ urlpatterns = [
         ),
         name="event_attendees_export",
     ),
+    path("lide", RedirectView.as_view(url="/lide/", permanent=True)),
     path(
         "lide/",
         ListView.as_view(
-            queryset=models.TeamMember.objects.all(),
+            queryset=TeamMember.objects.all(),
             template_name="core/people.html",
             paginate_by=None,
         ),
@@ -58,6 +277,11 @@ urlpatterns = [
         "aktualni-rocnik/prihlasit-se/",
         views.CurrentGradeApplicationView.as_view(),
         name="current_grade_application",
+    ),
+    path(
+        "rocniky/<uuid:pk>/odhlasit-se/",
+        views.GradeUnregisterView.as_view(),
+        name="grade_unregister",
     ),
     path(
         "ucet/moje-reseni/",
@@ -70,82 +294,84 @@ urlpatterns = [
         name="solution_submit",
     ),
     path(
-        "aktualni-rocnik/odevzdat-reseni/zrusit-odevzdani/<pk>",
+        "reseni/<int:pk>/soubor/",
+        views.SubmissionDownloadView.as_view(),
+        name="submission_download",
+    ),
+    path(
+        "aktualni-rocnik/odevzdat-reseni/zrusit-odevzdani/<int:pk>/",
         views.SolutionSubmitDeleteView.as_view(),
         name="solution_submit_delete",
     ),
     path(
-        "rocniky/<pk>/",
-        permission_required("core.view_grade")(
-            DetailView.as_view(
-                template_name="core/manage/grade_detail.html",
-                queryset=models.Grade.objects.all(),
-            )
-        ),
+        "rocniky/<uuid:pk>/",
+        RedirectView.as_view(url="/organizatori/?rocnik=%(pk)s", permanent=False),
         name="grade_detail",
     ),
     path(
-        "rocniky/<pk>/export-vysledku/",
+        "rocniky/<uuid:pk>/export-vysledku/",
         permission_required("core.view_grade")(views.GradeResultsExportView.as_view()),
         name="grade_results_export",
     ),
     path(
-        "rocniky/<grade_id>/serie/<pk>/",
-        permission_required("core.view_gradeseries")(views.SeriesDetailView.as_view()),
+        "rocniky/<uuid:grade_id>/serie/<uuid:pk>/",
+        RedirectView.as_view(
+            url="/organizatori/?rocnik=%(grade_id)s#series-%(pk)s", permanent=False
+        ),
         name="series_detail",
     ),
     path(
-        "rocniky/<grade_id>/serie/<pk>/vysledkova-listina/",
+        "rocniky/<uuid:grade_id>/serie/<uuid:pk>/vysledkova-listina/",
         views.SeriesResultsView.as_view(),
         name="series_results",
     ),
     path(
-        "rocniky/<grade_id>/serie/<series_id>/odevzdana-reseni/",
+        "rocniky/<uuid:grade_id>/serie/<uuid:series_id>/odevzdana-reseni/",
         views.SubmissionOverview.as_view(),
         name="series_submission_overview",
     ),
     path(
-        "rocniky/<grade_id>/serie/<pk>/nalepky/",
+        "rocniky/<uuid:grade_id>/serie/<uuid:pk>/nalepky/",
         permission_required("core.view_gradeseries")(
             views.StickerAssignmentOverview.as_view(),
         ),
         name="series_sticker_assignment_overview",
     ),
     path(
-        "rocniky/<grade_id>/serie/<pk>/obalky-se-zadanim/",
-        permission_required("core.series_envelopes_printout")(
+        "rocniky/<uuid:grade_id>/serie/<uuid:pk>/obalky-se-zadanim/",
+        permission_required("core.series_task_envelopes_printout")(
             views.SeriesTaskEnvelopesPrintout.as_view()
         ),
         name="series_task_envelopes_printout",
     ),
     path(
-        "rocniky/<grade_id>/serie/<pk>/obalky-pro-aktivni-resitele/",
-        permission_required("core.series_envelopes_printout")(
+        "rocniky/<uuid:grade_id>/serie/<uuid:pk>/obalky-pro-aktivni-resitele/",
+        permission_required("core.series_solution_envelopes_printout")(
             views.ActiveParticipantsEnvelopesPrintout.as_view()
         ),
         name="series_active_participants_envelopes_printout",
     ),
     path(
-        "rocniky/<pk>/obalky-pro-vsechny-prihlasene/",
-        permission_required("core.series_envelopes_printout")(
+        "rocniky/<uuid:pk>/obalky-pro-vsechny-prihlasene/",
+        permission_required("core.series_solution_envelopes_printout")(
             views.AllParticipantsEnvelopesPrintout.as_view()
         ),
         name="series_all_participants_envelopes_printout",
     ),
     path(
-        "rocniky/<pk>/obalky-pro-vsechny-prihlasene-co-chteji-brozury/",
-        permission_required("core.series_envelopes_printout")(
+        "rocniky/<uuid:pk>/obalky-pro-vsechny-prihlasene-co-chteji-brozury/",
+        permission_required("core.series_solution_envelopes_printout")(
             views.AllParticipantsWithBrochurePreferenceEnvelopesPrintout.as_view()
         ),
         name="series_all_participants_with_brochure_preference_envelopes_printout",
     ),
     path(
-        "rocniky/<grade_id>/bodovani/<task_id>/",
+        "rocniky/<uuid:grade_id>/bodovani/<uuid:task_id>/",
         views.ScoringView.as_view(),
         name="task_scoring",
     ),
     path(
-        "rocniky/<grade_id>/export/<task_id>/",
+        "rocniky/<uuid:grade_id>/export/<uuid:task_id>/",
         views.SolutionExportView.as_view(),
         name="task_solution_export",
     ),
