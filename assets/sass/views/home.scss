@@ -16,7 +16,7 @@
             align-items: center;
             max-width: 750px;
             margin: auto;
-            text-align: left;
+            text-align: start;
 
             .buttons {
                 justify-content: flex-start;
@@ -27,46 +27,58 @@
     &-brand {
         max-height: 110px;
         margin-bottom: 1.5rem;
+        flex-shrink: 0;
 
         @include mixins.tablet {
             max-height: 180px;
-            margin-right: 2.5rem;
+            margin-inline-end: 2.5rem;
             margin-bottom: 0;
         }
     }
 
     .hero.is-link {
-        background: linear-gradient(135deg, #0157c0 0%, #0370e0 100%);
+        background: linear-gradient(135deg, var(--ks-blue-600) 0%, var(--ks-blue-500) 100%);
         padding-bottom: 1rem;
     }
 
+    &-hero-accent {
+        color: var(--ksicht-hero-highlight);
+    }
+
+    // Static cards: no false hover lift
     &-feature-card {
         height: 100%;
-        background: #ffffff;
-        border: 1px solid rgba(0, 0, 0, 0.07);
-        border-radius: 0.75rem;
+        background: var(--bulma-card-background-color);
+        border: 1px solid var(--ksicht-border);
+        border-radius: var(--ksicht-radius-lg);
         padding: 1.75rem;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        text-align: left;
-
-        &:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 24px rgba(1, 87, 192, 0.12);
-            border-color: rgba(1, 87, 192, 0.25);
-        }
+        text-align: start;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
         .feature-icon {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 3.25rem;
-            height: 3.25rem;
-            border-radius: 0.75rem;
-            background: #e8f0fe;
-            color: #0157c0;
-            font-size: 1.5rem;
+            width: 3rem;
+            height: 3rem;
+            border-radius: var(--ksicht-radius-md);
+            background: var(--ksicht-surface-accent-soft);
+            color: var(--ksicht-brand);
+            font-size: 1.35rem;
             margin-bottom: 1.25rem;
         }
+    }
+
+    &-pulse-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        padding: 1rem 1.25rem;
+        border-radius: var(--ksicht-radius-lg);
+        border: 1px solid var(--ksicht-border);
+        background: var(--ksicht-surface-subtle);
     }
 
     &-steps {
@@ -75,17 +87,13 @@
 
     &-step-card {
         height: 100%;
-        background: #ffffff;
-        border: 1px solid rgba(0, 0, 0, 0.06);
-        border-radius: 0.75rem;
+        background: var(--bulma-card-background-color);
+        border: 1px solid var(--ksicht-border);
+        border-radius: var(--ksicht-radius-lg);
         padding: 1.5rem 1.25rem;
         position: relative;
         text-align: center;
-        transition: box-shadow 0.2s ease;
-
-        &:hover {
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
-        }
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
         .step-number {
             display: inline-flex;
@@ -93,22 +101,23 @@
             justify-content: center;
             width: 2.5rem;
             height: 2.5rem;
-            border-radius: 50%;
-            background: #0157c0;
-            color: #ffffff;
+            border-radius: var(--ksicht-radius-pill);
+            background: var(--ks-blue-600);
+            color: var(--ksicht-on-brand);
             font-weight: 700;
-            font-size: 1.1rem;
+            font-size: 1.125rem;
             margin-bottom: 1rem;
-            box-shadow: 0 3px 8px rgba(1, 87, 192, 0.3);
+            box-shadow: 0 3px 8px hsla(213, 99%, 38%, 0.25);
         }
     }
 
     &-logos-group {
-        background: #f9fbfd;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        border-radius: 0.75rem;
+        background: var(--bulma-card-background-color);
+        border: 1px solid var(--ksicht-border);
+        border-radius: var(--ksicht-radius-lg);
         padding: 1.5rem;
         margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
 
     &-logos {
@@ -136,16 +145,28 @@
             width: auto;
             max-width: 100%;
             object-fit: contain;
-            transition: transform 0.2s ease-in-out, opacity 0.2s ease-in-out;
+            transition: opacity 150ms ease-out;
 
             @include mixins.tablet {
                 height: 90px;
                 max-height: 90px;
             }
 
-            &:hover {
-                transform: scale(1.06);
-                opacity: 0.9;
+            @media (prefers-reduced-motion: no-preference) {
+                transition: transform 150ms ease-out, opacity 150ms ease-out;
+
+                @media (hover: hover) {
+                    &:hover {
+                        transform: scale(1.04);
+                        opacity: 0.9;
+                    }
+                }
+            }
+
+            @media (hover: hover) {
+                &:hover {
+                    opacity: 0.9;
+                }
             }
         }
     }

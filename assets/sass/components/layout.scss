@@ -2,8 +2,22 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-height: 100dvh;
 }
 
 .layout-main {
-    flex-grow: 1;
+    flex: 1 0 auto;
+}
+
+.focused-header {
+    border-bottom: 1px solid var(--ksicht-border);
+    background: var(--ksicht-surface);
+    padding: 0.75rem 1.25rem;
+}
+
+.focused-main {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 2.5rem 1.25rem;
 }

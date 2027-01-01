@@ -2,6 +2,13 @@
     max-height: 2.25rem;
 }
 
+.navbar-brand-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+}
+
 div.navbar-item,
 .navbar-item:has(> .buttons),
 .navbar-item:not(a):not(.navbar-link) {
@@ -11,7 +18,6 @@ div.navbar-item,
     &:hover,
     &:focus {
         background: transparent;
-        box-shadow: none;
     }
 }
 
@@ -19,75 +25,105 @@ div.navbar-item,
     z-index: 50;
 }
 
+.navbar-dropdown-link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+// Allow native <button> triggers inside navbar dropdowns & burger
+button.navbar-burger,
+button.navbar-link {
+    border: none;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button.navbar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.navbar-user-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 14rem;
+}
+
+.navbar-dropdown {
+    overscroll-behavior: contain;
+}
+
 .navbar:not(.is-link) {
-    background-color: #ffffff;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    background-color: var(--ksicht-surface);
+    border-bottom: 1px solid var(--ksicht-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 
     .navbar-burger {
-        color: #1e293b;
+        color: var(--ksicht-text-primary);
         span {
-            background-color: #1e293b;
+            background-color: var(--ksicht-text-primary);
         }
     }
 
     a.navbar-item,
     .navbar-link {
-        color: #1e293b;
+        color: var(--ksicht-text-primary);
         background-color: transparent;
 
-        &:hover {
-            color: var(--bulma-link);
-            background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.06);
+        @media (hover: hover) {
+            &:hover {
+                color: var(--bulma-link);
+                background-color: var(--ksicht-surface-accent-tint);
+            }
         }
 
         &.is-selected {
             background-color: transparent;
             color: var(--bulma-link);
             font-weight: 600;
-
-            &:hover {
-                background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.06);
-                color: var(--bulma-link);
-            }
         }
     }
 
     @media screen and (min-width: 1024px) {
         a.navbar-item.is-selected,
         .navbar-link.is-selected {
-            background-color: transparent;
-            color: var(--bulma-link);
-            box-shadow: inset 0 -3px 0 var(--bulma-link);
-            font-weight: 600;
-
-            &:hover {
-                background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.06);
-            }
+            border-bottom: 3px solid var(--bulma-link);
         }
 
         .navbar-dropdown {
-            background-color: #ffffff;
-            border-radius: 0.5rem;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-            border: 1px solid rgba(0, 0, 0, 0.08);
+            background-color: var(--ksicht-surface);
+            border-radius: var(--ksicht-radius-md);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+            border: 1px solid var(--ksicht-border);
+            max-height: 75dvh;
+            overflow-y: auto;
 
             .navbar-item {
-                color: #2c3e50;
+                color: var(--ksicht-text-primary);
             }
 
             a.navbar-item {
-                color: #2c3e50;
+                color: var(--ksicht-text-primary);
                 background-color: transparent;
 
-                &:hover {
-                    background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.08);
-                    color: var(--bulma-link);
+                @media (hover: hover) {
+                    &:hover {
+                        background-color: var(--ksicht-surface-accent-tint);
+                        color: var(--bulma-link);
+                    }
                 }
 
                 &.is-selected {
-                    background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.12);
+                    background-color: var(--ksicht-surface-accent-soft);
                     color: var(--bulma-link);
-                    box-shadow: none;
+                    border-bottom: none;
                 }
             }
         }
@@ -95,54 +131,61 @@ div.navbar-item,
 
     @media screen and (max-width: 1023px) {
         .navbar-menu.is-active {
-            background-color: #ffffff;
+            background-color: var(--ksicht-surface);
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
             padding: 1rem;
+            max-height: calc(100dvh - 3.5rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
 
             a.navbar-item,
             .navbar-link {
-                color: #1e293b;
-                border-radius: 0.5rem;
+                color: var(--ksicht-text-primary);
+                border-radius: var(--ksicht-radius-md);
                 padding: 0.65rem 0.85rem;
                 margin-bottom: 0.2rem;
                 background-color: transparent;
+                width: 100%;
+                justify-content: flex-start;
 
-                &:hover {
-                    background-color: #f1f5f9;
-                    color: var(--bulma-link);
+                @media (hover: hover) {
+                    &:hover {
+                        background-color: var(--ksicht-surface-muted);
+                        color: var(--bulma-link);
+                    }
                 }
 
                 &.is-selected {
-                    background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.1);
+                    background-color: var(--ksicht-surface-accent-tint);
                     color: var(--bulma-link);
                     font-weight: 600;
-                    box-shadow: none;
                 }
             }
 
             .navbar-dropdown {
-                background-color: #f8fafc;
-                border-radius: 0.5rem;
-                border: 1px solid #e2e8f0;
+                background-color: var(--ksicht-surface-subtle);
+                border-radius: var(--ksicht-radius-md);
+                border: 1px solid var(--ksicht-border);
                 padding: 0.5rem;
                 margin: 0.25rem 0 0.5rem 0.5rem;
                 box-shadow: none;
 
                 .navbar-item {
-                    color: #334155;
+                    color: var(--ksicht-text-secondary);
                     background-color: transparent;
                     padding: 0.5rem 0.75rem;
 
                     &.is-selected {
-                        background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.15);
+                        background-color: var(--ksicht-surface-accent-soft);
                         color: var(--bulma-link);
-                        box-shadow: none;
                     }
                 }
 
-                a.navbar-item:hover {
-                    background-color: #e2e8f0;
-                    color: var(--bulma-link);
+                @media (hover: hover) {
+                    a.navbar-item:hover {
+                        background-color: var(--ksicht-surface-tint);
+                        color: var(--bulma-link);
+                    }
                 }
             }
         }
@@ -154,61 +197,72 @@ div.navbar-item,
     background-color: transparent;
 
     .navbar-burger {
-        color: #ffffff;
+        color: var(--ksicht-on-brand);
 
         span {
-            color: #ffffff;
-            background-color: #ffffff;
+            background-color: var(--ksicht-on-brand);
             height: 2px;
         }
 
-        &:hover {
-            background-color: rgba(255, 255, 255, 0.15);
+        @media (hover: hover) {
+            &:hover {
+                background-color: rgba(255, 255, 255, 0.15);
+            }
         }
     }
 
     @media screen and (min-width: 1024px) {
         a.navbar-item,
         .navbar-link {
-            color: #ffffff;
+            color: var(--ksicht-on-brand);
             background-color: transparent;
 
-            &:hover {
-                background-color: rgba(255, 255, 255, 0.15);
-                color: #ffffff;
+            @media (hover: hover) {
+                &:hover {
+                    background-color: rgba(255, 255, 255, 0.15);
+                    color: var(--ksicht-on-brand);
+                }
             }
 
             &.is-selected {
                 background-color: rgba(255, 255, 255, 0.18);
-                color: #ffffff;
+                color: var(--ksicht-on-brand);
                 font-weight: 600;
-                box-shadow: inset 0 -3px 0 #ffffff;
+                border-bottom: 3px solid var(--ksicht-on-brand);
             }
         }
 
+        .navbar-link:not(.is-arrowless)::after {
+            border-color: var(--ksicht-on-brand);
+        }
+
         .navbar-dropdown {
-            background-color: #ffffff;
-            border-radius: 0.5rem;
+            background-color: var(--ksicht-surface);
+            border-radius: var(--ksicht-radius-md);
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-            border: 1px solid rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--ksicht-border);
+            max-height: 75dvh;
+            overflow-y: auto;
 
             .navbar-item {
-                color: #2c3e50;
+                color: var(--ksicht-text-primary);
             }
 
             a.navbar-item {
-                color: #2c3e50;
+                color: var(--ksicht-text-primary);
                 background-color: transparent;
 
-                &:hover {
-                    background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.08);
-                    color: var(--bulma-link);
+                @media (hover: hover) {
+                    &:hover {
+                        background-color: var(--ksicht-surface-accent-tint);
+                        color: var(--bulma-link);
+                    }
                 }
 
                 &.is-selected {
-                    background-color: hsla(var(--bulma-link-h), var(--bulma-link-s), var(--bulma-link-l), 0.12);
+                    background-color: var(--ksicht-surface-accent-soft);
                     color: var(--bulma-link);
-                    box-shadow: none;
+                    border-bottom: none;
                 }
             }
         }
@@ -216,99 +270,103 @@ div.navbar-item,
 
     @media screen and (max-width: 1023px) {
         .navbar-menu.is-active {
-            background-color: #014ca8;
+            background-color: var(--ksicht-brand-dark);
             padding: 1rem;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            max-height: calc(100dvh - 3.5rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
 
             a.navbar-item,
             .navbar-link {
-                color: #ffffff;
-                border-radius: 0.5rem;
+                color: var(--ksicht-on-brand);
+                border-radius: var(--ksicht-radius-md);
                 padding: 0.65rem 0.85rem;
                 margin-bottom: 0.2rem;
                 background: transparent;
+                width: 100%;
+                justify-content: flex-start;
 
-                &:hover {
-                    background: rgba(255, 255, 255, 0.15);
+                @media (hover: hover) {
+                    &:hover {
+                        background: rgba(255, 255, 255, 0.15);
+                    }
                 }
 
                 &.is-selected {
                     background: rgba(255, 255, 255, 0.25);
-                    color: #ffffff;
+                    color: var(--ksicht-on-brand);
                     font-weight: 600;
-                    box-shadow: none;
-                }
-
-                p.has-text-grey {
-                    color: rgba(255, 255, 255, 0.75);
                 }
             }
 
             .navbar-dropdown {
                 background: rgba(0, 0, 0, 0.22);
-                border-radius: 0.5rem;
+                border-radius: var(--ksicht-radius-md);
                 padding: 0.5rem;
                 margin: 0.25rem 0 0.5rem 0.5rem;
                 border: none;
                 box-shadow: none;
-                color: #ffffff;
+                color: var(--ksicht-on-brand);
 
                 .navbar-item {
-                    color: #ffffff;
+                    color: var(--ksicht-on-brand);
                     background: transparent;
-                    font-size: 0.95rem;
+                    font-size: 0.9375rem;
                     padding: 0.5rem 0.75rem;
-                    border-radius: 0.4rem;
-                    box-shadow: none;
+                    border-radius: var(--ksicht-radius-md);
 
                     p, span, div, strong {
-                        color: #ffffff;
+                        color: var(--ksicht-on-brand);
                     }
 
-                    p.has-text-grey,
-                    p.is-size-7,
-                    span.has-text-grey {
-                        color: rgba(255, 255, 255, 0.72);
-                    }
-
-                    i.has-text-link,
-                    i.has-text-grey {
-                        color: rgba(255, 255, 255, 0.85);
-                    }
-
-                    i.has-text-warning {
-                        color: #ffe08a;
+                    .ks-text-muted,
+                    p.is-size-7 {
+                        color: rgba(255, 255, 255, 0.82);
                     }
 
                     &.is-selected {
                         background: rgba(255, 255, 255, 0.25);
-                        color: #ffffff;
                     }
                 }
 
-                a.navbar-item:hover {
-                    background: rgba(255, 255, 255, 0.18);
-                    color: #ffffff;
+                @media (hover: hover) {
+                    a.navbar-item:hover {
+                        background: rgba(255, 255, 255, 0.18);
+                        color: var(--ksicht-on-brand);
+                    }
                 }
 
                 .navbar-divider {
-                    background-color: rgba(255, 255, 255, 0.15);
+                    background-color: rgba(255, 255, 255, 0.18);
                     height: 1px;
                     margin: 0.4rem 0;
                 }
 
-                button.button.is-danger.is-outlined {
-                    color: #ff9999;
-                    border-color: rgba(255, 150, 150, 0.5);
-                    background-color: rgba(255, 50, 50, 0.1);
+                button.button.is-light {
+                    color: var(--ksicht-on-brand);
+                    border-color: rgba(255, 255, 255, 0.45);
+                    background-color: rgba(255, 255, 255, 0.12);
 
-                    &:hover {
-                        background-color: #f14668;
-                        color: #ffffff;
-                        border-color: #f14668;
+                    @media (hover: hover) {
+                        &:hover {
+                            background-color: rgba(255, 255, 255, 0.22);
+                            border-color: rgba(255, 255, 255, 0.7);
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+// Keyboard-driven desktop dropdown toggle (.is-active added by JS)
+@media screen and (min-width: 1024px) {
+    .navbar-item.has-dropdown:not(.is-active) .navbar-dropdown {
+        display: none;
+    }
+
+    .navbar-item.has-dropdown.is-active .navbar-dropdown {
+        display: block;
     }
 }
