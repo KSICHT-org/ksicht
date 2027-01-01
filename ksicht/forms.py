@@ -289,6 +289,8 @@ class KsichtEditProfileForm(UserChangeForm, KsichtProfileMixin):
         self.fields["email"].label = "E-mail"
         self.fields["email"].disabled = True
         self.fields["school_year"].disabled = True
+        if not self.initial.get("school_year"):
+            self.initial["school_year"] = "5"  # absolvent for users without a participant profile
 
         self.helper = FormHelper()
         self.helper.layout = Layout(

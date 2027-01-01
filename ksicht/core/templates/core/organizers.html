@@ -295,14 +295,14 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for p in page_obj %}
+                        {% for u in page_obj %}
                             <tr>
-                                <td><a href="{% url 'core:organizer_participant_detail' pk=p.pk %}" class="has-text-weight-semibold">{{ p.get_full_name }}</a></td>
-                                <td>{{ p.user.email }}</td>
-                                <td>{{ p.school_display }}</td>
-                                <td>{{ p.get_school_year_display }}</td>
+                                <td><a href="{% url 'core:organizer_participant_detail' pk=u.pk %}" class="has-text-weight-semibold">{{ u.get_full_name }}</a></td>
+                                <td>{{ u.email }}</td>
+                                <td>{% if u.participant_profile %}{{ u.participant_profile.school_display }}{% else %}<span class="ks-text-muted">—</span>{% endif %}</td>
+                                <td>{% if u.participant_profile %}{{ u.participant_profile.get_school_year_display }}{% else %}<span class="ks-text-muted">—</span>{% endif %}</td>
                                 <td>
-                                    {% if p.user.is_active %}
+                                    {% if u.is_active %}
                                         <span class="tag is-success is-light is-small is-rounded">Aktivní</span>
                                     {% else %}
                                         <span class="tag is-danger is-light is-small is-rounded">Neaktivní</span>

@@ -8,12 +8,12 @@
         <ul>
             <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
             <li><a href="{% url 'core:organizers' %}?tab=uzivatele">Správa uživatelů</a></li>
-            <li class="is-active"><a href="{{ request.path }}" aria-current="page">{{ participant.get_full_name }}</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">{{ target_user.get_full_name }}</a></li>
         </ul>
     </nav>
 {% endblock %}
 
-{% block headline %}{{ participant.get_full_name }}{% endblock %}
+{% block headline %}{{ target_user.get_full_name }}{% endblock %}
 {% block header_sub %}
     <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 mt-2">
         <span class="subtitle mb-0">{{ target_user.email }}</span>
@@ -23,7 +23,7 @@
             <span class="tag is-danger is-light is-rounded">Neaktivní účet</span>
         {% endif %}
         {% if target_user.email and perms.core.send_email %}
-            <a href="{% url 'core:organizer_participant_email' pk=participant.pk %}" class="button is-small is-link is-light ml-1">
+            <a href="{% url 'core:organizer_participant_email' pk=target_user.pk %}" class="button is-small is-link is-light ml-1">
                 <span class="icon is-small"><i class="fas fa-envelope" aria-hidden="true"></i></span>
                 <span>Poslat e-mail</span>
             </a>
@@ -47,6 +47,7 @@
     <div class="box mb-5">
         <div class="columns is-multiline is-vcentered">
             <div class="column is-7-desktop is-12-tablet">
+                {% if participant %}
                 <p class="mb-2"><strong>Škola:</strong> {{ participant.school_name }}</p>
                 <p class="mb-2"><strong>Ročník studia (profil):</strong> {{ participant.get_school_year_display }}</p>
                 <p class="mb-2">
@@ -75,6 +76,9 @@
                         </button>
                     </div>
                 {% endif %}
+                {% else %}
+                    <p class="ks-text-muted">Tento uživatel nemá profil řešitele.</p>
+                {% endif %}
             </div>
             <div class="column is-5-desktop is-12-tablet">
                 <div class="is-flex is-flex-wrap-wrap is-gap-2 is-tabular-nums">
@@ -87,7 +91,7 @@
         </div>
     </div>
 
-    <div id="staged-profile-root" data-save-url="{% url 'core:organizer_participant_batch_save' pk=participant.pk %}" data-csrf="{{ csrf_token }}">
+    <div id="staged-profile-root" data-save-url="{% url 'core:organizer_participant_batch_save' pk=target_user.pk %}" data-csrf="{{ csrf_token }}">
         <div class="tabs is-boxed mb-5" role="tablist" aria-label="Sekce profilu účastníka">
             <ul>
                 <li class="is-active" role="presentation">
@@ -103,13 +107,15 @@
                         <span class="tag is-light is-rounded is-small ml-2 is-tabular-nums">{{ stats.events }}</span>
                     </a>
                 </li>
-                {% if user.is_superuser %}
+                {% if user.is_superuser and participant %}
                     <li role="presentation">
                         <a href="#ucet" role="tab" aria-selected="false" aria-controls="tab-panel-ucet" class="js-profile-tab" data-tab="ucet">
                             <span class="icon is-small"><i class="fas fa-user-shield" aria-hidden="true"></i></span>
                             <span>Správa účtu</span>
                         </a>
                     </li>
+                {% endif %}
+                {% if user.is_superuser %}
                     <li role="presentation">
                         <a href="#opravneni" role="tab" aria-selected="false" aria-controls="tab-panel-opravneni" class="js-profile-tab" data-tab="opravneni">
                             <span class="icon is-small"><i class="fas fa-key" aria-hidden="true"></i></span>
@@ -505,7 +511,7 @@
         </div>
 
     {# Tab 3 & 4: Superuser-only account management & history #}
-    {% if user.is_superuser %}
+    {% if user.is_superuser and participant %}
         <div id="tab-panel-ucet" role="tabpanel" class="js-profile-tab-panel is-hidden" data-tab="ucet">
         <div class="box mb-5">
             <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--ksicht-border);">
@@ -556,7 +562,9 @@
             </div>
         </div>
         </div>
+    {% endif %}
 
+    {% if user.is_superuser %}
         <div id="tab-panel-opravneni" role="tabpanel" class="js-profile-tab-panel is-hidden" data-tab="opravneni">
             <div class="box mb-5" id="permissions-fields">
                 <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--ksicht-border);">

@@ -608,3 +608,91 @@ def apply_participant_batch_operations(
         if files_to_delete:
             delete_storage_files_on_commit(files_to_delete)
     return batch_id
+
+
+def apply_user_batch_operations(actor, target_user, payload: list) -> uuid.UUID:
+    """Apply staged event and permission edits for a User without a Participant profile."""
+    batch_id = uuid.uuid4()
+    full_name = target_user.get_full_name()
+    with transaction.atomic():
+        for op in payload:
+            if not isinstance(op, dict):
+                raise ValueError("Neplatná položka požadavku.")
+            kind = op.get("type")
+            if kind == "event_add":
+                event = _get_or_error(Event.objects, "Akce nebyla nalezena.", pk=op.get("event_id"))
+                attendee, created = EventAttendee.objects.get_or_create(
+                    user=target_user, event=event
+                )
+                if created:
+                    log_action(
+                        actor,
+                        ActionLog.Action.CREATE,
+                        "EventAttendee",
+                        f"{event} – {full_name}",
+                        f"Přidán na akci {event}: {full_name}.",
+                        target_id=attendee.pk,
+                        batch_id=batch_id,
+                    )
+            elif kind == "event_remove":
+                event = _get_or_error(Event.objects, "Akce nebyla nalezena.", pk=op.get("event_id"))
+                deleted, _ = EventAttendee.objects.filter(
+                    user=target_user, event=event
+                ).delete()
+                if deleted:
+                    log_action(
+                        actor,
+                        ActionLog.Action.DELETE,
+                        "EventAttendee",
+                        f"{event} – {full_name}",
+                        f"Odebrán z akce {event}: {full_name}.",
+                        target_id=event.pk,
+                        batch_id=batch_id,
+                    )
+            elif kind == "update_permissions":
+                if not actor.is_superuser:
+                    raise PermissionDenied("Chybí oprávnění ke správě oprávnění.")
+                data = op.get("data")
+                if not isinstance(data, dict):
+                    raise ValueError("Neplatná data oprávnění.")
+                raw_groups = data.get("groups") or []
+                raw_perms = data.get("permissions") or []
+                if not isinstance(raw_groups, list) or not isinstance(raw_perms, list):
+                    raise ValueError("Skupiny a oprávnění musí být seznam.")
+                new_is_staff = bool(data.get("is_staff"))
+                new_is_superuser = bool(data.get("is_superuser"))
+                new_groups = list(Group.objects.filter(pk__in=raw_groups))
+                new_perms = list(Permission.objects.filter(pk__in=raw_perms))
+                changes = {}
+                if target_user.is_staff != new_is_staff:
+                    changes["is_staff"] = [target_user.is_staff, new_is_staff]
+                    target_user.is_staff = new_is_staff
+                if target_user.is_superuser != new_is_superuser:
+                    changes["is_superuser"] = [target_user.is_superuser, new_is_superuser]
+                    target_user.is_superuser = new_is_superuser
+                if changes:
+                    target_user.save(update_fields=["is_staff", "is_superuser"])
+                old_group_names = sorted(target_user.groups.values_list("name", flat=True))
+                new_group_names = sorted(g.name for g in new_groups)
+                if old_group_names != new_group_names:
+                    changes["groups"] = [old_group_names, new_group_names]
+                    target_user.groups.set(new_groups)
+                old_perm_codes = sorted(target_user.user_permissions.values_list("codename", flat=True))
+                new_perm_codes = sorted(p.codename for p in new_perms)
+                if old_perm_codes != new_perm_codes:
+                    changes["permissions"] = [old_perm_codes, new_perm_codes]
+                    target_user.user_permissions.set(new_perms)
+                if changes:
+                    log_action(
+                        actor,
+                        ActionLog.Action.UPDATE,
+                        "User",
+                        str(target_user),
+                        f"Upravena oprávnění a skupiny uživatele {full_name}.",
+                        target_id=target_user.pk,
+                        batch_id=batch_id,
+                        changes=changes,
+                    )
+            else:
+                raise ValueError("Tento uživatel nemá profil řešitele.")
+    return batch_id

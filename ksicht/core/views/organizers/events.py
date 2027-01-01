@@ -341,32 +341,33 @@ class OrganizerParticipantEmailView(OrganizerEventEmailView):
         return _check_perm(user, "core.send_email")
 
     def _get_target(self, pk):
-        return get_object_or_404(Participant.objects.select_related("user"), pk=pk)
+        return get_object_or_404(User.objects.select_related("participant_profile"), pk=pk)
 
-    def _recipients(self, participant):
-        email = (participant.user.email or "").strip()
+    def _recipients(self, target_user):
+        email = (target_user.email or "").strip()
         if not email:
             return []
-        return [_format_recipient(participant.user.first_name, participant.user.last_name, email)]
+        return [_format_recipient(target_user.first_name, target_user.last_name, email)]
 
-    def _email_meta(self, participant):
+    def _email_meta(self, target_user):
         return {
             "headline": "Odeslat e-mail účastníkovi",
-            "headline_sub": participant.get_full_name(),
+            "headline_sub": target_user.get_full_name(),
             "parent_label": "Správa uživatelů",
-            "back_url": reverse("core:organizer_participant_detail", kwargs={"pk": participant.pk}),
+            "back_url": reverse("core:organizer_participant_detail", kwargs={"pk": target_user.pk}),
             "initial_subject": "",
         }
 
-    def _log_sent(self, user, participant, subject, cc_list, bcc_list):
+    def _log_sent(self, user, target_user, subject, cc_list, bcc_list):
+        participant = getattr(target_user, "participant_profile", None)
         log_action(
             user,
             ActionLog.Action.UPDATE,
-            "Participant",
-            participant.get_full_name(),
-            f"Odeslán e-mail účastníkovi {participant.get_full_name()} ({len(cc_list)} v Cc, {len(bcc_list)} v Bcc): {subject}",
+            "Participant" if participant else "User",
+            target_user.get_full_name(),
+            f"Odeslán e-mail uživateli {target_user.get_full_name()} ({len(cc_list)} v Cc, {len(bcc_list)} v Bcc): {subject}",
             subject_participant=participant,
-            target_id=participant.pk,
+            target_id=target_user.pk,
         )
 
 
