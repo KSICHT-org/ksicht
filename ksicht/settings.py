@@ -18,7 +18,7 @@ import sentry_sdk
 
 
 ADMINS = (
-    ("Filip Varecha", "filip@varecha.work"),
+    # ("Filip Varecha", "filip@varecha.work"),
     ("KSICHT org", "ksicht.org@gmail.com"),
 )
 
@@ -43,9 +43,11 @@ if not SECRET_KEY:
         raise RuntimeError("Missing SECRET_KEY environment variable.")
 
 
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",")
+ALLOWED_HOSTS = [
+    host.strip() for host in os.environ.get("ALLOWED_HOSTS", "").split(",") if host.strip()
+]
 
-if not ALLOWED_HOSTS == "" and DEBUG:
+if not ALLOWED_HOSTS and DEBUG:
     ALLOWED_HOSTS = ["*"]
 
 
@@ -76,18 +78,18 @@ INSTALLED_APPS = [
     "django.contrib.sitemaps",
     "django.contrib.flatpages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "django.forms",
     "django_registration",
     "django_minify_html",
     "webpack_loader",
     "markdownx",  # A markdown editor
-    "markdown_deux",  # Markdown rendering template tags
     "capture_tag",  # Re-use same block multiple times
     "crispy_forms",
     "crispy_bulma",
-    "django_select2",
     "cuser",
     "imagekit",
+    "hijack",
     "ksicht.core",
     # "ksicht.bulma",
 ]
@@ -99,11 +101,14 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "hijack.middleware.HijackUserMiddleware",
+    "ksicht.core.audit.HijackAuditMiddleware",
+    "ksicht.core.sessions.UserSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.contrib.flatpages.middleware.FlatpageFallbackMiddleware",
     "django.contrib.redirects.middleware.RedirectFallbackMiddleware",
-    "django_minify_html.middleware.MinifyHtmlMiddleware",
+    "ksicht.middleware.ConditionalMinifyHtmlMiddleware",
 ]
 
 if DEBUG_TOOLBAR:
@@ -186,13 +191,28 @@ AUTH_USER_MODEL = "core.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+    },
+    {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
 ]
 
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
+
+HIJACK_PERMISSION_CHECK = "ksicht.core.audit.can_hijack_check"
+HIJACK_INSERT_BEFORE = None
 LOGIN_URL = "login"
+UI_SPARK_ADMINS = frozenset(
+    e.strip().lower()
+    for e in os.environ.get("UI_SPARK_ADMINS", "jakub.feren@gmail.com").split(",")
+    if e.strip()
+)
 
 
 # Internationalization
@@ -200,7 +220,7 @@ LOGIN_URL = "login"
 
 LANGUAGE_CODE = "cs-CZ"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Europe/Prague"
 
 USE_I18N = True
 
@@ -222,6 +242,7 @@ STATICFILES_DIRS = (os.path.join(BASE_DIR, "assets"),)
 
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", os.path.join(BASE_DIR, "media"))
 MEDIA_URL = os.environ.get("MEDIA_URL", "/media/")
+USE_X_ACCEL_REDIRECT = os.environ.get("USE_X_ACCEL_REDIRECT", "0" if DEBUG else "1") == "1"
 
 # Logging
 LOGGING = {
@@ -260,7 +281,8 @@ MESSAGE_TAGS = {
 }
 
 # HTML minify
-HTML_MINIFY = os.environ.get("MINIFY_HTML", DEBUG)
+HTML_MINIFY = os.environ.get("MINIFY_HTML", "0" if DEBUG else "1").lower() in ("1", "true", "yes")
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
 
 
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
@@ -305,31 +327,6 @@ WEBPACK_LOADER = {
 
 # Markdown
 MARKDOWNX_MARKDOWNIFY_FUNCTION = "ksicht.markdown.markdownify"
-
-MARKDOWN_DEUX_STYLES = {
-    "default": {
-        "extras": {
-            "code-friendly": None,
-            "tables": None,
-            "header-ids": None,
-            "footnotes": None,
-        },
-        "safe_mode": False,
-    },
-    # "trusted": {
-    #     "safe_mode": False,
-    #     "extras": {
-    #         "tables": None,
-    #         "header-ids": None,
-    #         "footnotes": None,
-    #     },
-    # },
-    "target_blank": {
-        "extras": {
-            "target-blank-links": None,
-        },
-    },
-}
 
 
 # django-registration
