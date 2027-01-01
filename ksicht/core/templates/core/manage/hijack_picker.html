@@ -1,0 +1,106 @@
+{% extends "page.html" %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            {% if user.is_staff %}
+                <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            {% endif %}
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">Zobrazit jako jiný uživatel</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}Zobrazit jako jiný uživatel{% endblock %}
+
+{% block article %}
+    <form method="get" class="box p-4 mb-4 is-shadowless">
+        <div class="columns is-multiline is-variable is-2 mb-0 is-align-items-flex-end">
+            <div class="column is-5-desktop is-6-tablet">
+                <label class="label is-small mb-1" for="hijack-q">Hledat uživatele</label>
+                <input id="hijack-q" type="search" name="q" value="{{ q }}" class="input is-small" placeholder="Jméno, e-mail nebo skupina…">
+            </div>
+            <div class="column is-4-desktop is-6-tablet">
+                <label class="label is-small mb-1" for="hijack-group">Skupina oprávnění</label>
+                <div class="select is-small is-fullwidth">
+                    <select id="hijack-group" name="group">
+                        <option value="">Všechny skupiny</option>
+                        {% for g in groups %}
+                            <option value="{{ g.pk }}" {% if selected_group == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="column is-3-desktop is-12-tablet is-flex is-justify-content-flex-end is-gap-2">
+                {% if q or selected_group %}
+                    <a href="{% url 'core:hijack_picker' %}" class="button is-small is-light">Vymazat</a>
+                {% endif %}
+                <button type="submit" class="button is-small is-link">
+                    <span class="icon is-small"><i class="fas fa-filter" aria-hidden="true"></i></span>
+                    <span>Filtrovat</span>
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-container">
+        <table class="table is-fullwidth is-striped is-hoverable is-size-7">
+            <thead>
+                <tr>
+                    <th scope="col">Uživatel</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Skupiny</th>
+                    <th scope="col">Stav</th>
+                    <th scope="col" class="has-text-right">Akce</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in page_obj %}
+                    <tr>
+                        <td class="has-text-weight-semibold">{{ u.get_full_name|default:"–" }}</td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            <div class="tags mb-0">
+                                {% if u.is_superuser %}
+                                    <span class="tag is-danger is-light is-small is-rounded">Superuživatel</span>
+                                {% elif u.is_staff %}
+                                    <span class="tag is-warning is-light is-small is-rounded">Organizátor</span>
+                                {% endif %}
+                                {% for g in u.groups.all %}
+                                    <span class="tag is-link is-light is-small is-rounded">{{ g.name }}</span>
+                                {% endfor %}
+                                {% if not u.is_superuser and not u.is_staff and not u.groups.all %}
+                                    <span class="ks-text-muted">Účastník</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="tag is-success is-light is-small is-rounded">Aktivní</span>
+                            {% else %}
+                                <span class="tag is-light is-small is-rounded">Neaktivní</span>
+                            {% endif %}
+                        </td>
+                        <td class="has-text-right">
+                            <form method="post" action="{% url 'hijack:acquire' %}" class="is-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="user_pk" value="{{ u.pk }}">
+                                <input type="hidden" name="next" value="{% url 'core:home' %}">
+                                <button type="submit" class="button is-small is-link is-light">
+                                    <span class="icon is-small"><i class="fas fa-user-secret" aria-hidden="true"></i></span>
+                                    <span>Zobrazit jako</span>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="has-text-centered ks-text-muted py-4">Nenalezeni žádní uživatelé.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include "includes/pagination.html" %}
+{% endblock %}
