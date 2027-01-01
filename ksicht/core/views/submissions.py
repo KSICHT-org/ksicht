@@ -29,6 +29,7 @@ from ..models.audit import ActionLog
 from ..models.grades import Grade, GradeSeries, Task
 from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
+from ..rankings import compute_grade_rankings
 from ..stickers.limits import get_sticker_display_info, is_assignment_in_series
 from .decorators import current_grade_exists, is_participant
 from ..utils import delete_storage_files_on_commit
@@ -792,32 +793,15 @@ class MySubmissionsView(TemplateView):
 
             ranks_by_series = {}
             if submissions and any(s.results_published for s in series_list):
-                grade_app_ids = list(
-                    grade.applications.exclude(solution_submissions=None)
-                    .order_by("created_at")
-                    .values_list("pk", flat=True)
-                )
-                scores_per_series = defaultdict(lambda: defaultdict(lambda: Decimal("0")))
-                for app_id, series_nr, score in (
-                    TaskSolutionSubmission.objects.filter(application__grade=grade)
-                    .values_list("application_id", "task__series__series", "score")
-                ):
-                    scores_per_series[int(series_nr)][app_id] += score or Decimal("0")
-
-                cumulative = {aid: Decimal("0") for aid in grade_app_ids}
-                total_in_grade = len(grade_app_ids)
-                for s in reversed(series_list):
-                    for aid, s_score in scores_per_series.get(int(s.series), {}).items():
-                        if aid in cumulative:
-                            cumulative[aid] += s_score
-                    if s.results_published and application.pk in cumulative:
-                        my_score = cumulative[application.pk]
-                        rank = sum(1 for v in cumulative.values() if v > my_score) + 1
-                        ranks_by_series[s.pk] = (
-                            rank,
-                            my_score,
-                            total_in_grade,
-                        )
+                ranking_data = compute_grade_rankings(grade)
+                total_in_grade = len(ranking_data["applications"])
+                for s in series_list:
+                    if not s.results_published:
+                        continue
+                    for app, rank, _, total_score in ranking_data["by_series"][s.pk]["listing"]:
+                        if app.pk == application.pk:
+                            ranks_by_series[s.pk] = (rank, total_score, total_in_grade)
+                            break
 
             series_data = []
             for series in series_list:

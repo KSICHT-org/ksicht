@@ -247,6 +247,7 @@ class GradeSeries(models.Model):
         :return: Dictionary with `max_score` and `listing` keys where `listing` is a list of tuples
             with application, task scores and total score.
         """
+        from ..rankings import compute_series_ranking
         from .submissions import TaskSolutionSubmission
 
         if _applications_cache is None:
@@ -254,66 +255,25 @@ class GradeSeries(models.Model):
         else:
             applications = _applications_cache
 
-        tasks = self.tasks.all() if _tasks_cache is None else _tasks_cache
+        tasks = list(self.tasks.all()) if _tasks_cache is None else _tasks_cache
 
         if _submissions_cache is None:
-            submissions = TaskSolutionSubmission.objects.filter(
-                application__grade=self.grade, task__series__series__lte=self.series
+            submissions = list(
+                TaskSolutionSubmission.objects.filter(
+                    application__grade=self.grade, task__series__series__lte=self.series
+                ).select_related("task__series")
             )
         else:
-            submissions = [
-                s
-                for s in _submissions_cache
-                if int(s.task.series.series) <= int(self.series)
-            ]
-
-        scoring_dict = {
-            a: {"by_tasks": {t: None for t in tasks}, "total": Decimal("0")}
-            for a in applications
-        }
-
-        applications_by_pk = {a.pk: a for a in applications}
-        tasks_by_pk = {t.pk: t for t in tasks}
-
-        for s in submissions:
-            a = applications_by_pk.get(s.application_id)
-            if a is None:
-                continue
-            t = tasks_by_pk.get(s.task_id)
-
-            if t:
-                scoring_dict[a]["by_tasks"][t] = s.score
-
-            scoring_dict[a]["total"] += s.score or Decimal("0")
-
-        scoring = sorted(
-            [
-                (application, scores["by_tasks"], scores["total"])
-                for (application, scores) in scoring_dict.items()
-            ],
-            key=lambda r: r[2],
-            reverse=True,
-        )
-
-        # Standard competition ranking (1, 1, 3) for tied total scores.
-        sorted_scoring = []
-        prev_total = None
-        rank = 0
-        for index, (app, task_scores, total) in enumerate(scoring, start=1):
-            if total != prev_total:
-                rank = index
-                prev_total = total
-            sorted_scoring.append((app, rank, task_scores, total))
+            submissions = _submissions_cache
 
         if _max_score is None:
             _max_score = Task.objects.filter(
                 series__grade=self.grade, series__series__lte=self.series
             ).aggregate(models.Sum("points"))["points__sum"]
 
-        return {
-            "max_score": _max_score,
-            "listing": sorted_scoring,
-        }
+        return compute_series_ranking(
+            self, applications, tasks, submissions, max_score=_max_score
+        )
 
     def tasks_with_submission_count(self):
         return (

@@ -12,6 +12,7 @@ from ..models.grades import Grade, GradeSeries, Task
 from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
 from .base import has_any_staff_perm, has_staff_perm
+from ..rankings import compute_grade_rankings
 from ..stickers.limits import (
     get_sticker_display_info,
     is_assignment_in_series,
@@ -79,34 +80,13 @@ class SeriesResultsView(DetailView):
         series = data["object"]
 
         # Determine if this is the last series in the grade
-        all_series = list(series.grade.series.order_by("series"))
+        ranking_data = compute_grade_rankings(series.grade, empty_max_score_as_none=True)
+        all_series = ranking_data["series"]
         is_last_series = len(all_series) > 0 and series == all_series[-1]
         data["is_last_series"] = is_last_series
 
-        # The headers, individual scores, and cumulative maximum use the same tasks.
-        grade_tasks = list(
-            Task.objects.filter(
-                series__grade=series.grade, series__series__lte=series.series
-            ).select_related("series")
-        )
-        applications = list(series.grade.get_ranking_applications())
-        grade_submissions = list(
-            TaskSolutionSubmission.objects.filter(
-                application__grade=series.grade, task__series__series__lte=series.series
-            ).select_related("task__series")
-        )
-
-        def rankings_for(entry):
-            contributing = [t for t in grade_tasks if int(t.series.series) <= int(entry.series)]
-            entry_tasks = [t for t in contributing if t.series_id == entry.pk]
-            return entry_tasks, entry.get_rankings(
-                _applications_cache=applications,
-                _tasks_cache=entry_tasks,
-                _submissions_cache=grade_submissions,
-                _max_score=sum(t.points for t in contributing) if contributing else None,
-            )
-
-        data["tasks"], rankings = rankings_for(series)
+        data["tasks"] = ranking_data["tasks_by_series"].get(series.pk, [])
+        rankings = ranking_data["by_series"][series.pk]
         data["rankings"] = rankings
 
         if is_last_series:
@@ -126,7 +106,7 @@ class SeriesResultsView(DetailView):
         data["has_previous_series"] = current_index > 0
         if current_index > 0:
             prev_series = all_series[current_index - 1]
-            _, prev_rankings = rankings_for(prev_series)
+            prev_rankings = ranking_data["by_series"][prev_series.pk]
             prev_by_app = {
                 app.pk: rank
                 for app, rank, _, _ in prev_rankings["listing"]

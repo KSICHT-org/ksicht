@@ -8,6 +8,7 @@ from typing import Optional
 from . import resolvers, types
 from ..models.grades import Grade, GradeSeries, Task
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
+from ..rankings import compute_grade_rankings
 
 
 def resolve_stickers(context: types.StickerContext):
@@ -23,44 +24,24 @@ def resolve_stickers(context: types.StickerContext):
 
 def _grade_details(grade: Grade) -> types.GradeDetails:
     """Get details of the grade."""
-    applications = list(
-        grade.applications.order_by("created_at").select_related("participant__user")
-    )
-    series = list(
-        GradeSeries.objects.filter(grade=grade)
-        .order_by("series")
-        .select_related("grade")
-    )
-    tasks = list(Task.objects.filter(series__grade=grade).select_related("series"))
-    submitted_solutions = list(TaskSolutionSubmission.objects.filter(
-        task__series__grade=grade
-    ).select_related("task__series"))
+    ranking_data = compute_grade_rankings(grade, exclude_submissionless=False)
+    applications = ranking_data["applications"]
+    series = ranking_data["series"]
+    tasks = ranking_data["tasks"]
+    submitted_solutions = ranking_data["submissions"]
 
     # Optimization: Group submissions by application PK once
     submissions_by_app = {}
     for s in submitted_solutions:
         submissions_by_app.setdefault(s.application_id, []).append(s)
 
-    # Optimization: Pre-calculate rankings for all series and map them by application PK
     rankings_by_series = {}
     for s in series:
-        # Calculate max_score for this series (including previous ones) in memory
-        current_series_max_score = sum(
-            t.points for t in tasks 
-            if int(t.series.series) <= int(s.series)
-        )
-
-        r = s.get_rankings(
-            _applications_cache=applications,
-            _tasks_cache=[t for t in tasks if t.series_id == s.pk],
-            _submissions_cache=submitted_solutions,
-            _max_score=current_series_max_score,
-        )
-        # Create a fast lookup map for this series: app_pk -> (rank, score)
+        r = ranking_data["by_series"][s.pk]
         r_map = {row[0].pk: (row[1], row[3]) for row in r["listing"]}
         rankings_by_series[s.pk] = {
             "max_score": r["max_score"],
-            "map": r_map
+            "map": r_map,
         }
 
     grade_details: types.GradeDetails = {
