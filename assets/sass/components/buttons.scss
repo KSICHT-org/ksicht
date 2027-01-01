@@ -1,12 +1,5 @@
 .button {
-    border-radius: 0.375rem;
+    border-radius: var(--ksicht-radius-md);
     font-weight: 600;
-    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-    transform: none;
-
-    &:hover,
-    &:focus,
-    &:active {
-        transform: none;
-    }
+    transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, opacity 150ms ease-out;
 }

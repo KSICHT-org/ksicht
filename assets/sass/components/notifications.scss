@@ -1,32 +1,61 @@
-// Flash message banners (top-of-page confirmation alerts)
+// Unified banner styles for announcements & flash messages (.ks-banner)
+// Legacy class aliases (.announcement-banner, .flash-message-banner) remain
+// supported while templates transition.
+.announcements-container {
+    width: 100%;
+    z-index: 40;
+    position: relative;
+}
+
 .flash-messages {
     width: 100%;
     z-index: 35;
     position: relative;
 }
 
+.ks-banner,
+.announcement-banner,
 .flash-message-banner {
     padding: 0.65rem 1rem;
-    font-size: 0.95rem;
+    font-size: 0.9375rem;
     font-weight: 500;
     border-bottom: 1px solid transparent;
-    transition: opacity 0.2s ease, max-height 0.2s ease, padding 0.2s ease;
-    overflow: hidden;
+    transition: opacity 150ms ease-out;
 
+    .ks-banner__inner,
+    .announcement-inner,
     .flash-message-inner {
         display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.75rem;
+        flex-wrap: nowrap;
     }
 
+    .ks-banner__icon,
+    .announcement-icon,
+    .notification-icon {
+        font-size: 1.1rem;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+    }
+
+    .ks-banner__body,
+    .announcement-body,
     .flash-message-content {
         display: flex;
         align-items: center;
-        gap: 0.65rem;
-        flex: 1 1 auto;
-        min-width: 240px;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        flex: 1 1 0%;
+        min-width: 0;
         line-height: 1.45;
+
+        // Views inject legacy <i class="... notification-icon">; hide to prevent duplicate icon
+        .notification-icon {
+            display: none;
+        }
 
         p {
             margin-bottom: 0;
@@ -37,68 +66,77 @@
             font-weight: 600;
         }
 
-        a {
+        a:not(.button) {
             text-decoration: underline;
+            text-underline-offset: 0.15em;
             font-weight: 600;
         }
     }
 
-    .notification-icon {
-        font-size: 1.15rem;
-        display: inline-flex;
-        align-items: center;
+    .announcement-content {
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+
+    .announcement-action {
         flex-shrink: 0;
     }
 
+    .ks-banner__dismiss,
+    .announcement-dismiss,
     .flash-message-dismiss {
         flex-shrink: 0;
-        margin-left: auto;
+        margin-inline-start: auto;
+        align-self: flex-start;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         width: 1.75rem;
         height: 1.75rem;
-        border-radius: 9999px;
+        border-radius: var(--ksicht-radius-pill);
         border: none;
         font-size: 0.85rem;
-        background: rgba(0, 0, 0, 0.08);
+        background: rgba(0, 0, 0, 0.1);
         color: currentColor;
-        opacity: 0.85;
-        transition: background 0.15s ease, opacity 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 150ms ease-out;
 
-        &:hover {
-            background: rgba(0, 0, 0, 0.2);
-            opacity: 1;
-        }
-    }
-
-    &.is-success {
-        background-color: #dcfce7;
-        color: #166534;
-        border-bottom-color: #bbf7d0;
-
-        .notification-icon {
-            color: #16a34a;
-        }
-
-        a {
-            color: #14532d;
+        @media (hover: hover) {
+            &:hover {
+                background: rgba(0, 0, 0, 0.22);
+            }
         }
     }
 
     &.is-info,
     &.is-primary {
-        background-color: #e0f2fe;
-        color: #0369a1;
-        border-bottom-color: #bae6fd;
+        background-color: #cffafe;
+        color: #155e75;
+        border-bottom-color: #a5f3fc;
 
+        .ks-banner__icon,
+        .announcement-icon,
         .notification-icon {
-            color: #0284c7;
+            color: #0e7490;
         }
 
-        a {
-            color: #075985;
+        a:not(.button) {
+            color: #164e63;
+        }
+
+        .ks-banner__cta,
+        .announcement-btn {
+            background-color: #0e7490;
+            color: var(--ksicht-on-brand);
+            border: none;
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: #155e75;
+                    color: var(--ksicht-on-brand);
+                }
+            }
         }
     }
 
@@ -107,12 +145,28 @@
         color: #92400e;
         border-bottom-color: #fde68a;
 
+        .ks-banner__icon,
+        .announcement-icon,
         .notification-icon {
-            color: #d97706;
+            color: #b45309;
         }
 
-        a {
+        a:not(.button) {
             color: #78350f;
+        }
+
+        .ks-banner__cta,
+        .announcement-btn {
+            background-color: #b45309;
+            color: var(--ksicht-on-brand);
+            border: none;
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: #92400e;
+                    color: var(--ksicht-on-brand);
+                }
+            }
         }
     }
 
@@ -121,26 +175,129 @@
         color: #991b1b;
         border-bottom-color: #fecaca;
 
+        .ks-banner__icon,
+        .announcement-icon,
         .notification-icon {
-            color: #dc2626;
+            color: #c81e3a;
         }
 
-        a {
+        a:not(.button) {
             color: #7f1d1d;
+        }
+
+        .ks-banner__cta,
+        .announcement-btn {
+            background-color: #c81e3a;
+            color: var(--ksicht-on-brand);
+            border: none;
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: #991b1b;
+                    color: var(--ksicht-on-brand);
+                }
+            }
+        }
+    }
+
+    &.is-success {
+        background-color: #dcfce7;
+        color: #14532d;
+        border-bottom-color: #bbf7d0;
+
+        .ks-banner__icon,
+        .announcement-icon,
+        .notification-icon {
+            color: #157347;
+        }
+
+        a:not(.button) {
+            color: #14532d;
+        }
+
+        .ks-banner__cta,
+        .announcement-btn {
+            background-color: #157347;
+            color: var(--ksicht-on-brand);
+            border: none;
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: #14532d;
+                    color: var(--ksicht-on-brand);
+                }
+            }
+        }
+    }
+
+    &.is-neutral,
+    &.is-light {
+        background-color: var(--ksicht-surface-tint);
+        color: var(--ksicht-text-primary);
+        border-bottom-color: var(--ksicht-border);
+
+        .ks-banner__icon,
+        .announcement-icon {
+            color: var(--ksicht-text-muted);
+        }
+
+        a:not(.button) {
+            color: var(--ksicht-text-primary);
+        }
+
+        .ks-banner__cta,
+        .announcement-btn {
+            background-color: var(--ksicht-text-primary);
+            color: var(--ksicht-on-brand);
+            border: none;
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: var(--ksicht-text-secondary);
+                    color: var(--ksicht-on-brand);
+                }
+            }
         }
     }
 }
 
-// In-content / standalone notifications styling
+// Collapsible mobile overflow for stacked announcements
+.announcements-more {
+    background: var(--ksicht-surface-tint);
+    border-bottom: 1px solid var(--ksicht-border);
+    font-size: 0.875rem;
+
+    > summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 0.45rem 1rem;
+        font-weight: 600;
+        color: var(--ksicht-text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] .announcements-more__chevron {
+        transform: rotate(180deg);
+    }
+}
+
+// In-content standalone notifications
 .notification {
-    border-radius: 0.5rem;
+    border-radius: var(--ksicht-radius-md);
 
     .notification-delete {
         flex-grow: 0;
     }
 
     .notification-icon {
-        margin-right: 0.5rem;
-        font-size: 1.25rem;
+        margin-inline-end: 0.5rem;
+        font-size: 1.15rem;
     }
 }

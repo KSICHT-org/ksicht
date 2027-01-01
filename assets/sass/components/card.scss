@@ -1,50 +1,20 @@
-.card {
-    transition: box-shadow 0.2s ease;
+@use "bulma/sass/utilities/mixins";
 
-    &:hover {
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
+.card,
+.box {
+    border-radius: var(--ksicht-radius-lg);
+    border: 1px solid var(--ksicht-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-.card.series-card {
-    display: flex;
-    flex-direction: column;
-    border: 2px transparent solid;
-    margin: -2px -2px -2px -2px;
-    height: 100%;
+// Only interactive cards lift/highlight on hover
+.card.is-clickable {
+    transition: box-shadow 150ms ease-out, border-color 150ms ease-out;
 
-    .card-content {
-        width: 100%;
-        flex: 1;
-    }
-
-    &.is-current {
-        border: 2px var(--bulma-info) solid;
-        position: relative;
-
-        &:before {
-            content: "";
-            width: 0;
-            height: 0;
-            right: 0;
-            border-top: 6rem solid var(--bulma-info);
-            border-bottom: 6rem solid transparent;
-            border-left: 6rem solid transparent;
-            position: absolute;
-        }
-
-        &:after {
-            content: "Právě probíhá";
-            position: absolute;
-            top: 28px;
-            width: 6rem;
-            right: -9px;
-            text-align: center;
-            font-size: 14px;
-            font-weight: bold;
-            color: #fff;
-            transform: rotate(45deg);
-            display: block;
+    @media (hover: hover) {
+        &:hover {
+            border-color: var(--ksicht-border-accent-soft);
+            box-shadow: 0 4px 14px rgba(1, 87, 192, 0.1);
         }
     }
 }
@@ -55,12 +25,213 @@
     flex-direction: column;
 }
 
-// moves card-footer to bottom of card
 .card.people-card .card-content {
     flex: auto;
 }
 
-
 .card.people-card .image img {
     object-fit: cover;
+    outline: 1px solid oklch(0 0 0 / 0.1);
+    outline-offset: -1px;
+}
+
+.card.people-card .people-social-link {
+    transition: color 150ms ease-out, background-color 150ms ease-out;
+
+    @media (hover: hover) {
+        &:hover {
+            color: var(--bulma-link);
+            background-color: var(--ksicht-surface-accent-tint);
+        }
+    }
+}
+
+// Accessible collapsible accordion card
+.ks-accordion {
+    position: relative;
+
+    &:has(.dropdown.is-active) {
+        z-index: 30;
+    }
+
+    .ks-accordion__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border-radius: calc(var(--ksicht-radius-lg) - 1px) calc(var(--ksicht-radius-lg) - 1px) 0 0;
+        background: var(--ksicht-surface-subtle);
+    }
+
+    &:has(.ks-accordion__trigger[aria-expanded="false"]) .ks-accordion__header {
+        border-radius: calc(var(--ksicht-radius-lg) - 1px);
+    }
+
+    .ks-accordion__trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0.85rem 1.25rem;
+        border: none;
+        background: transparent;
+        color: var(--ksicht-text-primary);
+        text-align: start;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 150ms ease-out;
+
+        @media (hover: hover) {
+            &:hover {
+                background: var(--ksicht-surface-tint);
+            }
+        }
+    }
+
+    .ks-accordion__chevron {
+        flex-shrink: 0;
+        color: var(--ksicht-text-muted);
+        transition: transform 150ms ease-out;
+    }
+
+    .ks-accordion__trigger[aria-expanded="true"] .ks-accordion__chevron {
+        transform: rotate(180deg);
+    }
+}
+
+// Collapsible mobile sidebar <details> (flatpages & user hub)
+.ks-mobile-nav {
+    border-radius: var(--ksicht-radius-lg);
+    border: 1px solid var(--ksicht-border);
+    background: var(--ksicht-surface-subtle);
+    overflow: hidden;
+
+    > summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 0.85rem 1rem;
+        font-weight: 600;
+        color: var(--ksicht-text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .ks-mobile-nav__chevron {
+        flex-shrink: 0;
+        transition: transform 150ms ease-out;
+    }
+
+    &[open] .ks-mobile-nav__chevron {
+        transform: rotate(180deg);
+    }
+}
+
+// Action log filters: collapsed on mobile, always expanded on tablet+
+.ks-log-filters {
+    .ks-log-filters__toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--ksicht-text-primary);
+        cursor: pointer;
+        text-align: start;
+    }
+
+    .ks-log-filters__chevron {
+        flex-shrink: 0;
+        color: var(--ksicht-text-muted);
+        transition: transform 150ms ease-out;
+    }
+
+    &.is-open .ks-log-filters__chevron {
+        transform: rotate(180deg);
+    }
+
+    @include mixins.mobile {
+        .ks-log-filters__body {
+            display: none;
+        }
+
+        &.is-open .ks-log-filters__body {
+            display: block;
+            margin-top: 0.75rem;
+        }
+    }
+
+    @include mixins.tablet {
+        .ks-log-filters__header {
+            margin-bottom: 0.75rem;
+        }
+    }
+}
+
+// Sticky bottom save bar (scoring & submission overview)
+.ks-sticky-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    padding: 0.875rem 1rem;
+    margin-top: 1rem;
+    background: var(--ksicht-surface);
+    border-top: 1px solid var(--ksicht-border);
+    box-shadow: 0 -6px 16px -8px rgba(0, 0, 0, 0.1);
+}
+
+.ks-sticky-bar__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ks-sticky-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-inline-start: auto;
+}
+
+// Keep organizer dropdown popovers above sibling cards and on-screen on phones
+.card:has(.org-print-dropdown.is-active) {
+    position: relative;
+    z-index: 30;
+}
+
+@include mixins.mobile {
+    .org-print-dropdown .dropdown-menu {
+        left: 0;
+        right: auto;
+        max-width: calc(100vw - 3rem);
+    }
+}
+
+// Reusable empty state
+.ks-empty-state {
+    text-align: center;
+    padding: 2rem 1.25rem;
+    border-radius: var(--ksicht-radius-lg);
+    border: 1px dashed var(--ksicht-border);
+    background: var(--ksicht-surface-subtle);
+    color: var(--ksicht-text-secondary);
+
+    .ks-empty-state__icon {
+        color: var(--ksicht-text-muted);
+        margin-bottom: 0.75rem;
+    }
 }
