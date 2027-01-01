@@ -5,14 +5,13 @@ django-crispy-forms==2.7
 crispy-bulma==0.12.0
 django-webpack-loader==3.2.4
 django-markdownx==4.0.11
-django-markdown-deux==1.0.6
 django-minify-html==1.15.1
-django-capture-tag
+django-capture-tag==1.0
 django-registration==5.2.1
 django-username-email==2.5.8
 django-imagekit==6.1.1
-django_select2==8.6.1
 gunicorn==27.0.1
+nh3==0.3.8
 pydash==8.1.0
 pypdf==7.4.2
 pdfrw==0.4
@@ -25,3 +24,4 @@ pilkit==3.0
 Markdown==3.11.5
 django-cabinet==0.27.2
 sentry-sdk==3.1.0
+django-hijack==3.9.0
