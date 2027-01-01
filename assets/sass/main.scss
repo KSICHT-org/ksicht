@@ -1,10 +1,12 @@
 @use "bulma/sass/utilities" with (
-    $blue: hsl(211, 96%, 38%),
-    $turquoise: hsl(211, 96%, 38%),
-    $cyan: hsl(207, 44%, 49%),
+    $blue: hsl(213, 99%, 38%),      // #0157c0 — brand color
+    $turquoise: hsl(213, 99%, 38%), // Align .is-primary with brand blue
+    $cyan: hsl(193, 82%, 31%),      // #0e7490 — info teal
+    $green: hsl(152, 69%, 27%),     // #157347 — success green
+    $red: hsl(350, 74%, 45%),       // #c81e3a — danger red
 
     $family-sans-serif: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "Helvetica", "Arial", sans-serif',
-    $family-monospace: '"Inconsolata", "Consolas", "Monaco", monospace',
+    $family-monospace: 'ui-monospace, "Cascadia Mono", "Consolas", monospace',
 );
 
 // Selectively include Bulma modules.
@@ -26,7 +28,8 @@
 
 // Components
 @forward "bulma/sass/components/breadcrumb";
-@use "bulma/sass/components/card" with ($card-radius: 0.5rem,
+@use "bulma/sass/components/card" with (
+    $card-radius: 0.75rem,
     $card-header-shadow: 0 1px 0 0 hsla(var(--bulma-scheme-h),
         var(--bulma-scheme-s),
         var(--bulma-scheme-invert-l),
@@ -56,28 +59,127 @@
 @forward "bulma/sass/helpers";
 @forward "bulma/sass/themes";
 
-// Inter font (self-hosted)
-// replaces: @import url(https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap&subset=latin-ext)
-// using @import causes bug in production build by injecting BOM character and therefore breaking crispy forms style
+// Inter font (self-hosted, upright + 400 italic for Markdown/em/reference rows)
 @import "~@fontsource/inter/400.css";
+@import "~@fontsource/inter/400-italic.css";
 @import "~@fontsource/inter/500.css";
 @import "~@fontsource/inter/600.css";
 @import "~@fontsource/inter/700.css";
 
-// FontAwesome
+// FontAwesome (Solid + Brands)
 @import "~@fortawesome/fontawesome-free/scss/fontawesome";
 @import "~@fortawesome/fontawesome-free/scss/solid";
 @import "~@fortawesome/fontawesome-free/scss/brands";
 
+// Brand blue ramp (#0157c0) and semantic tokens
+:root {
+    --ks-blue-50: #eff6ff;
+    --ks-blue-100: #dbe9fe;
+    --ks-blue-200: #b6d3fe;
+    --ks-blue-300: #83b3fa;
+    --ks-blue-400: #5291ef;
+    --ks-blue-500: #216fde;
+    --ks-blue-600: #0157c0;
+    --ks-blue-700: #0147a0;
+    --ks-blue-800: #013172;
+    --ks-blue-900: #011f4b;
+    --ks-blue-950: #04132c;
+
+    // Darker weak text in light mode
+    --bulma-text-weak-l: 40%;
+    --bulma-input-border-color: var(--ksicht-border-input);
+
+    --ksicht-surface: var(--bulma-scheme-main);
+    --ksicht-surface-subtle: var(--bulma-scheme-main-bis);
+    --ksicht-surface-tint: var(--bulma-scheme-main-ter);
+    --ksicht-surface-muted: var(--bulma-background);
+    --ksicht-surface-accent-soft: var(--ks-blue-100);
+    --ksicht-surface-accent-tint: var(--ks-blue-50);
+    --ksicht-border: var(--bulma-border);
+    --ksicht-border-subtle: var(--bulma-border-weak);
+    --ksicht-border-input: hsl(221, 14%, 55%);
+    --ksicht-border-accent-soft: var(--ks-blue-200);
+    --ksicht-text-primary: var(--bulma-text-strong);
+    --ksicht-text-secondary: var(--bulma-text);
+    --ksicht-text-muted: hsl(221, 14%, 40%);
+    --ksicht-on-brand: #ffffff;
+    --ksicht-brand: var(--ks-blue-600);
+    --ksicht-brand-dark: var(--ks-blue-700);
+    --ksicht-brand-light: var(--ks-blue-500);
+    --ksicht-hero-highlight: #ffe066;
+    --ksicht-award-gold: #9a6b00;
+    --ksicht-focus-ring: var(--ks-blue-600);
+    --ksicht-focus-ring-danger: #c81e3a;
+    --ksicht-radius-lg: 0.75rem;
+    --ksicht-radius-md: 0.5rem;
+    --ksicht-radius-pill: 9999px;
+}
+
+// Root smoothing & chemistry sub/sup balance
+html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+html:has(.ks-sticky-bar) {
+    scroll-padding-block-end: 5.5rem;
+}
+
+sub,
+sup {
+    line-height: 0;
+}
+
+// Top-level tabular numbers utility (works outside tables too)
+.is-tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.ks-text-muted {
+    color: var(--ksicht-text-muted);
+}
+
+// Skip-to-content link (visible on Tab #1)
+.skip-link {
+    position: fixed;
+    top: -100%;
+    left: 0.75rem;
+    z-index: 1000;
+    padding: 0.65rem 1rem;
+    border-radius: var(--ksicht-radius-md);
+    background: var(--ks-blue-600);
+    color: var(--ksicht-on-brand);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+
+    &:focus-visible {
+        top: 0.75rem;
+        outline: 2px solid var(--ksicht-focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+// Global accessible focus indicators
+:focus-visible {
+    outline: 2px solid var(--ksicht-focus-ring);
+    outline-offset: 2px;
+}
+
+.input.is-danger:focus-visible,
+.textarea.is-danger:focus-visible,
+.select.is-danger select:focus-visible,
+[aria-invalid="true"]:focus-visible {
+    outline-color: var(--ksicht-focus-ring-danger);
+}
+
 // Custom Bulma extension styles
 @import "./components/breadcrumb";
-@import "./components/columns";
 @import "./components/card";
 @import "./components/layout";
 @import "./components/navbar";
 @import "./components/notifications";
 @import "./components/stickers";
-@import "./components/tabs";
 @import "./components/tags";
 @import "./components/title";
 @import "./components/buttons";
@@ -85,8 +187,22 @@
 @import "./components/timeline";
 @import "./components/footer";
 @import "./components/forms";
-@import "./components/announcements";
 
 @import "./views/home";
 
 @import "./helpers/content";
+
+// Loaded last so dark-mode overrides win cleanly
+@import "./components/theme";
+
+// Respect reduced-motion preference
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
