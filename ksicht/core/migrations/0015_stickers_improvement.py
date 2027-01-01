@@ -18,10 +18,10 @@ def migrate_stickers(apps, schema_editor):
         }
         if "errata" in cols:
             from ksicht.core.models import GradeSeries
-            from ksicht.core.stickers.services import grant_stickers_for_series
+            from ksicht.core.stickers.services import assign_stickers_for_series
 
             for series in GradeSeries.objects.filter(results_published=True).order_by("grade__start_date", "series"):
-                grant_stickers_for_series(series, skip_limits=True)
+                assign_stickers_for_series(series, skip_limits=True)
         
     # 2. Manual submission stickers from old M2M field
     HistoricalTaskSolutionSubmission = apps.get_model("core", "TaskSolutionSubmission")

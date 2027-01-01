@@ -164,7 +164,7 @@ def test_scoring_post_saves_score_and_auto_recalculates_when_unpublished(client:
 
     called_with = []
     monkeypatch.setattr(
-        "ksicht.core.stickers.services.grant_stickers_for_series",
+        "ksicht.core.stickers.services.assign_stickers_for_series",
         lambda s: called_with.append(s.pk),
     )
 
@@ -200,7 +200,7 @@ def test_scoring_post_published_without_recalc_does_not_recalculate(client: Clie
 
     called_with = []
     monkeypatch.setattr(
-        "ksicht.core.stickers.services.grant_stickers_for_series",
+        "ksicht.core.stickers.services.assign_stickers_for_series",
         lambda s: called_with.append(s.pk),
     )
 
@@ -229,7 +229,7 @@ def test_scoring_post_recalculate_stickers_path(client: Client, monkeypatch):
 
     called_with = []
     monkeypatch.setattr(
-        "ksicht.core.stickers.services.grant_stickers_for_series",
+        "ksicht.core.stickers.services.assign_stickers_for_series",
         lambda s: called_with.append(s.pk),
     )
 

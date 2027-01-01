@@ -1,0 +1,350 @@
+            {% if can_review_schools %}
+                <div class="mb-4">
+                    <div class="buttons are-small mb-2" role="tablist" aria-label="Pohledy správy škol">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=all" class="button {% if school_view == 'all' %}is-link{% else %}is-light{% endif %}">Školy v databázi</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=pending" class="button {% if school_view == 'pending' %}is-link{% else %}is-light{% endif %}">Čekající „Jiná škola“</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=matches" class="button {% if school_view == 'matches' %}is-link{% else %}is-light{% endif %}">Shody s databází</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=similar" class="button {% if school_view == 'similar' %}is-link{% else %}is-light{% endif %}">Podobné skupiny</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly&amp;view=ignored" class="button {% if school_view == 'ignored' %}is-link{% else %}is-light{% endif %}">Ignorované duplicity</a>
+                    </div>
+                    <p class="is-size-7 ks-text-muted mb-0">
+                        {% if school_view == 'all' %}
+                            Přehled všech škol uložených v databázi KSICHTu (aktivních i skrytých z nabídky).
+                        {% elif school_view == 'pending' %}
+                            Všechny ručně zadané školy („Jiná škola“), které zatím nejsou propojené s databází.
+                        {% elif school_view == 'matches' %}
+                            Podmnožina čekajících ručních záznamů, u kterých byla nalezena pravděpodobná shoda v databázi (snadné sloučení).
+                        {% elif school_view == 'similar' %}
+                            Skupiny duplicitních škol v databázi (např. shodný kód) a podobných ručních záznamů ke sjednocení.
+                        {% elif school_view == 'ignored' %}
+                            Skupiny označené jako „není duplicita“, které jsou skryté z přehledu podobných škol.
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+
+            {% if school_view == 'all' %}
+            <form method="get" class="box p-4 mb-4 is-shadowless">
+                <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                <input type="hidden" name="tab" value="skoly">
+                <div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center is-gap-3">
+                    <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2" style="flex: 1 1 360px;">
+                        <div class="control has-icons-left" style="flex: 1 1 200px; max-width: 20rem;">
+                            <input type="search" name="q" value="{{ school_filters.q }}" class="input is-small" placeholder="Název, obec, PSČ, IČO, RED_IZO…" aria-label="Hledat školu">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="select is-small">
+                            <select name="country" aria-label="Stát" onchange="this.form.submit()">
+                                <option value="">Všechny státy</option>
+                                {% for val, label in school_country_choices %}
+                                    <option value="{{ val }}" {% if school_filters.country == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="select is-small">
+                            <select name="category" aria-label="Kategorie" onchange="this.form.submit()">
+                                <option value="">Všechny kategorie</option>
+                                {% for val, label in school_category_choices %}
+                                    <option value="{{ val }}" {% if school_filters.category == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="select is-small">
+                            <select name="listed" aria-label="V nabídce" onchange="this.form.submit()">
+                                <option value="">Nabídka: vše</option>
+                                <option value="1" {% if school_filters.listed == '1' %}selected{% endif %}>V nabídce</option>
+                                <option value="0" {% if school_filters.listed == '0' %}selected{% endif %}>Skryté</option>
+                            </select>
+                        </div>
+                        <div class="select is-small">
+                            <select name="envelopes" aria-label="Obálky" onchange="this.form.submit()">
+                                <option value="">Obálky: vše</option>
+                                <option value="1" {% if school_filters.envelopes == '1' %}selected{% endif %}>Zasílat obálky</option>
+                                <option value="0" {% if school_filters.envelopes == '0' %}selected{% endif %}>Nezasílat</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                        {% if school_has_filters %}
+                            <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=skoly" class="button is-small is-light">Zrušit filtr</a>
+                        {% endif %}
+                    </div>
+                    <div class="buttons are-small mb-0">
+                        {% if perms.core.import_schools %}
+                            <a href="{% url 'core:organizer_school_import' %}" class="button is-light">
+                                <span class="icon is-small"><i class="fas fa-file-import" aria-hidden="true"></i></span>
+                                <span>Import</span>
+                            </a>
+                        {% endif %}
+                        {% if perms.core.export_schools %}
+                            <a href="{% url 'core:organizer_school_export' %}{% if school_export_query %}?{{ school_export_query }}{% endif %}" class="button is-light">
+                                <span class="icon is-small"><i class="fas fa-file-csv" aria-hidden="true"></i></span>
+                                <span>Export CSV</span>
+                            </a>
+                        {% endif %}
+                        {% if perms.core.add_school %}
+                            <a href="{% url 'core:organizer_school_create' %}" class="button is-primary">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Nová škola</span>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums ks-log-table">
+                    <colgroup>
+                        <col style="width: 30%;">
+                        <col style="width: 15%;">
+                        <col style="width: 6%;">
+                        <col style="width: 12%;">
+                        <col style="width: 11%;">
+                        <col style="width: 10%;">
+                        <col style="width: 8%;">
+                        <col style="width: 8%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <a href="{{ sort_links.name.query }}" class="ks-sort-link">
+                                    <span>Škola</span>
+                                    <i class="fas {{ sort_links.name.icon }} is-size-7 {% if not sort_links.name.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.city.query }}" class="ks-sort-link">
+                                    <span>Obec</span>
+                                    <i class="fas {{ sort_links.city.icon }} is-size-7 {% if not sort_links.city.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.country.query }}" class="ks-sort-link">
+                                    <span>Stát</span>
+                                    <i class="fas {{ sort_links.country.icon }} is-size-7 {% if not sort_links.country.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col" class="has-text-nowrap">
+                                <a href="{{ sort_links.category.query }}" class="ks-sort-link is-flex-wrap-nowrap">
+                                    <span>Kategorie</span>
+                                    <i class="fas {{ sort_links.category.icon }} is-size-7 {% if not sort_links.category.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col" class="has-text-nowrap">
+                                <a href="{{ sort_links.participants.query }}" class="ks-sort-link is-flex-wrap-nowrap">
+                                    <span>Účastníci</span>
+                                    <i class="fas {{ sort_links.participants.icon }} is-size-7 {% if not sort_links.participants.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col" class="has-text-nowrap">
+                                <a href="{{ sort_links.updated_at.query }}" class="ks-sort-link is-flex-wrap-nowrap">
+                                    <span>Upraveno</span>
+                                    <i class="fas {{ sort_links.updated_at.icon }} is-size-7 {% if not sort_links.updated_at.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">Stav</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in page_obj %}
+                            <tr>
+                                <td>
+                                    <div class="has-text-weight-semibold">{% if perms.core.view_school or perms.core.change_school %}<a href="{% url 'core:organizer_school_detail' pk=s.pk %}">{{ s.label }}</a>{% else %}{{ s.label }}{% endif %}</div>
+                                    {% if s.display_name %}
+                                        <div class="is-size-7 ks-text-muted">{{ s.full_name }}</div>
+                                    {% endif %}
+                                    {% if s.external_id %}
+                                        <div class="is-size-7 ks-text-muted">{{ s.external_id }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>{{ s.city }}</div>
+                                    {% if s.zip_code %}
+                                        <div class="is-size-7 ks-text-muted">{{ s.zip_code }}</div>
+                                    {% endif %}
+                                </td>
+                                <td><span class="tag is-light is-small is-rounded">{{ s.country|upper }}</span></td>
+                                <td>{{ s.get_school_category_display }}</td>
+                                <td>{{ s.participant_count }}</td>
+                                <td class="is-size-7 has-text-nowrap">
+                                    <div>{{ s.updated_at|date:"d.m.Y" }}</div>
+                                    <div class="ks-text-muted">{{ s.updated_at|date:"H:i" }}</div>
+                                </td>
+                                <td>
+                                    <div class="is-flex is-flex-wrap-nowrap is-gap-2">
+                                        {% if s.is_listed %}
+                                            <span class="tag is-success is-light is-small is-rounded" title="Škola je zobrazena v nabídce pro účastníky" aria-label="V nabídce">
+                                                <i class="fas fa-eye" aria-hidden="true"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="tag is-warning is-light is-small is-rounded" title="Škola je skryta z nabídky pro účastníky" aria-label="Skrytá z nabídky">
+                                                <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                                            </span>
+                                        {% endif %}
+                                        {% if s.receive_envelopes %}
+                                            <span class="tag is-link is-light is-small is-rounded" title="Škole se zasílají papírové obálky se zadáním" aria-label="Zasílat obálky">
+                                                <i class="fas fa-envelope" aria-hidden="true"></i>
+                                            </span>
+                                        {% else %}
+                                            <span class="tag is-light is-small is-rounded ks-text-muted" title="Škole se nezasílají papírové obálky se zadáním" aria-label="Nezasílat obálky">
+                                                <i class="far fa-envelope" aria-hidden="true"></i>
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="has-text-right">
+                                    {% if perms.core.view_school or perms.core.change_school %}
+                                        <a href="{% url 'core:organizer_school_detail' pk=s.pk %}" class="button is-small is-link is-light">Detail</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="8" class="has-text-centered ks-text-muted py-5">Žádná škola neodpovídá filtru.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}
+            {% elif school_view == 'pending' or school_view == 'matches' %}
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                        <thead>
+                            <tr>
+                                <th scope="col">Uživatelem zadaná škola</th>
+                                <th scope="col">Obec / adresa</th>
+                                <th scope="col">Účastníci</th>
+                                <th scope="col">Nejlepší shoda v DB</th>
+                                <th scope="col" class="has-text-right">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for g in page_obj %}
+                                <tr>
+                                    <td class="has-text-weight-semibold">{{ g.name }}</td>
+                                    <td>
+                                        <div>{{ g.city|default:"–" }}{% if g.zip_code %} · {{ g.zip_code }}{% endif %}</div>
+                                        {% if g.street %}<div class="is-size-7 ks-text-muted">{{ g.street }}</div>{% endif %}
+                                    </td>
+                                    <td>{{ g.count }}</td>
+                                    <td>
+                                        {% if g.best_match %}
+                                            <div>{{ g.best_match.school.label }} <span class="tag is-info is-light is-small is-rounded">{{ g.best_match.score }} %</span></div>
+                                            <div class="is-size-7 ks-text-muted">{{ g.best_match.school.city }}</div>
+                                        {% else %}
+                                            <span class="ks-text-muted is-size-7">Bez shody</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="has-text-right">
+                                        <a href="{% url 'core:organizer_school_review' %}?city={{ g.city|urlencode }}&amp;name={{ g.name|urlencode }}&amp;from={{ school_view }}" class="button is-small is-link is-light">Zkontrolovat</a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="has-text-centered ks-text-muted py-5">Žádné čekající záznamy.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/pagination.html" %}
+            {% elif school_view == 'similar' %}
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Důvod</th>
+                                <th scope="col">Položky ve skupině</th>
+                                <th scope="col" class="has-text-right">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cl in page_obj %}
+                                <tr>
+                                    <td class="has-text-nowrap"><span class="tag is-warning is-light is-small is-rounded">{{ cl.reason }}</span></td>
+                                    <td>
+                                        {% for s in cl.schools %}
+                                            <div class="is-size-7 mb-1">
+                                                <strong>{{ s.label }}</strong> · {{ s.city }}{% if s.street %}, {{ s.street }}{% endif %}
+                                            </div>
+                                        {% endfor %}
+                                        {% for pg in cl.pending %}
+                                            <div class="is-size-7 mb-1">
+                                                <a href="{% url 'core:organizer_school_review' %}?city={{ pg.city|urlencode }}&amp;name={{ pg.name|urlencode }}&amp;from=similar"><strong>{{ pg.name }}</strong></a>
+                                                · {{ pg.city|default:"–" }} ({{ pg.count }}×)
+                                            </div>
+                                        {% endfor %}
+                                    </td>
+                                    <td class="has-text-right">
+                                        <div class="buttons are-small is-justify-content-flex-end mb-0 is-flex-wrap-nowrap">
+                                            {% if cl.school_ids_param %}
+                                                <a href="{% url 'core:organizer_school_review' %}?school_ids={{ cl.school_ids_param|urlencode }}&amp;from=similar" class="button is-link is-light">Sloučit</a>
+                                            {% elif cl.pending_items %}
+                                                <a href="{% url 'core:organizer_school_review' %}?from=similar{% for it in cl.pending_items %}&amp;item={{ it|urlencode }}{% endfor %}" class="button is-link is-light">Zkontrolovat</a>
+                                            {% endif %}
+                                            <form method="post" action="{% url 'core:organizer_school_ignore_duplicate' %}" onsubmit="return confirm('Označit tuto skupinu jako „není duplicita“ a skrýt ji ze seznamu?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="cluster_key" value="{{ cl.cluster_key }}">
+                                                <input type="hidden" name="label" value="{{ cl.label }}">
+                                                <button type="submit" class="button is-light">Není duplicita</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="has-text-centered ks-text-muted py-5">Žádné podobné skupiny nenalezeny.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/pagination.html" %}
+            {% elif school_view == 'ignored' %}
+                <div class="table-container">
+                    <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                        <thead>
+                            <tr>
+                                <th scope="col">Skupina</th>
+                                <th scope="col">Označil(a)</th>
+                                <th scope="col">Datum</th>
+                                <th scope="col" class="has-text-right">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ig in page_obj %}
+                                <tr>
+                                    <td>
+                                        <div class="has-text-weight-semibold">{{ ig.label|default:ig.pair_key }}</div>
+                                    </td>
+                                    <td class="is-size-7">
+                                        {% if ig.created_by %}
+                                            {{ ig.created_by.get_full_name|default:ig.created_by.email }}
+                                        {% else %}
+                                            <span class="ks-text-muted">–</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="is-size-7 has-text-nowrap">
+                                        <div>{{ ig.created_at|date:"d.m.Y" }}</div>
+                                        <div class="ks-text-muted">{{ ig.created_at|date:"H:i" }}</div>
+                                    </td>
+                                    <td class="has-text-right">
+                                        <form method="post" action="{% url 'core:organizer_school_ignore_duplicate' %}" onsubmit="return confirm('Vrátit tuto skupinu zpět mezi podobné školy?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="restore">
+                                            <input type="hidden" name="cluster_key" value="{{ ig.pair_key }}">
+                                            <button type="submit" class="button is-small is-link is-light">Vrátit do podobných</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="has-text-centered ks-text-muted py-5">Žádné ignorované duplicity.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/pagination.html" %}
+            {% endif %}

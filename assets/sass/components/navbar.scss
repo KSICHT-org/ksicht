@@ -60,6 +60,39 @@ button.navbar-link {
     overscroll-behavior: contain;
 }
 
+@media screen and (min-width: 1024px) {
+    .navbar .navbar-dropdown {
+        background-color: var(--ksicht-surface);
+        border-radius: var(--ksicht-radius-md);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+        border: 1px solid var(--ksicht-border);
+        max-height: 75dvh;
+        overflow-y: auto;
+
+        .navbar-item {
+            color: var(--ksicht-text-primary);
+        }
+
+        a.navbar-item {
+            color: var(--ksicht-text-primary);
+            background-color: transparent;
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: var(--ksicht-surface-accent-tint);
+                    color: var(--bulma-link);
+                }
+            }
+
+            &.is-selected {
+                background-color: var(--ksicht-surface-accent-soft);
+                color: var(--bulma-link);
+                border-bottom: none;
+            }
+        }
+    }
+}
+
 .navbar:not(.is-link) {
     background-color: var(--ksicht-surface);
     border-bottom: 1px solid var(--ksicht-border);
@@ -95,37 +128,6 @@ button.navbar-link {
         a.navbar-item.is-selected,
         .navbar-link.is-selected {
             border-bottom: 3px solid var(--bulma-link);
-        }
-
-        .navbar-dropdown {
-            background-color: var(--ksicht-surface);
-            border-radius: var(--ksicht-radius-md);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-            border: 1px solid var(--ksicht-border);
-            max-height: 75dvh;
-            overflow-y: auto;
-
-            .navbar-item {
-                color: var(--ksicht-text-primary);
-            }
-
-            a.navbar-item {
-                color: var(--ksicht-text-primary);
-                background-color: transparent;
-
-                @media (hover: hover) {
-                    &:hover {
-                        background-color: var(--ksicht-surface-accent-tint);
-                        color: var(--bulma-link);
-                    }
-                }
-
-                &.is-selected {
-                    background-color: var(--ksicht-surface-accent-soft);
-                    color: var(--bulma-link);
-                    border-bottom: none;
-                }
-            }
         }
     }
 
@@ -234,37 +236,6 @@ button.navbar-link {
 
         .navbar-link:not(.is-arrowless)::after {
             border-color: var(--ksicht-on-brand);
-        }
-
-        .navbar-dropdown {
-            background-color: var(--ksicht-surface);
-            border-radius: var(--ksicht-radius-md);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-            border: 1px solid var(--ksicht-border);
-            max-height: 75dvh;
-            overflow-y: auto;
-
-            .navbar-item {
-                color: var(--ksicht-text-primary);
-            }
-
-            a.navbar-item {
-                color: var(--ksicht-text-primary);
-                background-color: transparent;
-
-                @media (hover: hover) {
-                    &:hover {
-                        background-color: var(--ksicht-surface-accent-tint);
-                        color: var(--bulma-link);
-                    }
-                }
-
-                &.is-selected {
-                    background-color: var(--ksicht-surface-accent-soft);
-                    color: var(--bulma-link);
-                    border-bottom: none;
-                }
-            }
         }
     }
 

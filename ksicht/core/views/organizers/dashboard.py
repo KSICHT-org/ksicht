@@ -4,6 +4,7 @@ import uuid
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.flatpages.models import FlatPage
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, IntegerField, Q
 from django.db.models.functions import Cast
@@ -224,7 +225,7 @@ class OrganizersView(CurrentGradeMixin, TemplateView):
         if grade_id:
             try:
                 selected_grade = Grade.objects.filter(pk=grade_id).first()
-            except Exception:
+            except (ValueError, ValidationError):
                 pass
             if not selected_grade:
                 selected_grade = Grade.objects.filter(school_year__icontains=grade_id).first()

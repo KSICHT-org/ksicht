@@ -1,0 +1,79 @@
+            <div class="box p-4 mb-4 is-shadowless">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+                    <form method="get" class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2" style="flex: 1 1 280px;">
+                        <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                        <input type="hidden" name="tab" value="stranky">
+                        <div class="control has-icons-left" style="max-width: 22rem; width: 100%;">
+                            <input type="search" name="q" value="{{ list_query }}" class="input is-small" placeholder="Hledat název nebo URL…" aria-label="Hledat stránku">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="select is-small">
+                            <select name="type" aria-label="Typ stránky" onchange="this.form.submit()">
+                                <option value="all" {% if page_type == 'all' %}selected{% endif %}>Všechny</option>
+                                <option value="navody" {% if page_type == 'navody' %}selected{% endif %}>Návody</option>
+                                <option value="stranky" {% if page_type == 'stranky' %}selected{% endif %}>Stránky</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                    </form>
+                    {% if perms.flatpages.add_flatpage %}
+                        <div class="buttons are-small mb-0">
+                            <a href="{% url 'core:organizer_guide_create' %}" class="button is-primary">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Nový návod</span>
+                            </a>
+                            <a href="{% url 'core:organizer_flatpage_create' %}" class="button is-link is-light">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Nová stránka</span>
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Název</th>
+                            <th scope="col">Typ</th>
+                            <th scope="col">URL</th>
+                            <th scope="col">Viditelnost</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for page_item in flatpages_list %}
+                            <tr>
+                                <td><a href="{{ page_item.url }}" class="has-text-weight-semibold">{{ page_item.title }}</a></td>
+                                <td>
+                                    {% if page_item.is_guide %}
+                                        <span class="tag is-link is-light is-small is-rounded">Návod</span>
+                                    {% else %}
+                                        <span class="tag is-light is-small is-rounded">Stránka</span>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ page_item.url }}</code></td>
+                                <td>
+                                    {% if page_item.allowed_group_names %}
+                                        <span class="tag is-warning is-light is-small is-rounded">Interní: {{ page_item.allowed_group_names|join:", " }}</span>
+                                    {% else %}
+                                        <span class="tag is-success is-light is-small is-rounded">Veřejná</span>
+                                    {% endif %}
+                                </td>
+                                <td class="has-text-right">
+                                    <div class="buttons are-small is-justify-content-flex-end mb-0">
+                                        <a href="{{ page_item.url }}" class="button is-light">Otevřít</a>
+                                        {% if perms.flatpages.change_flatpage %}
+                                            <a href="{% url 'core:organizer_flatpage_edit' pk=page_item.pk %}" class="button is-link is-light">Upravit</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="has-text-centered ks-text-muted py-5">Žádné stránky nenalezeny.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>

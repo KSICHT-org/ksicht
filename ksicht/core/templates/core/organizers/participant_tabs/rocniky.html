@@ -1,0 +1,331 @@
+{% load l10n stickers %}
+        <div id="tab-panel-rocniky" role="tabpanel" class="js-profile-tab-panel" data-tab="rocniky">
+
+        {% for gdata in grades_data %}
+            <div class="card mb-4 ks-accordion">
+                <div class="ks-accordion__header">
+                    <button type="button" class="ks-accordion__trigger" aria-expanded="{% if gdata.is_current %}true{% else %}false{% endif %}" aria-controls="p-grade-{{ gdata.grade.pk }}" onclick="toggleAccordion(this);">
+                        <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                            <span class="title is-5 mb-0">Ročník {{ gdata.grade }}</span>
+                            {% if gdata.is_current %}<span class="tag is-link is-light is-rounded">Aktuální</span>{% endif %}
+                            <span class="tag is-light is-rounded">{{ gdata.application.get_participant_current_grade_display|default:"bez ročníku" }}</span>
+                            <span class="is-size-7 ks-text-muted is-tabular-nums">{{ gdata.series_entries|length }} sérií</span>
+                        </span>
+                        <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div id="p-grade-{{ gdata.grade.pk }}" class="card-content p-4 {% if not gdata.is_current %}is-hidden{% endif %}">
+                    {# Staged grade school-year select #}
+                    <div class="box p-3 mb-4 is-shadowless ks-surface-subtle">
+                        <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                            <label for="grade-year-{{ gdata.application.pk }}" class="is-size-7 has-text-weight-semibold">Ročník studia v přihlášce:</label>
+                            <div class="select is-small">
+                                <select
+                                    id="grade-year-{{ gdata.application.pk }}"
+                                    class="js-stage-grade-year"
+                                    data-application-id="{{ gdata.application.pk }}"
+                                    data-grade-label="{{ gdata.grade }}"
+                                    data-is-current="{% if gdata.is_current %}1{% else %}0{% endif %}"
+                                    data-initial="{{ gdata.application.participant_current_grade|default:'' }}"
+                                >
+                                    {% for val, label in grade_choices %}
+                                        <option value="{{ val }}" {% if gdata.application.participant_current_grade == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <span class="is-size-7 ks-text-muted">
+                                {% if gdata.is_current %}
+                                    Změní přihlášku do ročníku i profil účastníka.
+                                {% else %}
+                                    Změní pouze přihlášku do tohoto minulého ročníku.
+                                {% endif %}
+                            </span>
+                            {% if gdata.can_remove %}
+                                <button
+                                    type="button"
+                                    class="button is-small is-danger is-outlined ml-auto js-stage-grade-remove"
+                                    data-application-id="{{ gdata.application.pk }}"
+                                    data-grade-label="{{ gdata.grade }}"
+                                    aria-pressed="false"
+                                    title="Odebrat přihlášku do ročníku (bez odevzdaných řešení)"
+                                >
+                                    Odebrat z ročníku
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% for sentry in gdata.series_entries %}
+                        <div class="card mb-3 ks-accordion is-shadowless">
+                            <div class="ks-accordion__header">
+                                <button type="button" class="ks-accordion__trigger" aria-expanded="{% if sentry.expanded %}true{% else %}false{% endif %}" aria-controls="p-series-{{ sentry.series.pk }}" onclick="toggleAccordion(this);">
+                                    <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                        <span class="title is-6 mb-0">{{ sentry.series }}</span>
+                                        {% include "core/includes/series_status_badge.html" with series=sentry.series %}
+                                        <span class="is-size-7 ks-text-muted is-tabular-nums">{{ sentry.submitted_count }} / {{ sentry.total_tasks }} řešení</span>
+                                    </span>
+                                    <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                                </button>
+                            </div>
+
+                            <div id="p-series-{{ sentry.series.pk }}" class="card-content p-4 {% if not sentry.expanded %}is-hidden{% endif %}">
+                                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+                                    <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2" data-sticker-list="series-{{ sentry.series.pk }}">
+                                        {% for item in sentry.header_assignments %}
+                                            <span class="js-existing-sticker" data-assignment-id="{{ item.assignment.pk }}" data-sticker-label="{{ item.sticker }}" data-context-label="{{ gdata.grade }} / {{ sentry.series }}">
+                                                {% if can_score %}
+                                                    {% sticker item.sticker item.grayed item.label after_publication=item.assignment.assigned_after_publication remove_url=sticker_remove_url remove_assignment_id=item.assignment.pk %}
+                                                {% else %}
+                                                    {% sticker item.sticker item.grayed item.label after_publication=item.assignment.assigned_after_publication %}
+                                                {% endif %}
+                                            </span>
+                                        {% empty %}
+                                            <span class="is-size-7 ks-text-muted js-empty-stickers">Žádné sériové ani akční nálepky.</span>
+                                        {% endfor %}
+                                    </div>
+
+                                    {% if can_score %}
+                                        <div class="ks-sticker-picker">
+                                            <button
+                                                type="button"
+                                                class="button is-small is-link is-light js-sticker-picker-toggle"
+                                                aria-haspopup="menu"
+                                                aria-expanded="false"
+                                                aria-controls="series-sticker-menu-{{ sentry.series.pk }}"
+                                                aria-label="Přidat nálepku pro {{ sentry.series }}"
+                                            >
+                                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                                <span>Nálepka</span>
+                                            </button>
+                                            <div id="series-sticker-menu-{{ sentry.series.pk }}" class="ks-sticker-picker__menu" data-menu-list-key="series-{{ sentry.series.pk }}" role="menu" hidden>
+                                                {% for st in sentry.available_stickers %}
+                                                    <button
+                                                        type="button"
+                                                        role="menuitem"
+                                                        class="ks-sticker-picker__option js-stage-sticker-option"
+                                                        data-sticker-id="{{ st.pk }}"
+                                                        data-nr="{{ st.nr }}"
+                                                        data-title="{{ st.title }}"
+                                                        data-list-key="series-{{ sentry.series.pk }}"
+                                                        data-series-id="{{ sentry.series.pk }}"
+                                                        data-context-label="{{ gdata.grade }} / {{ sentry.series }}"
+                                                    >
+                                                        <span class="ks-sticker__nr is-tabular-nums" style="background: var(--ks-blue-600); color: var(--ksicht-on-brand);">{{ st.nr }}</span>
+                                                        <span>{{ st.title }}</span>
+                                                    </button>
+                                                {% endfor %}
+                                                <p class="is-size-7 ks-text-muted px-2 py-1 mb-0 js-picker-empty" {% if sentry.available_stickers %}hidden{% endif %}>Žádné další nálepky.</p>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="table-container">
+                                    <table class="table is-fullwidth is-striped is-hoverable is-narrow is-tabular-nums ks-log-table">
+                                        <colgroup>
+                                            <col style="width: 26%;">
+                                            <col style="width: 26%;">
+                                            <col style="width: 16%;">
+                                            <col style="width: 32%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Úloha</th>
+                                                <th scope="col">Řešení</th>
+                                                <th scope="col">Body</th>
+                                                <th scope="col">Nálepky</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for trow in sentry.tasks %}
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ trow.task.nr }}.</strong> {{ trow.task.title }}
+                                                        <span class="is-size-7 ks-text-muted">(max {{ trow.task.points }})</span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="is-flex is-flex-direction-column is-gap-2">
+                                                            <div class="js-submission-status" data-task-id="{{ trow.task.pk }}">
+                                                                {% if trow.submission and trow.submission.file %}
+                                                                    <a href="{% url 'core:organizer_submission_download' pk=participant.pk submission_id=trow.submission.pk %}" target="_blank" rel="noopener" class="is-size-7">
+                                                                        <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Otevřít PDF
+                                                                    </a>
+                                                                {% elif trow.submission %}
+                                                                    <span class="tag is-light is-small is-rounded">Papírové řešení</span>
+                                                                {% else %}
+                                                                    <span class="is-size-7 ks-text-muted">Neodevzdáno</span>
+                                                                {% endif %}
+                                                            </div>
+
+                                                            {% if can_manage_submissions %}
+                                                                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+                                                                    <label class="ks-file-pick js-file-drop" data-task-id="{{ trow.task.pk }}">
+                                                                        <input
+                                                                            type="file"
+                                                                            accept="application/pdf,.pdf"
+                                                                            class="is-sr-only js-stage-file"
+                                                                            data-task-id="{{ trow.task.pk }}"
+                                                                            data-task-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}"
+                                                                            aria-label="Nahrát PDF pro {{ trow.task }}"
+                                                                        >
+                                                                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                                                                        <span>{% if trow.submission and trow.submission.file %}Nahradit PDF{% else %}Vybrat PDF{% endif %}</span>
+                                                                    </label>
+                                                                    {% if not trow.submission %}
+                                                                        <button
+                                                                            type="button"
+                                                                            class="button is-small is-light js-stage-paper"
+                                                                            data-mode="mark"
+                                                                            data-task-id="{{ trow.task.pk }}"
+                                                                            data-task-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}"
+                                                                            title="Označit jako odevzdané poštou bez PDF"
+                                                                        >
+                                                                            Označit jako papírové
+                                                                        </button>
+                                                                    {% elif not trow.submission.file %}
+                                                                        <button
+                                                                            type="button"
+                                                                            class="button is-small is-danger is-outlined js-stage-paper"
+                                                                            data-mode="unmark"
+                                                                            data-task-id="{{ trow.task.pk }}"
+                                                                            data-score="{% if trow.submission.score is not None %}{{ trow.submission.score|unlocalize }}{% endif %}"
+                                                                            data-stickers="{{ trow.stickers|length }}"
+                                                                            data-task-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}"
+                                                                        >
+                                                                            Zrušit papírové
+                                                                        </button>
+                                                                    {% else %}
+                                                                        <button
+                                                                            type="button"
+                                                                            class="button is-small is-danger is-outlined js-stage-paper"
+                                                                            data-mode="delete"
+                                                                            data-task-id="{{ trow.task.pk }}"
+                                                                            data-score="{% if trow.submission.score is not None %}{{ trow.submission.score|unlocalize }}{% endif %}"
+                                                                            data-stickers="{{ trow.stickers|length }}"
+                                                                            data-task-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}"
+                                                                            title="Odebrat odevzdané PDF řešení"
+                                                                        >
+                                                                            Odebrat PDF
+                                                                        </button>
+                                                                    {% endif %}
+                                                                </div>
+                                                                <div class="js-staged-file-note is-hidden" data-task-id="{{ trow.task.pk }}"></div>
+                                                            {% endif %}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        {% if can_score %}
+                                                            <input
+                                                                type="number"
+                                                                step="0.01"
+                                                                min="0"
+                                                                max="{{ trow.task.points }}"
+                                                                value="{% if trow.submission and trow.submission.score is not None %}{{ trow.submission.score|unlocalize }}{% endif %}"
+                                                                data-initial="{% if trow.submission and trow.submission.score is not None %}{{ trow.submission.score|unlocalize }}{% endif %}"
+                                                                data-task-id="{{ trow.task.pk }}"
+                                                                data-max-points="{{ trow.task.points }}"
+                                                                data-task-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}"
+                                                                class="input is-small is-tabular-nums js-stage-score"
+                                                                style="width: 5.5rem;"
+                                                                aria-label="Body za {{ trow.task }}"
+                                                            >
+                                                        {% else %}
+                                                            {% if trow.submission and trow.submission.score is not None %}{{ trow.submission.score }}{% else %}–{% endif %}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-1" style="min-width: 0; max-width: 100%;">
+                                                            <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-1" style="min-width: 0; max-width: 100%;" data-sticker-list="task-{{ trow.task.pk }}">
+                                                                {% for item in trow.stickers %}
+                                                                    <span class="js-existing-sticker" data-assignment-id="{{ item.assignment.pk }}" data-sticker-label="{{ item.sticker }}" data-context-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}">
+                                                                        {% if can_score %}
+                                                                            {% sticker item.sticker item.grayed item.label after_publication=item.assignment.assigned_after_publication remove_url=sticker_remove_url remove_assignment_id=item.assignment.pk %}
+                                                                        {% else %}
+                                                                            {% sticker item.sticker item.grayed item.label after_publication=item.assignment.assigned_after_publication %}
+                                                                        {% endif %}
+                                                                    </span>
+                                                                {% endfor %}
+                                                            </div>
+                                                            {% if can_score %}
+                                                                <div class="ks-sticker-picker">
+                                                                    <button
+                                                                        type="button"
+                                                                        class="button is-small is-light js-sticker-picker-toggle"
+                                                                        aria-haspopup="menu"
+                                                                        aria-expanded="false"
+                                                                        aria-controls="task-sticker-menu-{{ trow.task.pk }}"
+                                                                        aria-label="Přidat nálepku k řešení {{ trow.task }}"
+                                                                        title="Přidat nálepku"
+                                                                    >
+                                                                        <i class="fas fa-plus" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <div id="task-sticker-menu-{{ trow.task.pk }}" class="ks-sticker-picker__menu" data-menu-list-key="task-{{ trow.task.pk }}" role="menu" hidden>
+                                                                        {% for st in trow.available_stickers %}
+                                                                            <button
+                                                                                type="button"
+                                                                                role="menuitem"
+                                                                                class="ks-sticker-picker__option js-stage-sticker-option"
+                                                                                data-sticker-id="{{ st.pk }}"
+                                                                                data-nr="{{ st.nr }}"
+                                                                                data-title="{{ st.title }}"
+                                                                                data-list-key="task-{{ trow.task.pk }}"
+                                                                                data-task-id="{{ trow.task.pk }}"
+                                                                                {% if trow.submission %}data-submission-id="{{ trow.submission.pk }}"{% endif %}
+                                                                                data-context-label="{{ gdata.grade }} / {{ sentry.series }} / {{ trow.task.nr }}. {{ trow.task.title }}"
+                                                                            >
+                                                                                <span class="ks-sticker__nr is-tabular-nums" style="background: var(--ks-blue-600); color: var(--ksicht-on-brand);">{{ st.nr }}</span>
+                                                                                <span>{{ st.title }}</span>
+                                                                            </button>
+                                                                        {% endfor %}
+                                                                        <p class="is-size-7 ks-text-muted px-2 py-1 mb-0 js-picker-empty" {% if trow.available_stickers %}hidden{% endif %}>Žádné další nálepky.</p>
+                                                                    </div>
+                                                                </div>
+                                                            {% endif %}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="ks-text-muted mb-0">Tento ročník zatím nemá žádné série.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="ks-empty-state mb-5">
+                <p class="mb-0">Účastník zatím není přihlášen do žádného ročníku.</p>
+            </div>
+        {% endfor %}
+
+        {% if available_grades %}
+            <div class="box mb-5">
+                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+                    <label for="add-grade-select" class="has-text-weight-semibold is-size-7">Přidat do ročníku:</label>
+                    <div class="select is-small">
+                        <select id="add-grade-select">
+                            {% for g in available_grades %}
+                                <option value="{{ g.pk }}" data-label="{{ g }}">{{ g }}{% if g.is_in_progress %} (Aktuální){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <label for="add-grade-year-select" class="has-text-weight-semibold is-size-7">Ročník studia:</label>
+                    <div class="select is-small">
+                        <select id="add-grade-year-select">
+                            {% for val, label in grade_choices %}
+                                <option value="{{ val }}" data-label="{{ label }}" {% if participant.school_year == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="button" id="stage-grade-add-btn" class="button is-small is-link is-light">Přidat</button>
+                </div>
+                <div id="pending-grades-list" class="is-flex is-flex-wrap-wrap is-gap-2 mt-3 is-hidden"></div>
+            </div>
+        {% endif %}
+        </div>
+
+        {# Tab 2: Events #}

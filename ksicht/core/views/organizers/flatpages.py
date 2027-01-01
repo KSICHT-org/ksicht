@@ -54,20 +54,18 @@ class OrganizerFlatPageFormView(_BaseEntityFormView):
         content = form["content"].value() or ""
         seo_names = ("meta_title", "meta_keywords", "meta_description")
         seo_fields = [form[n] for n in seo_names if n in form.fields]
+        is_guide = self._is_guide(obj)
         return {
+            "headline": ("Upravit návod" if is_guide else "Upravit stránku")
+            if obj
+            else ("Nový návod" if is_guide else "Nová stránka"),
+            "tab_label": "Návody" if is_guide else "Stránky",
             "preview_title": meta_title or title,
             "preview_html": markdownify(content) if content.strip() else "",
             "seo_field_names": seo_names,
             "seo_fields": seo_fields,
             "seo_has_errors": any(bool(f.errors) for f in seo_fields),
         }
-
-    def _render(self, request, form, obj):
-        is_guide = self._is_guide(obj)
-        self.back_label = "Návody" if is_guide else "Stránky"
-        self.create_title = "Nový návod" if is_guide else "Nová stránka"
-        self.edit_title = "Upravit návod" if is_guide else "Upravit stránku"
-        return super()._render(request, form, obj)
 
     def _after_save(self, saved, is_create):
         _invalidate_flatpage_cache()

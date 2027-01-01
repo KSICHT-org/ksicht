@@ -166,12 +166,18 @@ def test_hijack_security_blocks_non_staff_staff_target_and_deleted_actor(client:
     assert client.post(reverse("hijack:acquire"), {"user_pk": elevated.pk}).status_code == 403
 
     # Deleted real actor mid-hijack falls back cleanly without crashing
-    from ksicht.core.audit import _hijack_audit_ctx, build_action_log
+    from ksicht.core.audit import HijackAuditContext, _hijack_audit_ctx, build_action_log
 
     temp_actor = _make_user("temp-actor@example.com", is_staff=True, perms=(("core", "can_hijack"),))
     temp_pk = temp_actor.pk
     temp_actor.delete()
-    token = _hijack_audit_ctx.set((str(temp_pk), str(student.pk), "Student"))
+    token = _hijack_audit_ctx.set(
+        HijackAuditContext(
+            real_pk=str(temp_pk),
+            impersonated_pk=str(student.pk),
+            impersonated_label="Student",
+        )
+    )
     try:
         entry = build_action_log(
             actor=student,

@@ -181,38 +181,6 @@
         color: var(--ksicht-on-brand);
     }
 
-    // Legacy light-only helper safety nets (until all templates migrate to semantic tokens)
-    .has-background-white {
-        background-color: var(--bulma-scheme-main) !important;
-    }
-
-    .has-background-white-bis,
-    .has-background-light {
-        background-color: var(--bulma-scheme-main-bis) !important;
-    }
-
-    .has-text-dark {
-        color: var(--bulma-text-strong) !important;
-    }
-
-    .has-text-grey-dark,
-    .has-text-grey-darker {
-        color: var(--bulma-text) !important;
-    }
-
-    .has-text-grey,
-    .has-text-grey-light {
-        color: var(--ksicht-text-muted) !important;
-    }
-
-    .has-text-success-dark {
-        color: #4ade80 !important;
-    }
-
-    .has-text-warning-dark {
-        color: #fde047 !important;
-    }
-
     // Darker fill keeps white text readable in dark mode
     .button.is-link:not(.is-light):not(.is-outlined),
     .button.is-primary:not(.is-light):not(.is-outlined),
@@ -235,9 +203,8 @@
         }
     }
 
-    .has-background-link {
-        background-color: var(--ks-blue-500) !important;
-        color: var(--ksicht-on-brand) !important;
+    .ks-text-warning {
+        color: #fde047;
     }
 
     .button.is-link.is-outlined,
@@ -667,4 +634,58 @@
             color: #fecaca;
         }
     }
+}
+
+// Reusable semantic surface, border, and warning utility classes
+.ks-text-warning {
+    color: #92400e;
+}
+
+.ks-surface-subtle {
+    background: var(--ksicht-surface-subtle);
+}
+
+.ks-surface-subtle-box {
+    background: var(--ksicht-surface-subtle);
+    border-radius: var(--ksicht-radius-md);
+}
+
+.ks-surface-tint {
+    background: var(--ksicht-surface-tint);
+}
+
+.ks-border-top {
+    border-top: 1px solid var(--ksicht-border);
+}
+
+.ks-border-bottom {
+    border-bottom: 1px solid var(--ksicht-border);
+}
+
+.ks-border-box {
+    background: var(--ksicht-surface-subtle);
+    border: 1px solid var(--ksicht-border);
+    border-radius: var(--ksicht-radius-md);
+}
+
+.ks-dashed-dropzone {
+    border: 2px dashed var(--ksicht-border-input);
+    border-radius: var(--ksicht-radius-lg);
+    background: var(--ksicht-surface-subtle);
+}
+
+.ks-card-sticky {
+    position: sticky;
+    top: 1.5rem;
+    box-shadow: none;
+}
+
+.ks-card-header-tinted {
+    background: var(--ksicht-surface-tint);
+    border-bottom: 1px solid var(--ksicht-border);
+    box-shadow: none;
+}
+
+.ks-no-shadow {
+    box-shadow: none;
 }

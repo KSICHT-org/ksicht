@@ -69,7 +69,7 @@
                 <form id="event-email-form" method="post" novalidate data-to="{{ to_address }}" data-preview-url="{{ preview_url }}" data-allow-raw-email="{% if user.is_superuser %}1{% else %}0{% endif %}">
                     {% csrf_token %}
 
-                    <div class="mb-4 p-3" style="background: var(--ksicht-surface-subtle); border-radius: var(--ksicht-radius-md);">
+                    <div class="mb-4 p-3 ks-surface-subtle-box">
                         <p class="is-size-7 mb-2"><strong>Komu (To):</strong> <code>{{ to_address }}</code></p>
 
                         {# Cc recipients #}
@@ -162,7 +162,7 @@
 
         <div class="column is-6-desktop is-12-tablet">
             <aside class="box p-5 ks-preview-pane" aria-label="Náhled e-mailu">
-                <div class="is-flex is-justify-content-space-between is-align-items-center mb-4 pb-2" style="border-bottom: 1px solid var(--ksicht-border);">
+                <div class="is-flex is-justify-content-space-between is-align-items-center mb-4 pb-2 ks-border-bottom">
                     <span class="is-size-7 has-text-weight-semibold is-uppercase ks-text-muted">Náhled e-mailu</span>
                     <span id="preview-status" class="is-size-7 ks-text-muted" aria-live="polite"></span>
                 </div>

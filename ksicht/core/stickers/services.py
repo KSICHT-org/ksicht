@@ -10,29 +10,12 @@ from ksicht.core.models.grades import Grade, GradeSeries
 from ksicht.core.models.stickers import Sticker, StickerAssignment
 from .engine import get_eligibility
 from .limits import (
+    AssignmentLimitContext,
     get_series_event_window,
     is_assignment_limit_reached,
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _is_limit_reached(
-    participant_id,
-    sticker,
-    current_series,
-    assignment_cache_map,
-    all_grades,
-    series_event_ids,
-) -> bool:
-    return is_assignment_limit_reached(
-        participant_id,
-        sticker,
-        current_series,
-        assignment_cache_map,
-        all_grades,
-        series_event_ids,
-    )
 
 
 def get_event_stickers(series: GradeSeries, series_list=None):
@@ -47,11 +30,11 @@ def get_event_stickers(series: GradeSeries, series_list=None):
 
 
 @transaction.atomic
-def grant_stickers_for_series(series: GradeSeries, *, skip_limits=False):
-    """Sync automatic and event sticker assignments for a single series."""
+def assign_stickers_for_series(series: GradeSeries, *, skip_limits=False):
+    """Sync automatic and event Sticker Assignments for a single series."""
     series = GradeSeries.objects.select_for_update().select_related("grade").get(pk=series.pk)
     logger.info(
-        "Granting stickers for %s (published=%s, skip_limits=%s)",
+        "Assigning stickers for %s (published=%s, skip_limits=%s)",
         series,
         series.results_published,
         skip_limits,
@@ -114,6 +97,12 @@ def grant_stickers_for_series(series: GradeSeries, *, skip_limits=False):
     new_assignments = []
     should_exist: Set[Tuple] = set()
     should_exist_events: Set[Tuple] = set()
+    limit_ctx = AssignmentLimitContext(
+        current_series=series,
+        assignment_cache_map=assignment_cache_map,
+        all_grades=all_grades,
+        series_event_ids=series_event_ids,
+    )
 
     for application, sticker_nrs in eligibility:
         pid = application.participant_id
@@ -122,9 +111,7 @@ def grant_stickers_for_series(series: GradeSeries, *, skip_limits=False):
             if not sticker or sticker.handpicked:
                 continue
             should_exist.add((pid, sticker.id))
-            if skip_limits or not _is_limit_reached(
-                pid, sticker, series, assignment_cache_map, all_grades, series_event_ids
-            ):
+            if skip_limits or not is_assignment_limit_reached(pid, sticker, limit_ctx):
                 if (pid, sticker.id) not in all_existing_for_series:
                     assignment = StickerAssignment(
                         participant_id=pid,
@@ -142,13 +129,8 @@ def grant_stickers_for_series(series: GradeSeries, *, skip_limits=False):
                 continue
             for sticker in stickers_from_event:
                 should_exist_events.add((participant.pk, sticker.id, event.id))
-                if skip_limits or not _is_limit_reached(
-                    participant.pk,
-                    sticker,
-                    series,
-                    assignment_cache_map,
-                    all_grades,
-                    series_event_ids,
+                if skip_limits or not is_assignment_limit_reached(
+                    participant.pk, sticker, limit_ctx
                 ):
                     key = (participant.pk, sticker.id)
                     if not any(a.awarded_for_event_id == event.id for a in assignment_cache_map.get(key, [])):

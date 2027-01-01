@@ -1,6 +1,7 @@
 from contextvars import ContextVar
 from datetime import date, datetime
 from decimal import Decimal
+from typing import NamedTuple, Optional
 import uuid
 
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
@@ -10,7 +11,14 @@ from .models.accounts import Participant, User
 from .models.audit import ActionLog
 
 
-_hijack_audit_ctx: ContextVar[tuple[str, str, str] | None] = ContextVar(
+class HijackAuditContext(NamedTuple):
+    real_pk: str
+    impersonated_pk: str
+    impersonated_label: str
+    cached_actor: Optional[User] = None
+
+
+_hijack_audit_ctx: ContextVar[HijackAuditContext | None] = ContextVar(
     "ksicht_hijack_audit_ctx", default=None
 )
 
@@ -28,7 +36,11 @@ class HijackAuditMiddleware:
             history = request.session.get("hijack_history") or []
             if history:
                 token = _hijack_audit_ctx.set(
-                    (str(history[0]), str(user.pk), format_actor_label(user))
+                    HijackAuditContext(
+                        real_pk=str(history[0]),
+                        impersonated_pk=str(user.pk),
+                        impersonated_label=format_actor_label(user),
+                    )
                 )
         try:
             return self.get_response(request)
@@ -111,11 +123,13 @@ def build_action_log(
         ActionLog.Action.HIJACK_START,
         ActionLog.Action.HIJACK_END,
     ):
-        real_pk, impersonated_pk, impersonated_label = hijack_ctx
-        real_actor = User.objects.filter(pk=real_pk).first()
+        real_actor = hijack_ctx.cached_actor
+        if real_actor is None:
+            real_actor = User.objects.filter(pk=hijack_ctx.real_pk).first()
+            _hijack_audit_ctx.set(hijack_ctx._replace(cached_actor=real_actor))
         actor = real_actor
-        hijacked_as_id = impersonated_pk
-        hijacked_as_label = impersonated_label[:255]
+        hijacked_as_id = hijack_ctx.impersonated_pk
+        hijacked_as_label = hijack_ctx.impersonated_label[:255]
 
     return ActionLog(
         actor=actor if getattr(actor, "is_authenticated", False) else None,

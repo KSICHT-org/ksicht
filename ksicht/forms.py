@@ -17,8 +17,10 @@ from webpack_loader.templatetags.webpack_loader import webpack_static
 from .core.models.accounts import Participant, User
 from .core.school_field import (
     OTHER_SCHOOL_VALUE,
+    SCHOOL_COUNTRY_CHOICES,
     SchoolChoiceField,
     normalize_school_data,
+    validate_other_school_fields,
 )
 from .core.form_utils import (
     FormHelper,
@@ -96,12 +98,9 @@ class KsichtProfileMixin(forms.ModelForm):
             validators=[zip_validator],
             widget=forms.TextInput(attrs={"autocomplete": "postal-code"}),
         )
-        country_choices = [
-            choice for choice in Participant.COUNTRY_CHOICES if choice[0] != "other"
-        ]
         self.fields["country"] = forms.ChoiceField(
             label="Stát",
-            choices=country_choices,
+            choices=SCHOOL_COUNTRY_CHOICES,
             widget=forms.Select(attrs={"autocomplete": "country"}),
         )
         self.fields["school"] = SchoolChoiceField(
@@ -154,23 +153,13 @@ class KsichtProfileMixin(forms.ModelForm):
 
     def clean(self):
         cd = self.cleaned_data
-        school = cd.get("school")
-
-        if school == OTHER_SCHOOL_VALUE:
-            if not all(
-                (
-                    cd.get("school_alt_name"),
-                    cd.get("school_alt_street"),
-                    cd.get("school_alt_zip_code"),
-                    cd.get("school_alt_city"),
-                )
-            ):
-                self.add_error(
-                    "school",
-                    validators.ValidationError(
-                        "Vyber konkrétní školu, nebo vyplň dodatečné informace níže."
-                    ),
-                )
+        if not validate_other_school_fields(cd):
+            self.add_error(
+                "school",
+                validators.ValidationError(
+                    "Vyber konkrétní školu, nebo vyplň dodatečné informace níže."
+                ),
+            )
 
         return cd
 

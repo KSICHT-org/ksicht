@@ -1,0 +1,830 @@
+{% load render_bundle from webpack_loader %}
+<script>
+    function toggleAccordion(btn) {
+        var panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!panel) return;
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        panel.classList.toggle('is-hidden', expanded);
+        btn.setAttribute('aria-expanded', String(!expanded));
+    }
+
+    // Client-side profile tabs (preserves staged unsaved edits across switches)
+    (function() {
+        var tabLinks = Array.prototype.slice.call(document.querySelectorAll('.js-profile-tab'));
+        var tabPanels = Array.prototype.slice.call(document.querySelectorAll('.js-profile-tab-panel'));
+        if (!tabLinks.length) return;
+
+        function activateTab(tabName, updateHash) {
+            var exists = tabLinks.some(function(a) { return a.getAttribute('data-tab') === tabName; });
+            var target = exists ? tabName : tabLinks[0].getAttribute('data-tab');
+            tabLinks.forEach(function(a) {
+                var active = a.getAttribute('data-tab') === target;
+                a.parentElement.classList.toggle('is-active', active);
+                a.setAttribute('aria-selected', String(active));
+            });
+            tabPanels.forEach(function(p) {
+                p.classList.toggle('is-hidden', p.getAttribute('data-tab') !== target);
+            });
+            if (updateHash && history.replaceState) {
+                history.replaceState(null, '', '#' + target);
+            }
+        }
+
+        tabLinks.forEach(function(a) {
+            a.addEventListener('click', function(e) {
+                e.preventDefault();
+                activateTab(a.getAttribute('data-tab'), true);
+            });
+        });
+
+        var initialHash = (window.location.hash || '').replace(/^#/, '');
+        if (initialHash) activateTab(initialHash, false);
+    })();
+
+    // Phone & address reveal (remove button once revealed)
+    function bindReveal(btnId, targetId, confirmMsg, formatData) {
+        var btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+            if (!window.confirm(confirmMsg)) return;
+            var target = document.getElementById(targetId);
+            fetch(btn.getAttribute('data-url'), { credentials: 'same-origin' })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function(data) {
+                    target.textContent = formatData(data);
+                    target.classList.remove('ks-text-muted');
+                    btn.remove();
+                })
+                .catch(function() {
+                    target.textContent = 'Nepodařilo se načíst údaje.';
+                });
+        });
+    }
+
+    bindReveal(
+        'reveal-phone-btn',
+        'revealed-phone',
+        'Opravdu chcete zobrazit telefonní číslo účastníka? Přístup bude zaznamenán.',
+        function(d) { return d.phone || 'Nevyplněno'; }
+    );
+    bindReveal(
+        'reveal-address-btn',
+        'revealed-address',
+        'Opravdu chcete zobrazit poštovní adresu účastníka? Přístup bude zaznamenán.',
+        function(d) { return [d.street, (d.zip_code || '') + ' ' + (d.city || ''), d.country].filter(Boolean).join(', '); }
+    );
+
+    // Staged inline editing (no refresh until Save & Confirm)
+    (function() {
+        var root = document.getElementById('staged-profile-root');
+        if (!root) return;
+
+        var saveUrl = root.getAttribute('data-save-url');
+        var csrfToken = root.getAttribute('data-csrf');
+        var stickyBar = document.getElementById('profile-sticky-bar');
+        var countEl = document.getElementById('staged-count');
+        var saveError = document.getElementById('staged-save-error');
+        var discardBtn = document.getElementById('discard-staged-btn');
+        var saveBtn = document.getElementById('save-staged-btn');
+
+        var state = {
+            gradeYears: new Map(),     // applicationId -> { value, initial, label, valueLabel, initialLabel, isCurrent }
+            gradeAdds: new Map(),      // gradeId -> { label, schoolYear, schoolYearLabel }
+            gradeRemoves: new Map(),   // applicationId -> { label }
+            scores: new Map(),         // taskId -> { value, initial, label }
+            stickerAdds: new Map(),    // tempKey -> { stickerId, nr, title, listKey, seriesId, taskId, submissionId, contextLabel }
+            stickerRemoves: new Map(), // assignmentId -> { label, contextLabel }
+            paperOps: new Map(),       // taskId -> { type: 'mark_paper'|'unmark_paper'|'delete_submission', label, score, stickers }
+            files: new Map(),          // taskId -> { file, label }
+            eventAdds: new Map(),      // eventId -> { title, dates }
+            eventRemoves: new Map(),   // eventId -> { title }
+            accountFields: new Map(),  // fieldName -> { label, oldDisplay, newDisplay }
+            permChanges: new Map()     // key -> { label, oldChecked, newChecked }
+        };
+        var nextTempId = 1;
+
+        var permsWrap = document.getElementById('permissions-fields');
+        var permInitial = {};
+        if (permsWrap) {
+            permsWrap.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+                var key = cb.classList.contains('js-stage-perm-flag')
+                    ? 'flag:' + cb.name
+                    : (cb.classList.contains('js-stage-perm-group') ? 'group:' + cb.value : 'perm:' + cb.value);
+                permInitial[key] = cb.checked;
+                cb.addEventListener('change', function() {
+                    if (cb.checked === permInitial[key]) {
+                        state.permChanges.delete(key);
+                        cb.closest('label').classList.remove('is-staged-dirty');
+                    } else {
+                        state.permChanges.set(key, {
+                            label: cb.getAttribute('data-label') || key,
+                            oldChecked: permInitial[key],
+                            newChecked: cb.checked
+                        });
+                        cb.closest('label').classList.add('is-staged-dirty');
+                    }
+                    refreshBar();
+                });
+            });
+            var permFilter = document.getElementById('perm-filter-input');
+            if (permFilter) {
+                permFilter.addEventListener('input', function() {
+                    var q = permFilter.value.trim().toLowerCase();
+                    permsWrap.querySelectorAll('.js-perm-section').forEach(function(section) {
+                        var visible = 0;
+                        section.querySelectorAll('.js-perm-item').forEach(function(item) {
+                            var match = !q || item.getAttribute('data-search').indexOf(q) !== -1;
+                            item.classList.toggle('is-hidden', !match);
+                            if (match) visible += 1;
+                        });
+                        section.classList.toggle('is-hidden', visible === 0);
+                        if (q && visible > 0) section.open = true;
+                    });
+                });
+            }
+        }
+
+        var accountWrap = document.getElementById('account-profile-fields');
+        function readAccountField(el) {
+            if (el.type === 'checkbox') return el.checked;
+            return el.value;
+        }
+        function formatAccountVal(el, val) {
+            if (el.type === 'checkbox') return val ? 'Ano' : 'Ne';
+            if (el.type === 'hidden') return el.getAttribute('data-display-label') || val || '–';
+            if (el.tagName === 'SELECT') {
+                var opt = el.querySelector('option[value="' + val + '"]');
+                return opt ? opt.textContent : (val || '–');
+            }
+            return val || '–';
+        }
+        var accountInitial = {};
+        var accountInitialLabel = {};
+        if (accountWrap) {
+            accountWrap.querySelectorAll('input, select, textarea').forEach(function(el) {
+                if (!el.name) return;
+                accountInitial[el.name] = readAccountField(el);
+                accountInitialLabel[el.name] = formatAccountVal(el, accountInitial[el.name]);
+                var labelEl = accountWrap.querySelector('label[for="' + el.id + '"]') || el.closest('label');
+                var labelText = labelEl ? labelEl.textContent.trim() : el.name;
+                var evName = (el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'hidden') ? 'change' : 'input';
+                el.addEventListener(evName, function() {
+                    var current = readAccountField(el);
+                    if (current === accountInitial[el.name]) {
+                        state.accountFields.delete(el.name);
+                        el.classList.remove('is-staged-dirty');
+                    } else {
+                        state.accountFields.set(el.name, {
+                            label: labelText,
+                            oldDisplay: accountInitialLabel[el.name],
+                            newDisplay: formatAccountVal(el, current)
+                        });
+                        el.classList.add('is-staged-dirty');
+                    }
+                    refreshBar();
+                });
+            });
+        }
+
+        function buildOperations() {
+            var ops = [];
+            var labels = [];
+            var filesPayload = [];
+
+            state.gradeYears.forEach(function(v, appId) {
+                if (state.gradeRemoves.has(appId)) return;
+                ops.push({ type: 'grade_year', application_id: appId, school_year: v.value });
+                var scope = v.isCurrent ? ' (přihláška i profil)' : ' (jen přihláška)';
+                labels.push('Ročník ' + v.label + ': ' + v.initialLabel + ' → ' + v.valueLabel + scope);
+            });
+            state.paperOps.forEach(function(v, taskId) {
+                ops.push({ type: v.type, task_id: taskId });
+                if (v.type === 'mark_paper') {
+                    labels.push(v.label + ': označit jako papírové řešení');
+                } else {
+                    var extras = [];
+                    if (v.score !== '') extras.push('skóre ' + v.score + ' b.');
+                    if (v.stickers > 0) extras.push('nálepky (' + v.stickers + ')');
+                    var extraNote = extras.length ? ' (smaže ' + extras.join(' i ') + ')' : '';
+                    var actionLabel = v.type === 'delete_submission'
+                        ? ': odebrat odevzdané PDF řešení'
+                        : ': zrušit označení papírového řešení';
+                    labels.push(v.label + actionLabel + extraNote);
+                }
+            });
+            state.scores.forEach(function(v, taskId) {
+                var paperOp = state.paperOps.get(taskId);
+                if (paperOp && (paperOp.type === 'delete_submission' || paperOp.type === 'unmark_paper')) return;
+                ops.push({ type: 'score', task_id: taskId, score: v.value });
+                labels.push(v.label + ': skóre ' + (v.initial || '–') + ' → ' + (v.value || '–'));
+            });
+            state.files.forEach(function(v, taskId) {
+                var key = 'file_' + taskId;
+                ops.push({ type: 'upload_pdf', task_id: taskId, file_key: key });
+                filesPayload.push([key, v.file]);
+                labels.push(v.label + ': nahrát PDF „' + v.file.name + '“');
+            });
+            state.stickerRemoves.forEach(function(v, assignmentId) {
+                ops.push({ type: 'sticker_remove', assignment_id: assignmentId });
+                labels.push(v.contextLabel + ': odebrat nálepku ' + v.label);
+            });
+            state.stickerAdds.forEach(function(v) {
+                var op = { type: 'sticker_add', sticker_id: v.stickerId };
+                if (v.submissionId) op.submission_id = v.submissionId;
+                else if (v.taskId) op.task_id = v.taskId;
+                else if (v.seriesId) op.series_id = v.seriesId;
+                ops.push(op);
+                labels.push(v.contextLabel + ': přidat nálepku ' + v.nr + ' – ' + v.title);
+            });
+            state.gradeAdds.forEach(function(v, gradeId) {
+                ops.push({ type: 'grade_application_add', grade_id: gradeId, school_year: v.schoolYear });
+                labels.push('Přidat přihlášku do ročníku ' + v.label + ' (' + v.schoolYearLabel + ')');
+            });
+            state.gradeRemoves.forEach(function(v, appId) {
+                ops.push({ type: 'grade_application_remove', application_id: appId });
+                labels.push('Odebrat přihlášku do ročníku ' + v.label);
+            });
+            state.eventAdds.forEach(function(v, eventId) {
+                ops.push({ type: 'event_add', event_id: eventId });
+                labels.push('Přidat na akci: ' + v.title);
+            });
+            state.eventRemoves.forEach(function(v, eventId) {
+                ops.push({ type: 'event_remove', event_id: eventId });
+                labels.push('Odebrat z akce: ' + v.title);
+            });
+            if (accountWrap && state.accountFields.size > 0) {
+                var data = {};
+                accountWrap.querySelectorAll('input, select, textarea').forEach(function(el) {
+                    if (!el.name) return;
+                    if (el.type === 'checkbox') {
+                        if (el.checked) data[el.name] = 'on';
+                    } else {
+                        data[el.name] = el.value;
+                    }
+                });
+                ops.push({ type: 'update_profile', data: data });
+                state.accountFields.forEach(function(v) {
+                    labels.push('Správa účtu – ' + v.label + ': ' + v.oldDisplay + ' → ' + v.newDisplay);
+                });
+            }
+            if (permsWrap && state.permChanges.size > 0) {
+                var isStaffCb = permsWrap.querySelector('input[name="is_staff"]');
+                var isSuperCb = permsWrap.querySelector('input[name="is_superuser"]');
+                var groups = Array.prototype.slice.call(permsWrap.querySelectorAll('.js-stage-perm-group:checked')).map(function(c) { return Number(c.value); });
+                var perms = Array.prototype.slice.call(permsWrap.querySelectorAll('.js-stage-perm-direct:checked')).map(function(c) { return Number(c.value); });
+                ops.push({
+                    type: 'update_permissions',
+                    data: {
+                        is_staff: Boolean(isStaffCb && isStaffCb.checked),
+                        is_superuser: Boolean(isSuperCb && isSuperCb.checked),
+                        groups: groups,
+                        permissions: perms
+                    }
+                });
+                state.permChanges.forEach(function(v) {
+                    labels.push('Oprávnění – ' + v.label + ': ' + (v.oldChecked ? 'Ano' : 'Ne') + ' → ' + (v.newChecked ? 'Ano' : 'Ne'));
+                });
+            }
+
+            return { ops: ops, labels: labels, files: filesPayload };
+        }
+
+        function refreshBar() {
+            var built = buildOperations();
+            var count = built.labels.length;
+            countEl.textContent = String(count);
+            stickyBar.classList.toggle('is-hidden', count === 0);
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (buildOperations().ops.length > 0) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        // Grade year select
+        root.querySelectorAll('.js-stage-grade-year').forEach(function(sel) {
+            sel.addEventListener('change', function() {
+                var appId = sel.getAttribute('data-application-id');
+                var initial = sel.getAttribute('data-initial');
+                if (sel.value === initial) {
+                    state.gradeYears.delete(appId);
+                    sel.classList.remove('is-staged-dirty');
+                } else {
+                    var initOpt = sel.querySelector('option[value="' + initial + '"]');
+                    state.gradeYears.set(appId, {
+                        value: sel.value,
+                        initial: initial,
+                        label: sel.getAttribute('data-grade-label'),
+                        valueLabel: sel.options[sel.selectedIndex].textContent,
+                        initialLabel: initOpt ? initOpt.textContent : (initial || '–'),
+                        isCurrent: sel.getAttribute('data-is-current') === '1'
+                    });
+                    sel.classList.add('is-staged-dirty');
+                }
+                refreshBar();
+            });
+        });
+
+        // Task scores
+        root.querySelectorAll('.js-stage-score').forEach(function(inp) {
+            inp.addEventListener('input', function() {
+                var taskId = inp.getAttribute('data-task-id');
+                var initial = (inp.getAttribute('data-initial') || '').replace(',', '.');
+                var val = (inp.value || '').trim().replace(',', '.');
+                if (val === initial) {
+                    state.scores.delete(taskId);
+                    inp.classList.remove('is-staged-dirty');
+                } else {
+                    state.scores.set(taskId, {
+                        value: val,
+                        initial: initial,
+                        label: inp.getAttribute('data-task-label')
+                    });
+                    inp.classList.add('is-staged-dirty');
+                }
+                refreshBar();
+            });
+        });
+
+        function syncPickerEmpty(menu) {
+            if (!menu) return;
+            var empty = menu.querySelector('.js-picker-empty');
+            if (!empty) return;
+            var hasVisible = Array.prototype.some.call(
+                menu.querySelectorAll('.js-stage-sticker-option'),
+                function(b) { return !b.hidden; }
+            );
+            empty.hidden = hasVisible;
+        }
+
+        // Intercept existing sticker chip remove button (capture phase stops form submit/confirm)
+        root.addEventListener('click', function(event) {
+            var removeBtn = event.target.closest('.ks-sticker__remove');
+            if (!removeBtn) return;
+            var pendingChip = removeBtn.closest('.js-pending-sticker');
+            if (pendingChip) {
+                event.preventDefault();
+                event.stopPropagation();
+                var tempKey = pendingChip.getAttribute('data-temp-key');
+                var entry = state.stickerAdds.get(tempKey);
+                state.stickerAdds.delete(tempKey);
+                if (entry) {
+                    var menu = root.querySelector('[data-menu-list-key="' + entry.listKey + '"]');
+                    if (menu) {
+                        var restoreOpt = menu.querySelector('.js-stage-sticker-option[data-sticker-id="' + entry.stickerId + '"]');
+                        if (restoreOpt) restoreOpt.hidden = false;
+                        syncPickerEmpty(menu);
+                    }
+                }
+                pendingChip.remove();
+                refreshBar();
+                return;
+            }
+            var wrap = removeBtn.closest('.js-existing-sticker');
+            if (!wrap) return;
+            event.preventDefault();
+            event.stopPropagation();
+            var aid = wrap.getAttribute('data-assignment-id');
+            var chip = wrap.querySelector('.ks-sticker');
+            if (state.stickerRemoves.has(aid)) {
+                state.stickerRemoves.delete(aid);
+                if (chip) chip.classList.remove('ks-sticker--pending-remove');
+            } else {
+                state.stickerRemoves.set(aid, {
+                    label: wrap.getAttribute('data-sticker-label'),
+                    contextLabel: wrap.getAttribute('data-context-label')
+                });
+                if (chip) chip.classList.add('ks-sticker--pending-remove');
+            }
+            refreshBar();
+        }, true);
+
+        // Sticker picker popover (opens only on click to + button; fixed position avoids table clipping)
+        var openPicker = null;
+        function closeStickerPicker(returnFocus) {
+            if (!openPicker) return;
+            openPicker.menu.hidden = true;
+            openPicker.btn.setAttribute('aria-expanded', 'false');
+            if (returnFocus) openPicker.btn.focus();
+            openPicker = null;
+        }
+        function positionStickerMenu(btn, menu) {
+            var rect = btn.getBoundingClientRect();
+            var width = Math.min(280, window.innerWidth - 16);
+            var left = Math.min(Math.max(rect.left, 8), window.innerWidth - width - 8);
+            var spaceBelow = window.innerHeight - rect.bottom;
+            var openUp = spaceBelow < 220 && rect.top > spaceBelow;
+            menu.style.left = left + 'px';
+            menu.style.width = width + 'px';
+            if (openUp) {
+                menu.style.top = 'auto';
+                menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+            } else {
+                menu.style.top = (rect.bottom + 4) + 'px';
+                menu.style.bottom = 'auto';
+            }
+        }
+        root.querySelectorAll('.js-sticker-picker-toggle').forEach(function(btn) {
+            btn.addEventListener('click', function(event) {
+                event.stopPropagation();
+                var menu = document.getElementById(btn.getAttribute('aria-controls'));
+                if (!menu) return;
+                if (openPicker && openPicker.btn === btn) {
+                    closeStickerPicker(false);
+                    return;
+                }
+                closeStickerPicker(false);
+                menu.hidden = false;
+                positionStickerMenu(btn, menu);
+                btn.setAttribute('aria-expanded', 'true');
+                openPicker = { btn: btn, menu: menu };
+            });
+        });
+        document.addEventListener('click', function(event) {
+            if (openPicker && !event.target.closest('.ks-sticker-picker')) closeStickerPicker(false);
+        });
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && openPicker) closeStickerPicker(true);
+        });
+        window.addEventListener('scroll', function(event) {
+            if (!openPicker) return;
+            if (event.target && event.target.classList && event.target.classList.contains('ks-sticker-picker__menu')) return;
+            positionStickerMenu(openPicker.btn, openPicker.menu);
+        }, true);
+        window.addEventListener('resize', function() {
+            if (openPicker) positionStickerMenu(openPicker.btn, openPicker.menu);
+        });
+
+        // Stage sticker add from popover option
+        root.querySelectorAll('.js-stage-sticker-option').forEach(function(optBtn) {
+            optBtn.addEventListener('click', function() {
+                var stickerId = optBtn.getAttribute('data-sticker-id');
+                var nr = optBtn.getAttribute('data-nr');
+                var title = optBtn.getAttribute('data-title');
+                var listKey = optBtn.getAttribute('data-list-key');
+                var container = root.querySelector('[data-sticker-list="' + listKey + '"]');
+                closeStickerPicker(true);
+                if (!container) return;
+
+                var emptyNote = container.querySelector('.js-empty-stickers');
+                if (emptyNote) emptyNote.classList.add('is-hidden');
+
+                optBtn.hidden = true;
+                syncPickerEmpty(optBtn.closest('.ks-sticker-picker__menu'));
+
+                var tempKey = 'tmp-' + (nextTempId++);
+                state.stickerAdds.set(tempKey, {
+                    stickerId: stickerId,
+                    nr: nr,
+                    title: title,
+                    listKey: listKey,
+                    seriesId: optBtn.getAttribute('data-series-id') || '',
+                    taskId: optBtn.getAttribute('data-task-id') || '',
+                    submissionId: optBtn.getAttribute('data-submission-id') || '',
+                    contextLabel: optBtn.getAttribute('data-context-label')
+                });
+
+                var chip = document.createElement('span');
+                chip.className = 'tag ks-sticker ks-sticker--manual ks-sticker--removable ks-sticker--pending js-pending-sticker';
+                chip.setAttribute('data-temp-key', tempKey);
+                var nrSpan = document.createElement('span');
+                nrSpan.className = 'ks-sticker__nr is-tabular-nums';
+                nrSpan.textContent = nr;
+                var titleSpan = document.createElement('span');
+                titleSpan.className = 'ks-sticker__title';
+                titleSpan.textContent = title;
+                var rmBtn = document.createElement('button');
+                rmBtn.type = 'button';
+                rmBtn.className = 'ks-sticker__remove';
+                rmBtn.setAttribute('aria-label', 'Zrušit přidání nálepky ' + nr + ' – ' + title);
+                var icon = document.createElement('i');
+                icon.className = 'fas fa-times';
+                icon.setAttribute('aria-hidden', 'true');
+                rmBtn.appendChild(icon);
+                chip.appendChild(nrSpan);
+                chip.appendChild(titleSpan);
+                chip.appendChild(rmBtn);
+                container.appendChild(chip);
+                refreshBar();
+            });
+        });
+
+        // Stage PDF upload (modern click/drop pill UI)
+        function applyStagedFile(inp, file) {
+            var taskId = inp.getAttribute('data-task-id');
+            var note = root.querySelector('.js-staged-file-note[data-task-id="' + taskId + '"]');
+            if (!file) {
+                state.files.delete(taskId);
+                if (note) { note.textContent = ''; note.classList.add('is-hidden'); }
+                refreshBar();
+                return;
+            }
+            state.files.set(taskId, {
+                file: file,
+                label: inp.getAttribute('data-task-label')
+            });
+            state.paperOps.delete(taskId);
+            var paperBtn = root.querySelector('.js-stage-paper[data-task-id="' + taskId + '"]');
+            if (paperBtn) {
+                paperBtn.setAttribute('aria-pressed', 'false');
+                if (paperBtn.getAttribute('data-mode') === 'mark') {
+                    paperBtn.classList.remove('is-link');
+                    paperBtn.classList.add('is-light');
+                } else {
+                    paperBtn.classList.add('is-outlined');
+                }
+            }
+            if (note) {
+                note.textContent = '';
+                var pill = document.createElement('span');
+                pill.className = 'ks-file-staged';
+                var pdfIcon = document.createElement('i');
+                pdfIcon.className = 'fas fa-file-pdf';
+                pdfIcon.setAttribute('aria-hidden', 'true');
+                var nameSpan = document.createElement('span');
+                nameSpan.textContent = file.name;
+                nameSpan.title = file.name;
+                var rmBtn = document.createElement('button');
+                rmBtn.type = 'button';
+                rmBtn.className = 'ks-sticker__remove';
+                rmBtn.setAttribute('aria-label', 'Odebrat vybraný soubor ' + file.name);
+                var xIcon = document.createElement('i');
+                xIcon.className = 'fas fa-times';
+                xIcon.setAttribute('aria-hidden', 'true');
+                rmBtn.appendChild(xIcon);
+                rmBtn.addEventListener('click', function() {
+                    inp.value = '';
+                    applyStagedFile(inp, null);
+                });
+                pill.appendChild(pdfIcon);
+                pill.appendChild(nameSpan);
+                pill.appendChild(rmBtn);
+                note.appendChild(pill);
+                note.classList.remove('is-hidden');
+            }
+            refreshBar();
+        }
+        root.querySelectorAll('.js-stage-file').forEach(function(inp) {
+            inp.addEventListener('change', function() {
+                applyStagedFile(inp, inp.files && inp.files[0] ? inp.files[0] : null);
+            });
+        });
+        root.querySelectorAll('.js-file-drop').forEach(function(label) {
+            var inp = label.querySelector('.js-stage-file');
+            if (!inp) return;
+            ['dragenter', 'dragover'].forEach(function(ev) {
+                label.addEventListener(ev, function(e) {
+                    e.preventDefault();
+                    label.classList.add('is-dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(function(ev) {
+                label.addEventListener(ev, function(e) {
+                    e.preventDefault();
+                    label.classList.remove('is-dragover');
+                });
+            });
+            label.addEventListener('drop', function(e) {
+                var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) applyStagedFile(inp, file);
+            });
+        });
+
+        // Stage mark/unmark paper or remove PDF submission (toggle solid style + aria-pressed, keep label steady)
+        root.querySelectorAll('.js-stage-paper').forEach(function(btn) {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.addEventListener('click', function() {
+                var taskId = btn.getAttribute('data-task-id');
+                var mode = btn.getAttribute('data-mode');
+                var opType = mode === 'mark' ? 'mark_paper' : (mode === 'delete' ? 'delete_submission' : 'unmark_paper');
+                if (state.paperOps.has(taskId)) {
+                    state.paperOps.delete(taskId);
+                    btn.setAttribute('aria-pressed', 'false');
+                    if (mode === 'mark') {
+                        btn.classList.remove('is-link');
+                        btn.classList.add('is-light');
+                    } else {
+                        btn.classList.add('is-outlined');
+                    }
+                } else {
+                    if (state.files.has(taskId)) {
+                        var fileInput = root.querySelector('.js-stage-file[data-task-id="' + taskId + '"]');
+                        if (fileInput) {
+                            fileInput.value = '';
+                            applyStagedFile(fileInput, null);
+                        }
+                    }
+                    state.paperOps.set(taskId, {
+                        type: opType,
+                        label: btn.getAttribute('data-task-label'),
+                        score: btn.getAttribute('data-score') || '',
+                        stickers: parseInt(btn.getAttribute('data-stickers') || '0', 10) || 0
+                    });
+                    btn.setAttribute('aria-pressed', 'true');
+                    if (mode === 'mark') {
+                        btn.classList.remove('is-light');
+                        btn.classList.add('is-link');
+                    } else {
+                        btn.classList.remove('is-outlined');
+                    }
+                }
+                refreshBar();
+            });
+        });
+
+        // Stage grade application add (only grades participant is not enrolled in)
+        var gradeAddBtn = document.getElementById('stage-grade-add-btn');
+        if (gradeAddBtn) {
+            gradeAddBtn.addEventListener('click', function() {
+                var gSel = document.getElementById('add-grade-select');
+                var ySel = document.getElementById('add-grade-year-select');
+                if (!gSel || !gSel.value || !ySel || !ySel.value) return;
+                var gradeId = gSel.value;
+                if (state.gradeAdds.has(gradeId)) return;
+                var gOpt = gSel.options[gSel.selectedIndex];
+                var yOpt = ySel.options[ySel.selectedIndex];
+                var gLabel = gOpt.getAttribute('data-label') || gOpt.textContent.trim();
+                var yLabel = yOpt.getAttribute('data-label') || yOpt.textContent.trim();
+                state.gradeAdds.set(gradeId, { label: gLabel, schoolYear: ySel.value, schoolYearLabel: yLabel });
+
+                var list = document.getElementById('pending-grades-list');
+                if (list) {
+                    list.classList.remove('is-hidden');
+                    var tag = document.createElement('span');
+                    tag.className = 'tag is-link is-light is-rounded is-small';
+                    tag.textContent = gLabel + ' (' + yLabel + ') ';
+                    var rm = document.createElement('button');
+                    rm.type = 'button';
+                    rm.className = 'delete is-small ml-1';
+                    rm.setAttribute('aria-label', 'Zrušit přidání do ročníku ' + gLabel);
+                    rm.addEventListener('click', function() {
+                        state.gradeAdds.delete(gradeId);
+                        tag.remove();
+                        if (state.gradeAdds.size === 0) list.classList.add('is-hidden');
+                        refreshBar();
+                    });
+                    tag.appendChild(rm);
+                    list.appendChild(tag);
+                }
+                refreshBar();
+            });
+        }
+
+        // Stage grade application remove (allowed only when grade has no submissions)
+        root.querySelectorAll('.js-stage-grade-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var appId = btn.getAttribute('data-application-id');
+                if (state.gradeRemoves.has(appId)) {
+                    state.gradeRemoves.delete(appId);
+                    btn.setAttribute('aria-pressed', 'false');
+                    btn.classList.add('is-outlined');
+                } else {
+                    state.gradeRemoves.set(appId, { label: btn.getAttribute('data-grade-label') });
+                    btn.setAttribute('aria-pressed', 'true');
+                    btn.classList.remove('is-outlined');
+                }
+                refreshBar();
+            });
+        });
+
+        // Stage event remove
+        function bindEventRemove(btn) {
+            btn.addEventListener('click', function() {
+                var eventId = btn.getAttribute('data-event-id');
+                var row = btn.closest('tr');
+                if (btn.getAttribute('data-pending-add') === '1') {
+                    state.eventAdds.delete(eventId);
+                    if (row) row.remove();
+                    refreshBar();
+                    return;
+                }
+                if (state.eventRemoves.has(eventId)) {
+                    state.eventRemoves.delete(eventId);
+                    if (row) row.classList.remove('is-staged-remove');
+                    btn.textContent = 'Odebrat';
+                } else {
+                    state.eventRemoves.set(eventId, { title: btn.getAttribute('data-event-title') });
+                    if (row) row.classList.add('is-staged-remove');
+                    btn.textContent = 'Zpět';
+                }
+                refreshBar();
+            });
+        }
+        root.querySelectorAll('.js-stage-event-remove').forEach(bindEventRemove);
+
+        // Stage event add
+        var eventAddBtn = document.getElementById('stage-event-add-btn');
+        if (eventAddBtn) {
+            eventAddBtn.addEventListener('click', function() {
+                var sel = document.getElementById('add-event-select');
+                if (!sel || !sel.value) return;
+                var eventId = sel.value;
+                if (state.eventAdds.has(eventId)) return;
+                var opt = sel.options[sel.selectedIndex];
+                var title = opt.getAttribute('data-title');
+                var dates = opt.getAttribute('data-dates');
+                state.eventAdds.set(eventId, { title: title, dates: dates });
+
+                var wrap = document.getElementById('events-table-wrap');
+                var emptyNote = document.getElementById('events-empty-note');
+                var tbody = document.getElementById('events-table-body');
+                if (wrap) wrap.classList.remove('is-hidden');
+                if (emptyNote) emptyNote.classList.add('is-hidden');
+
+                var tr = document.createElement('tr');
+                tr.className = 'is-staged-dirty js-pending-event-row';
+                var td1 = document.createElement('td');
+                td1.textContent = title + ' (nová)';
+                var td2 = document.createElement('td');
+                td2.className = 'is-tabular-nums';
+                td2.textContent = dates;
+                var td3 = document.createElement('td');
+                td3.textContent = 'čeká na uložení';
+                var td4 = document.createElement('td');
+                td4.className = 'has-text-right';
+                var rmBtn = document.createElement('button');
+                rmBtn.type = 'button';
+                rmBtn.className = 'button is-small is-light';
+                rmBtn.setAttribute('data-event-id', eventId);
+                rmBtn.setAttribute('data-pending-add', '1');
+                rmBtn.textContent = 'Zrušit';
+                bindEventRemove(rmBtn);
+                td4.appendChild(rmBtn);
+                tr.appendChild(td1);
+                tr.appendChild(td2);
+                tr.appendChild(td3);
+                tr.appendChild(td4);
+                tbody.appendChild(tr);
+                refreshBar();
+            });
+        }
+
+        function clearStagedState() {
+            Object.keys(state).forEach(function(key) {
+                state[key].clear();
+            });
+        }
+
+        // Discard staged edits
+        discardBtn.addEventListener('click', function() {
+            if (!window.confirm('Zahodit všechny neuložené změny?')) return;
+            clearStagedState();
+            window.location.reload();
+        });
+
+        saveBtn.addEventListener('click', function() {
+            var built = buildOperations();
+            if (built.ops.length === 0) return;
+            var summary = 'Uložit následující změny?\n\n' + built.labels.map(function(l) { return '• ' + l; }).join('\n');
+            if (!window.confirm(summary)) return;
+
+            var formData = new FormData();
+            formData.append('csrfmiddlewaretoken', csrfToken);
+            formData.append('operations', JSON.stringify(built.ops));
+            built.files.forEach(function(pair) {
+                formData.append(pair[0], pair[1]);
+            });
+
+            saveError.classList.add('is-hidden');
+            saveError.textContent = '';
+            saveBtn.classList.add('is-loading');
+            saveBtn.disabled = true;
+
+            fetch(saveUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRFToken': csrfToken },
+                body: formData
+            })
+                .then(function(resp) {
+                    return resp.text().then(function(text) {
+                        var data = {};
+                        try { data = text ? JSON.parse(text) : {}; } catch (e) {
+                            if (!resp.ok) throw new Error('Chyba serveru (HTTP ' + resp.status + ').');
+                            throw new Error('Neplatná odpověď serveru.');
+                        }
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function(result) {
+                    if (!result.ok || !result.data.ok) {
+                        throw new Error((result.data && result.data.error) || 'Uložení selhalo.');
+                    }
+                    clearStagedState();
+                    window.location.reload();
+                })
+                .catch(function(err) {
+                    saveError.textContent = err.message || 'Uložení selhalo.';
+                    saveError.classList.remove('is-hidden');
+                    saveBtn.classList.remove('is-loading');
+                    saveBtn.disabled = false;
+                });
+        });
+    })();
+</script>
+{% render_bundle 'island_school_selector' %}

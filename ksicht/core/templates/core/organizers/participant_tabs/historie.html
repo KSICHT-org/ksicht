@@ -1,0 +1,65 @@
+        <div id="tab-panel-historie" role="tabpanel" class="js-profile-tab-panel is-hidden" data-tab="historie">
+            <div class="box mb-5">
+                <p class="mb-3 is-size-7">
+                    <a href="{% url 'core:organizers' %}?tab=log&amp;q={{ participant.get_full_name|urlencode }}">Otevřít v záložce Záznam změn</a>
+                </p>
+                {% if audit_logs %}
+                    <div class="table-container">
+                        <table class="table is-fullwidth is-striped is-narrow is-size-7 is-tabular-nums ks-log-table">
+                            <colgroup>
+                                <col style="width: 15%;">
+                                <col style="width: 22%;">
+                                <col style="width: 15%;">
+                                <col style="width: 38%;">
+                                <col style="width: 10%;">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Čas</th>
+                                    <th scope="col">Uživatel</th>
+                                    <th scope="col">Akce</th>
+                                    <th scope="col">Shrnutí</th>
+                                    <th scope="col" class="has-text-right">Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in audit_logs %}
+                                    <tr>
+                                        <td>{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                                        <td>
+                                            <div>{{ entry.actor_label }}</div>
+                                            {% if entry.hijacked_as_label %}
+                                                <span class="tag is-warning is-light is-small is-rounded mt-1" title="V zastoupení za {{ entry.hijacked_as_label }}">jako {{ entry.hijacked_as_label }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><span class="tag is-light is-small">{{ entry.get_action_display }}</span></td>
+                                        <td>
+                                            <div>{{ entry.summary }}</div>
+                                            {% if entry.old_file_url or entry.new_file_url %}
+                                                <div class="is-flex is-flex-wrap-wrap is-gap-2 mt-1">
+                                                    {% if entry.old_file_url %}
+                                                        <a href="{{ entry.old_file_url }}" target="_blank" rel="noopener">
+                                                            <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Původní: {{ entry.old_file_name }}
+                                                        </a>
+                                                    {% endif %}
+                                                    {% if entry.new_file_url %}
+                                                        <a href="{{ entry.new_file_url }}" target="_blank" rel="noopener">
+                                                            <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Nové: {{ entry.new_file_name }}
+                                                        </a>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="has-text-right">
+                                            <a href="{% url 'core:organizer_audit_log_detail' pk=entry.pk %}">Detail</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="ks-text-muted mb-0">Žádné záznamy pro tohoto účastníka.</p>
+                {% endif %}
+            </div>
+        </div>

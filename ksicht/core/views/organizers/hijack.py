@@ -8,6 +8,7 @@ from django.shortcuts import render
 from django.views import View
 
 from ..base import has_staff_perm
+from .dashboard import _build_getvars
 
 
 __all__ = ("HijackPickerView",)
@@ -51,10 +52,6 @@ class HijackPickerView(View):
         paginator = Paginator(qs, self.paginate_by)
         page_obj = paginator.get_page(request.GET.get("page"))
 
-        getvars = request.GET.copy()
-        getvars.pop("page", None)
-        encoded = getvars.urlencode()
-
         return render(
             request,
             self.template_name,
@@ -65,6 +62,6 @@ class HijackPickerView(View):
                 "groups": Group.objects.order_by("name"),
                 "q": q,
                 "selected_group": group_id,
-                "getvars": f"&{encoded}" if encoded else "",
+                "getvars": _build_getvars(request.GET),
             },
         )

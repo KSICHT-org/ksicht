@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from .common import get_or_error as _get_or_error
 from ...audit import log_action
 from ...models.audit import ActionLog
 from ...models.grades import Grade, GradeSeries, GradeSeriesAttachment, Task
@@ -15,16 +16,6 @@ from ...utils import (
     validate_pdf_upload,
 )
 from ...views.base import has_staff_perm as _check_perm
-
-
-def _get_or_error(queryset, msg: str, **filters):
-    try:
-        obj = queryset.filter(**filters).first()
-    except (ValidationError, ValueError, TypeError):
-        raise ValueError(msg)
-    if obj is None:
-        raise ValueError(msg)
-    return obj
 
 
 def apply_grade_batch_operations(actor, grade: Grade, ops: list[dict], files) -> uuid.UUID:

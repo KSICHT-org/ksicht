@@ -1,0 +1,88 @@
+            <form method="get" class="box p-4 mb-4 is-shadowless">
+                <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                <input type="hidden" name="tab" value="uzivatele">
+                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-3">
+                    <div class="control has-icons-left" style="flex: 1 1 240px; max-width: 24rem;">
+                        <input type="search" name="q" value="{{ participant_query }}" class="input is-small" placeholder="Hledat jméno, e-mail nebo školu…" aria-label="Hledat účastníka">
+                        <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="select is-small">
+                        <select name="scope" aria-label="Filtr ročníku" onchange="this.form.submit()">
+                            <option value="all" {% if participant_scope == 'all' %}selected{% endif %}>Všichni uživatelé</option>
+                            {% for g in all_grades %}
+                                <option value="{{ g.pk }}" {% if participant_scope == g.pk|stringformat:"s" %}selected{% endif %}>
+                                    Ročník {{ g }}{% if g == current_grade %} (Aktuální){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="button is-small is-link">Hledat</button>
+                    {% if participant_query %}
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=uzivatele&amp;scope={{ participant_scope }}" class="button is-small is-light">Zrušit filtr</a>
+                    {% endif %}
+                </div>
+            </form>
+
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums ks-log-table">
+                    <colgroup>
+                        <col style="width: 24%;">
+                        <col style="width: 26%;">
+                        <col style="width: 28%;">
+                        <col style="width: 12%;">
+                        <col style="width: 10%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <a href="{{ sort_links.name.query }}" class="ks-sort-link">
+                                    <span>Účastník</span>
+                                    <i class="fas {{ sort_links.name.icon }} is-size-7 {% if not sort_links.name.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.email.query }}" class="ks-sort-link">
+                                    <span>E-mail</span>
+                                    <i class="fas {{ sort_links.email.icon }} is-size-7 {% if not sort_links.email.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.school.query }}" class="ks-sort-link">
+                                    <span>Škola</span>
+                                    <i class="fas {{ sort_links.school.icon }} is-size-7 {% if not sort_links.school.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.grade.query }}" class="ks-sort-link">
+                                    <span>Ročník</span>
+                                    <i class="fas {{ sort_links.grade.icon }} is-size-7 {% if not sort_links.grade.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">Stav</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in page_obj %}
+                            <tr>
+                                <td><a href="{% url 'core:organizer_participant_detail' pk=u.pk %}" class="has-text-weight-semibold">{% if u.participant_profile %}{{ u.get_full_name }}{% else %}(bez profilu){% endif %}</a></td>
+                                <td>{{ u.email }}</td>
+                                <td>{% if u.participant_profile %}{{ u.participant_profile.school_display }}{% else %}<span class="ks-text-muted">—</span>{% endif %}</td>
+                                <td>{% if u.participant_profile %}{{ u.participant_profile.get_school_year_display }}{% else %}<span class="ks-text-muted">—</span>{% endif %}</td>
+                                <td>
+                                    {% if u.is_active %}
+                                        <span class="tag is-success is-light is-small is-rounded">Aktivní</span>
+                                    {% else %}
+                                        <span class="tag is-danger is-light is-small is-rounded">Neaktivní</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="has-text-centered ks-text-muted py-5">Žádný účastník neodpovídá filtru.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}
+

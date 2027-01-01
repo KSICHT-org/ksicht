@@ -5,7 +5,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic.detail import DetailView
 
-from ksicht.core.stickers.services import grant_stickers_for_series
+from ksicht.core.stickers.services import assign_stickers_for_series
 from ..audit import log_action
 from ..models.audit import ActionLog
 from ..models.grades import Grade, GradeSeries, Task
@@ -133,7 +133,7 @@ class StickerAssignmentOverview(DetailView):
             return HttpResponseForbidden()
         self.object = self.get_object()
 
-        grant_stickers_for_series(self.object)
+        assign_stickers_for_series(self.object)
         log_action(
             request.user,
             ActionLog.Action.RECALCULATE,

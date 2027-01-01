@@ -1,0 +1,89 @@
+        <div id="tab-panel-opravneni" role="tabpanel" class="js-profile-tab-panel is-hidden" data-tab="opravneni">
+            <div class="box mb-5" id="permissions-fields">
+                <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--ksicht-border);">
+                    <p class="has-text-weight-semibold mb-2">Role uživatele</p>
+                    <div class="is-flex is-flex-direction-column is-gap-2">
+                        <label class="checkbox">
+                            <input
+                                type="checkbox"
+                                class="js-stage-perm-flag"
+                                name="is_staff"
+                                data-label="Přístup do organizátorské sekce a adminu (is_staff)"
+                                {% if target_user.is_staff %}checked{% endif %}
+                                {% if target_user.pk == user.pk %}disabled{% endif %}
+                            >
+                            <span>Přístup do organizátorské sekce a adminu (<code>is_staff</code>)</span>
+                        </label>
+                        <label class="checkbox">
+                            <input
+                                type="checkbox"
+                                class="js-stage-perm-flag"
+                                name="is_superuser"
+                                data-label="Superuživatel (is_superuser)"
+                                {% if target_user.is_superuser %}checked{% endif %}
+                                {% if target_user.pk == user.pk %}disabled{% endif %}
+                            >
+                            <span>Superuživatel – plný přístup (<code>is_superuser</code>)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--ksicht-border);">
+                    <p class="has-text-weight-semibold mb-2">Skupiny oprávnění</p>
+                    {% if all_groups %}
+                        <div class="columns is-multiline is-variable is-2">
+                            {% for g in all_groups %}
+                                <div class="column is-4-desktop is-6-tablet">
+                                    <label class="checkbox">
+                                        <input
+                                            type="checkbox"
+                                            class="js-stage-perm-group"
+                                            value="{{ g.pk }}"
+                                            data-label="Skupina {{ g.name }}"
+                                            {% if g.pk in user_group_ids %}checked{% endif %}
+                                        >
+                                        <span>{{ g.name }}</span>
+                                        <span class="is-size-7 ks-text-muted">({{ g.perm_count }})</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="ks-text-muted mb-0 is-size-7">Nejsou vytvořeny žádné skupiny oprávnění.</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+                        <p class="has-text-weight-semibold mb-0">Přímá oprávnění</p>
+                        <input type="search" id="perm-filter-input" class="input is-small" placeholder="Filtrovat oprávnění…" aria-label="Filtrovat oprávnění" style="max-width: 16rem;">
+                    </div>
+                    {% for section_label, perms_list in permission_sections %}
+                        <details class="mb-2 js-perm-section">
+                            <summary class="has-text-weight-semibold is-size-7" style="cursor: pointer;"><code>{{ section_label }}</code> <span class="ks-text-muted">({{ perms_list|length }})</span></summary>
+                            <div class="columns is-multiline is-variable is-1 mt-1 ml-2">
+                                {% for perm in perms_list %}
+                                    <div class="column is-6-desktop is-12-tablet js-perm-item" data-search="{{ section_label|lower }} {{ perm.codename|lower }} {{ perm.name|lower }}">
+                                        <label class="checkbox is-size-7">
+                                            <input
+                                                type="checkbox"
+                                                class="js-stage-perm-direct"
+                                                value="{{ perm.pk }}"
+                                                data-label="{{ section_label }}.{{ perm.codename }}"
+                                                {% if perm.pk in user_perm_ids %}checked{% endif %}
+                                            >
+                                            <span>{{ perm.name }}</span>
+                                            <code class="ml-1">{{ perm.codename }}</code>
+                                            {% if perm.pk in inherited_perm_ids %}
+                                                <span class="tag is-light is-small ml-1">ze skupiny</span>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+

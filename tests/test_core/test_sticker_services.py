@@ -7,7 +7,7 @@ from ksicht.core.models.accounts import Participant, User
 from ksicht.core.models.grades import Grade, GradeSeries, Task
 from ksicht.core.models.stickers import Sticker, StickerAssignment
 from ksicht.core.models.submissions import GradeApplication
-from ksicht.core.stickers.services import grant_stickers_for_series
+from ksicht.core.stickers.services import assign_stickers_for_series
 
 
 pytestmark = [pytest.mark.django_db]
@@ -125,7 +125,7 @@ def test_grant_stickers_basic(
     # Setup mock to say participant earns sticker_100
     mock_eligibility({application: [sticker_100.nr]})
 
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
 
     assignments = StickerAssignment.objects.filter(
         participant=application.participant
@@ -142,12 +142,12 @@ def test_grant_stickers_limit_once_per_grade(
 ):
     # 1. Earn in series 1
     mock_eligibility({application: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     assert StickerAssignment.objects.count() == 1
 
     # 2. Trying to earn again in series 2 of the same grade is blocked
     mock_eligibility({application: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series2)
+    assign_stickers_for_series(series2)
     assert StickerAssignment.objects.count() == 1
 
 
@@ -187,11 +187,11 @@ def test_event_sticker_spanning_two_grades_counts_against_older_grade(
 
     # Blocked in older grade (grade), allowed in newer grade (grade2)
     mock_eligibility({application: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     assert StickerAssignment.objects.filter(awarded_in_series=series1).count() == 0
 
     mock_eligibility({application_grade2: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series1_grade2)
+    assign_stickers_for_series(series1_grade2)
     assert StickerAssignment.objects.filter(awarded_in_series=series1_grade2).count() == 1
 
 
@@ -205,12 +205,12 @@ def test_grant_stickers_limit_once_in_lifetime(
 ):
     # 1. Earn in grade 1
     mock_eligibility({application: [sticker_limit_life.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     assert StickerAssignment.objects.count() == 1
 
     # 2. Try to earn again in grade 2
     mock_eligibility({application_grade2: [sticker_limit_life.nr]})
-    grant_stickers_for_series(series1_grade2)
+    assign_stickers_for_series(series1_grade2)
 
     # Should still only be 1 assignment globally
     assert StickerAssignment.objects.count() == 1
@@ -221,7 +221,7 @@ def test_grant_stickers_removes_invalid_before_publication(
 ):
     # 1. Earn sticker
     mock_eligibility({application: [sticker_100.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     assert StickerAssignment.objects.count() == 1
 
     # 2. Score changes, no longer eligible, results not published yet
@@ -229,7 +229,7 @@ def test_grant_stickers_removes_invalid_before_publication(
     series1.save()
 
     mock_eligibility({application: []})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
 
     # Assignment should be deleted
     assert StickerAssignment.objects.count() == 0
@@ -240,7 +240,7 @@ def test_grant_stickers_keeps_invalid_after_publication(
 ):
     # 1. Earn sticker
     mock_eligibility({application: [sticker_100.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     assert StickerAssignment.objects.count() == 1
 
     # 2. Publish results
@@ -249,7 +249,7 @@ def test_grant_stickers_keeps_invalid_after_publication(
 
     # 3. Score changes, no longer eligible
     mock_eligibility({application: []})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
 
     # Assignment should NOT be deleted because results are published
     assert StickerAssignment.objects.count() == 1
@@ -260,7 +260,7 @@ def test_grant_stickers_adds_new_but_keeps_old_after_publication(
 ):
     # 1. Earn sticker 100 before publication
     mock_eligibility({application: [sticker_100.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     
     # 2. Publish results
     series1.results_published = True
@@ -268,7 +268,7 @@ def test_grant_stickers_adds_new_but_keeps_old_after_publication(
     
     # 3. Score changes: lose eligibility for 100, but gain eligibility for the new sticker
     mock_eligibility({application: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
     
     # Both stickers should exist. Old one is kept (because published), new one is added.
     assert StickerAssignment.objects.count() == 2
@@ -286,7 +286,7 @@ def test_assigned_after_publication_flag(
 
     # Earn sticker AFTER results are published
     mock_eligibility({application: [sticker_100.nr]})
-    grant_stickers_for_series(series1)
+    assign_stickers_for_series(series1)
 
     assignment = StickerAssignment.objects.first()
     assert assignment.assigned_after_publication is True
@@ -301,14 +301,14 @@ def test_historical_skip_limits(
 
     # Earn in series 1
     mock_eligibility({application: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series1, skip_limits=True)
+    assign_stickers_for_series(series1, skip_limits=True)
 
     series2.results_published = True
     series2.save()
 
     # Earn in series 2 (limit would normally block this)
     mock_eligibility({application: [sticker_limit_grade.nr]})
-    grant_stickers_for_series(series2, skip_limits=True)
+    assign_stickers_for_series(series2, skip_limits=True)
 
     # Since it's backfill, both assignments should be created
     assert StickerAssignment.objects.count() == 2

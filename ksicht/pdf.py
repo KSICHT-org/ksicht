@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 from pathlib import Path
 import tempfile
@@ -16,7 +17,10 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
+import sentry_sdk
 from typing_extensions import TypedDict
+
+logger = logging.getLogger(__name__)
 
 
 __all__ = (
@@ -116,7 +120,9 @@ def concatenate(in_files, out_file, as_duplex=False):
         try:
             with f.open("rb") if hasattr(f, "open") else open(f, "rb") as fp:
                 current_pdf = PdfReader(fdata=fp.read())
-        except (OSError, Exception):
+        except Exception as exc:
+            logger.warning("Skipping unreadable PDF %r during concatenation", f, exc_info=True)
+            sentry_sdk.capture_exception(exc)
             continue
         num_pages = len(current_pdf.pages)
         writer.addpages(current_pdf.pages)

@@ -1,0 +1,81 @@
+            <div class="box p-4 mb-4 is-shadowless">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+                    <form method="get" class="is-flex is-align-items-center is-gap-2" style="flex: 1 1 240px;">
+                        <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                        <input type="hidden" name="tab" value="tym">
+                        <div class="control has-icons-left" style="max-width: 22rem; width: 100%;">
+                            <input type="search" name="q" value="{{ list_query }}" class="input is-small" placeholder="Hledat jméno nebo roli…" aria-label="Hledat člena týmu">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                    </form>
+                    {% if perms.core.add_teammember %}
+                        <a href="{% url 'core:organizer_teammember_create' %}" class="button is-small is-primary">
+                            <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                            <span>Nový člen týmu</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if perms.core.change_teammember and not list_query %}
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+                    <p id="team-reorder-status" class="is-size-7 ks-text-muted mb-0" role="status" aria-live="polite">
+                        <i class="fas fa-grip-vertical mr-1" aria-hidden="true"></i>Pořadí lze měnit přetažením řádků nebo tlačítky šipek.
+                    </p>
+                    <div id="team-order-actions" class="buttons are-small mb-0 is-hidden">
+                        <button type="button" id="team-order-cancel" class="button is-light">Zrušit změny</button>
+                        <button type="button" id="team-order-save" class="button is-primary">
+                            <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                            <span>Uložit pořadí</span>
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                    <thead>
+                        <tr>
+                            {% if perms.core.change_teammember and not list_query %}
+                                <th scope="col" style="width: 6.5rem;">Přesun</th>
+                            {% endif %}
+                            <th scope="col" style="width: 5rem;">Pořadí</th>
+                            <th scope="col">Jméno</th>
+                            <th scope="col">Role</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody id="team-sortable-body" {% if perms.core.change_teammember and not list_query %}data-reorder-url="{% url 'core:organizer_teammember_reorder' %}" data-csrf="{{ csrf_token }}"{% endif %}>
+                        {% for member in team_members %}
+                            <tr data-member-id="{{ member.pk }}" {% if perms.core.change_teammember and not list_query %}draggable="true"{% endif %}>
+                                {% if perms.core.change_teammember and not list_query %}
+                                    <td>
+                                        <div class="is-flex is-align-items-center is-gap-1">
+                                            <span class="ks-text-muted mr-1" style="cursor: grab;" title="Přetáhněte pro změnu pořadí" aria-hidden="true">
+                                                <i class="fas fa-grip-vertical"></i>
+                                            </span>
+                                            <button type="button" class="button is-small is-light py-0 px-2 js-move-up" style="height: 1.5rem;" aria-label="Posunout {{ member.name }} výše">
+                                                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="button is-small is-light py-0 px-2 js-move-down" style="height: 1.5rem;" aria-label="Posunout {{ member.name }} níže">
+                                                <i class="fas fa-arrow-down" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                {% endif %}
+                                <td class="js-member-order">{{ member.order }}</td>
+                                <td class="has-text-weight-semibold">{{ member.name }}</td>
+                                <td>{{ member.role|default:"–" }}</td>
+                                <td class="has-text-right">
+                                    {% if perms.core.change_teammember %}
+                                        <a href="{% url 'core:organizer_teammember_edit' pk=member.pk %}" class="button is-small is-link is-light">Upravit</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="{% if perms.core.change_teammember and not list_query %}5{% else %}4{% endif %}" class="has-text-centered ks-text-muted py-5">Žádní členové týmu nenalezeni.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>

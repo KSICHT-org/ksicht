@@ -47,7 +47,7 @@
                 </div>
             </details>
 
-            <form method="post" action="{% url 'core:series_sticker_assignment_overview' grade_id=object.grade_id pk=object.id %}" onsubmit="return confirm('{% if object.results_published %}POZOR: Výsledky této série jsou již zveřejněny a dopisy mohly být odeslány! Přepočítání může přidat nebo odebrat nálepky v systému bez odrazu v odeslané poště. Opravdu chcete pokračovat?{% else %}Opravdu chcete přepočítat automatické nálepky pro tuto sérii?{% endif %}');">
+            <form method="post" action="{% url 'core:series_sticker_assignment_overview' grade_id=object.grade_id pk=object.id %}" onsubmit="return confirm('{% if object.results_published %}Pozor: výsledky této série jsou již zveřejněny a dopisy mohly být odeslány. Přepočítání může přidat nebo odebrat nálepky v systému bez odrazu v odeslané poště. Opravdu chceš pokračovat?{% else %}Opravdu chceš přepočítat automatické nálepky pro tuto sérii?{% endif %}');">
                 {% csrf_token %}
                 <button type="submit" class="button {% if object.results_published %}is-danger{% else %}is-link{% endif %} is-outlined is-small">
                     <span class="icon is-small"><i class="fas fa-sync-alt" aria-hidden="true"></i></span>

@@ -40,6 +40,35 @@ def has_any_staff_perm(user, perms) -> bool:
     return any(has_staff_perm(user, p) for p in perms)
 
 
+def format_user_label(user) -> str:
+    """Return 'Full Name <email>' or bare email when name is empty."""
+    full_name = user.get_full_name()
+    return f"{full_name} <{user.email}>" if full_name else user.email
+
+
+def build_chip_picker_config(
+    *,
+    field_name: str,
+    json_id: str,
+    empty_text: str,
+    placeholder: str,
+    add_label: str,
+    options,
+    selected_json,
+    is_sticker: bool = False,
+) -> dict:
+    return {
+        "field_name": field_name,
+        "json_id": json_id,
+        "empty_text": empty_text,
+        "placeholder": placeholder,
+        "add_label": add_label,
+        "is_sticker": is_sticker,
+        "options": options,
+        "selected_json": selected_json,
+    }
+
+
 class BaseEntityFormView(View):
     template_name = "core/manage/entity_form.html"
     model = None

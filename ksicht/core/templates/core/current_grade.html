@@ -35,12 +35,12 @@
                     Čtyři série ročně – v každé brožuře najdeš zadání úloh, vzorová řešení předchozí série a díl seriálu.
                 </p>
                 <div class="is-flex is-flex-wrap-wrap is-gap-2 is-tabular-nums">
-                    <span class="tag is-medium is-rounded px-3" style="background: var(--ksicht-surface); border: 1px solid var(--ksicht-border); gap: 0.4rem;">
+                    <span class="tag is-medium is-rounded px-3 ks-border-box" style="gap: 0.4rem;">
                         <i class="fas fa-calendar-alt has-text-link" aria-hidden="true"></i>
                         <span class="ks-text-muted">Zahájení:</span>
                         <strong>{{ object.start_date | date }}</strong>
                     </span>
-                    <span class="tag is-medium is-rounded px-3" style="background: var(--ksicht-surface); border: 1px solid var(--ksicht-border); gap: 0.4rem;">
+                    <span class="tag is-medium is-rounded px-3 ks-border-box" style="gap: 0.4rem;">
                         <i class="fas fa-user-friends has-text-link" aria-hidden="true"></i>
                         <strong>{{ object.applications.count }}</strong>
                         <span class="ks-text-muted">přihlášených</span>
@@ -85,7 +85,7 @@
                         </p>
                         <div class="buttons are-small mb-0">
                             {% if current_series and current_series.accepts_solution_submissions %}
-                                <a href="{% url "core:solution_submit" %}" class="button is-primary">
+                                <a href="{% url "core:solution_submit" %}" class="button is-primary is-outlined">
                                     <span class="icon is-small"><i class="fas fa-upload" aria-hidden="true"></i></span>
                                     <span>Odevzdat řešení</span>
                                 </a>
@@ -260,7 +260,7 @@
                     {% elif not series.task_file and series.is_expected_publish_date_passed and not series.is_submission_deadline_passed %}
                         <div class="timeline-tasks">
                             <div class="notification is-info is-light is-size-7 py-2 px-3 mb-0" style="display: inline-flex; align-items: center; gap: 0.6rem;">
-                                <i class="fas fa-flask has-text-warning-dark is-size-6" aria-hidden="true"></i>
+                                <i class="fa-solid fa-flask ks-text-warning is-size-6" aria-hidden="true"></i>
                                 <span><strong>Brožurka zatím nevykrystalizovala!</strong> Zadání této série potřebuje ještě nějaký čas. Omlouváme se za zpoždění a nezapomeň tuto stránku brzy zkontrolovat znovu!</span>
                             </div>
                         </div>
@@ -270,7 +270,7 @@
                     {% if series.accepts_solution_submissions and series == current_series and is_grade_participant or attachments %}
                         <div class="timeline-actions">
                             {% if series.accepts_solution_submissions and series == current_series and is_grade_participant %}
-                                <a href="{% url "core:solution_submit" %}" class="button is-primary">
+                                <a href="{% url "core:solution_submit" %}" class="button is-primary is-outlined">
                                     <span class="icon is-small"><i class="fas fa-upload" aria-hidden="true"></i></span>
                                     <span>Odevzdat řešení této série</span>
                                 </a>
@@ -308,8 +308,7 @@
             </div>
             <button type="button"
                     id="archiv-toggle-btn"
-                    class="button is-small is-light is-flex-shrink-0"
-                    style="border: 1px solid var(--ksicht-border);"
+                    class="button is-small is-light is-flex-shrink-0 ks-border-box"
                     aria-expanded="{% if not object %}true{% else %}false{% endif %}"
                     aria-controls="archiv-content"
                     aria-label="{% if not object %}Skrýt archiv{% else %}Zobrazit archiv{% endif %}"

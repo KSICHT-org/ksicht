@@ -654,8 +654,8 @@ class ScoringView(FormView):
             or "recalculate_stickers" in self.request.POST
         )
         if should_recalculate:
-            from ksicht.core.stickers.services import grant_stickers_for_series
-            grant_stickers_for_series(self.task.series)
+            from ksicht.core.stickers.services import assign_stickers_for_series
+            assign_stickers_for_series(self.task.series)
             audit_entries.append(
                 build_action_log(
                     actor=self.request.user,

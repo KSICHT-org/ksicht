@@ -24,6 +24,7 @@ from ...models.stickers import Sticker
 from ..base import (
     BaseEntityDeleteView as _BaseEntityDeleteView,
     BaseEntityFormView as _BaseEntityFormView,
+    build_chip_picker_config,
     has_staff_perm as _check_perm,
 )
 
@@ -68,15 +69,16 @@ class OrganizerEventFormView(_BaseEntityFormView):
                 else ([str(pk) for pk in obj.visible_to.values_list("pk", flat=True)] if obj else [])
             )
             form.fields["visible_to"].chip_picker = {
-                "field_name": "visible_to",
-                "json_id": "event-visible-to-options",
-                "empty_text": "Nezobrazuje se nikomu",
-                "placeholder": "Hledat jméno nebo e-mail…",
-                "add_label": "Přidat uživatele",
-                "is_sticker": False,
+                **build_chip_picker_config(
+                    field_name="visible_to",
+                    json_id="event-visible-to-options",
+                    empty_text="Nezobrazuje se nikomu",
+                    placeholder="Hledat jméno nebo e-mail…",
+                    add_label="Přidat uživatele",
+                    options=user_opts,
+                    selected_json=json.dumps(selected_users),
+                ),
                 "hide_when_checked_id": "id_is_public",
-                "options": user_opts,
-                "selected_json": json.dumps(selected_users),
             }
 
         if "reward_stickers" in form.fields:
@@ -96,16 +98,16 @@ class OrganizerEventFormView(_BaseEntityFormView):
                 if form.is_bound
                 else ([str(pk) for pk in obj.reward_stickers.values_list("pk", flat=True)] if obj else [])
             )
-            form.fields["reward_stickers"].chip_picker = {
-                "field_name": "reward_stickers",
-                "json_id": "event-reward-stickers-options",
-                "empty_text": "Žádné nálepky nevybrány",
-                "placeholder": "Hledat číslo nebo název nálepky…",
-                "add_label": "Přidat nálepku",
-                "is_sticker": True,
-                "options": sticker_opts,
-                "selected_json": json.dumps(selected_stickers),
-            }
+            form.fields["reward_stickers"].chip_picker = build_chip_picker_config(
+                field_name="reward_stickers",
+                json_id="event-reward-stickers-options",
+                empty_text="Žádné nálepky nevybrány",
+                placeholder="Hledat číslo nebo název nálepky…",
+                add_label="Přidat nálepku",
+                is_sticker=True,
+                options=sticker_opts,
+                selected_json=json.dumps(selected_stickers),
+            )
 
         raw_title = (form.data.get("title") if form.is_bound else (obj.title if obj else "")) or ""
         raw_desc = (form.data.get("description") if form.is_bound else (obj.description if obj else "")) or ""
