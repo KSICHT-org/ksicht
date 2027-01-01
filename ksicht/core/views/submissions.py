@@ -29,7 +29,7 @@ from ..models.audit import ActionLog
 from ..models.grades import Grade, GradeSeries, Task
 from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
-from ..sticker_utils import get_sticker_display_info, is_assignment_in_series
+from ..stickers.limits import get_sticker_display_info, is_assignment_in_series
 from .decorators import current_grade_exists, is_participant
 from .helpers import delete_storage_files_on_commit, serve_protected_pdf
 

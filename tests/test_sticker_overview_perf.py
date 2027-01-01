@@ -113,6 +113,10 @@ def test_sticker_overview_query_count_constant_with_scale(client: Client):
         kwargs={"grade_id": grade.id, "pk": s2.id},
     )
 
+    # Warm up Django's one-time per-process caches (site/contenttypes/perms)
+    # so small_ctx and large_ctx measure steady-state view queries only.
+    assert client.get(url).status_code == 200
+
     with CaptureQueriesContext(connection) as small_ctx:
         resp_small = client.get(url)
     assert resp_small.status_code == 200

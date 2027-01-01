@@ -1,13 +1,26 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from . import registry
 from .types import GradeDetails, StickerContext
+
+STICKERS = {}
+
+
+def register(sticker_nr, validator_fn):
+    STICKERS[sticker_nr] = validator_fn
+
+
+def get(sticker_nr):
+    return STICKERS[sticker_nr]
+
+
+def get_all():
+    return STICKERS.items()
 
 
 def sticker(sticker_nr):
     def decorator(resolver_fn):
-        registry.register(sticker_nr, resolver_fn)
+        register(sticker_nr, resolver_fn)
         return resolver_fn
 
     return decorator

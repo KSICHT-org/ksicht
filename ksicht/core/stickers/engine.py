@@ -5,7 +5,7 @@ import math
 import random
 from typing import Optional
 
-from . import registry, types
+from . import resolvers, types
 from ..models.grades import Grade, GradeSeries, Task
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
 
@@ -14,7 +14,7 @@ def resolve_stickers(context: types.StickerContext):
     """Get set of stickers where provided context resolves truthy."""
     entitled_to: set[int] = set()
 
-    for sticker_nr, sticker_resolver in registry.get_all():
+    for sticker_nr, sticker_resolver in resolvers.get_all():
         if sticker_resolver(context):
             entitled_to.add(sticker_nr)
 
