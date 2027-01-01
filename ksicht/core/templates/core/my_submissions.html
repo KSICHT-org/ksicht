@@ -1,160 +1,173 @@
-{% extends "page.html" %}
+{% extends "user_hub_base.html" %}
 {% load filename stickers %}
 
 {% block headline %}Moje řešení{% endblock %}
 
-{% block article %}
-<div class="columns is-desktop">
-    <div class="column is-4-desktop is-12-tablet mb-5">
-        {% include "includes/user_hub_sidebar.html" %}
-    </div>
+{% block hub_content %}
+{% if grades_data %}
+    {% for grade_entry in grades_data %}
+        <div class="is-flex is-justify-content-between is-align-items-center mb-4 is-flex-wrap-wrap">
+            <h2 class="title is-4 mb-2 mr-2">
+                <i class="fas fa-graduation-cap pr-1" aria-hidden="true"></i> {{ grade_entry.grade }}
+            </h2>
+            <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 mb-2">
+                {% if grade_entry.final_rank %}
+                    <span class="tag is-primary is-light is-medium has-text-weight-bold is-tabular-nums">
+                        <i class="fas fa-trophy pr-1" aria-hidden="true"></i> {{ grade_entry.final_rank }}. místo ({{ grade_entry.final_total_points|floatformat:2 }} b.)
+                    </span>
+                {% endif %}
+                {% if grade_entry.can_unregister %}
+                    <form method="post" action="{% url 'core:grade_unregister' pk=grade_entry.grade.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button
+                            type="submit"
+                            class="button is-small is-danger is-outlined"
+                            onclick="return confirm('Opravdu se chceš odhlásit z ročníku {{ grade_entry.grade|escapejs }}?');"
+                        >
+                            <span class="icon is-small"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></span>
+                            <span>Odhlásit se z ročníku</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
 
-    <div class="column is-8-desktop is-12-tablet">
-        {% if grades_data %}
-            {% for grade_entry in grades_data %}
-                <div class="is-flex is-justify-content-between is-align-items-center mb-4 is-flex-wrap-wrap">
-                    <h2 class="title is-4 mb-2 mr-2">
-                        <i class="fas fa-graduation-cap pr-1"></i> {{ grade_entry.grade }}
-                    </h2>
-                    {% if grade_entry.final_rank %}
-                        <span class="tag is-primary is-light is-medium has-text-weight-bold mb-2">
-                            <i class="fas fa-trophy pr-1"></i> {{ grade_entry.final_rank }}. místo ({{ grade_entry.final_total_points|floatformat:2 }} b.)
-                        </span>
-                    {% endif %}
-                </div>
-
-                {% for series_entry in grade_entry.series %}
-                    <div class="card mb-5" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                        <header class="card-header" style="cursor: pointer; background: #f8fafc;" onclick="var content = this.parentElement.querySelector('.card-content'); content.classList.toggle('is-hidden'); var icon = this.querySelector('.card-header-icon .icon i'); icon.classList.toggle('fa-angle-down'); icon.classList.toggle('fa-angle-up');">
-                            <p class="card-header-title">
-                                {{ series_entry.series }}
-                                <span class="ml-3">
-                                    <span class="tag is-info is-light">{{ series_entry.submitted_count }}/{{ series_entry.total_count }} odevzdáno</span>
-                                    {% if series_entry.results_published %}
-                                        <span class="tag is-success is-light">{{ series_entry.total_points|floatformat:2 }} b.</span>
-                                        {% if series_entry.rank %}
-                                            <span class="tag is-warning is-light has-text-weight-bold">
-                                                <i class="fas fa-medal pr-1"></i> {{ series_entry.rank }}. místo
-                                            </span>
-                                        {% endif %}
-                                    {% endif %}
-                                </span>
-                            </p>
-                            <button class="card-header-icon" aria-label="toggle">
-                                <span class="icon">
-                                    {% if grade_entry.is_current and forloop.first %}
-                                        <i class="fas fa-angle-up" aria-hidden="true"></i>
-                                    {% else %}
-                                        <i class="fas fa-angle-down" aria-hidden="true"></i>
-                                    {% endif %}
-                                </span>
-                            </button>
-                        </header>
-                        <div class="card-content p-0 {% if not grade_entry.is_current or not forloop.first %}is-hidden{% endif %}">
-                            <div class="table-container mb-0">
-                                <table class="table is-striped is-hoverable is-fullwidth mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th style="min-width: 150px;">Úloha</th>
-                                            <th>Odevzdáno</th>
-                                            <th>Body</th>
-                                            <th>Nálepky k úloze</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for item in series_entry.tasks %}
-                                        <tr>
-                                            <td>
-                                                <strong>{{ item.task.title }}</strong>
-                                                {% if item.task.points %}
-                                                    <span class="tag is-light is-rounded is-size-7 ml-1">max. {{ item.task.points }} b.</span>
-                                                {% endif %}
-                                            </td>
-                                            <td>
-                                                {% if item.submission %}
-                                                    <div>
-                                                        {% if item.submission.file %}
-                                                            <a href="{{ item.submission.file.url }}" target="_blank" rel="noopener">
-                                                                <i class="fas fa-file-pdf pr-1 has-text-link"></i> {{ item.submission.file|filename }}
-                                                            </a>
-                                                        {% else %}
-                                                            <span class="has-text-grey"><i class="fas fa-envelope pr-1"></i> Poštou</span>
-                                                        {% endif %}
-                                                        <br>
-                                                        <span class="is-size-7 has-text-grey">
-                                                            {{ item.submission.submitted_at|date:"d.m.Y H:i" }}
-                                                        </span>
-                                                    </div>
-                                                {% else %}
-                                                    {% if series_entry.can_submit %}
-                                                        <a href="{% url 'core:solution_submit' %}" class="button is-small is-link is-outlined">
-                                                            <i class="fas fa-upload pr-1"></i> Odevzdat
-                                                        </a>
-                                                    {% else %}
-                                                        <span class="has-text-grey-light">Neodevzdáno</span>
-                                                    {% endif %}
-                                                {% endif %}
-                                            </td>
-                                            <td>
-                                                {% if series_entry.results_published %}
-                                                    {% if item.submission and item.submission.score is not None %}
-                                                        <strong class="has-text-success">{{ item.submission.score|floatformat:2 }}</strong>
-                                                        {% if item.task.points %}
-                                                            <span class="has-text-grey is-size-7">/ {{ item.task.points }}</span>
-                                                        {% endif %}
-                                                    {% else %}
-                                                        <span class="has-text-grey">0</span>
-                                                    {% endif %}
-                                                {% elif item.submission %}
-                                                    <span class="tag is-warning is-light">Čeká na vyhodnocení</span>
-                                                {% else %}
-                                                    &mdash;
-                                                {% endif %}
-                                            </td>
-                                            <td>
-                                                {% if item.stickers_with_limits %}
-                                                    <div class="tag-list" style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
-                                                        {% for s, grayed, label in item.stickers_with_limits %}
-                                                            {% sticker s grayed label force_link_color=True %}
-                                                        {% endfor %}
-                                                    </div>
-                                                {% else %}
-                                                    <span class="has-text-grey-light">&mdash;</span>
-                                                {% endif %}
-                                            </td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                            
-                            {% if series_entry.series_stickers_with_limits %}
-                            <div class="content p-4 has-background-light" style="border-top: 1px solid #dbdbdb;">
-                                <p class="is-size-7 has-text-grey mb-2">Nálepky přiřazené k sérii:</p>
-                                <div class="tag-list" style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
-                                    {% for s, grayed, label in series_entry.series_stickers_with_limits %}
-                                        {% sticker s grayed label force_link_color=True %}
-                                    {% endfor %}
-                                </div>
-                            </div>
+        {% for series_entry in grade_entry.series %}
+            <div class="card ks-accordion mb-5">
+                <div class="ks-accordion__header">
+                    <button
+                        type="button"
+                        class="ks-accordion__trigger"
+                        aria-expanded="{% if grade_entry.is_current and forloop.first %}true{% else %}false{% endif %}"
+                        aria-controls="series-panel-{{ forloop.parentloop.counter }}-{{ forloop.counter }}"
+                        onclick="var expanded = this.getAttribute('aria-expanded') === 'true'; this.setAttribute('aria-expanded', String(!expanded)); document.getElementById(this.getAttribute('aria-controls')).hidden = expanded;"
+                    >
+                        <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                            <strong>{{ series_entry.series }}</strong>
+                            <span class="tag is-info is-light is-tabular-nums">{{ series_entry.submitted_count }}/{{ series_entry.total_count }} odevzdáno</span>
+                            {% if series_entry.results_published %}
+                                <span class="tag is-success is-light is-tabular-nums">{{ series_entry.total_points|floatformat:2 }} b.</span>
+                                {% if series_entry.rank %}
+                                    <span class="tag is-warning is-light has-text-weight-bold is-tabular-nums">
+                                        <i class="fas fa-medal pr-1" aria-hidden="true"></i> {{ series_entry.rank }}. místo
+                                    </span>
+                                {% endif %}
                             {% endif %}
+                        </span>
+                        <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div
+                    id="series-panel-{{ forloop.parentloop.counter }}-{{ forloop.counter }}"
+                    class="card-content p-0"
+                    {% if not grade_entry.is_current or not forloop.first %}hidden{% endif %}
+                >
+                    <div class="table-container mb-0" tabindex="0" role="region" aria-label="Úlohy a hodnocení – {{ series_entry.series }}">
+                        <table class="table is-striped is-hoverable is-fullwidth is-tabular-nums mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="min-width: 150px;">Úloha</th>
+                                    <th>Odevzdáno</th>
+                                    <th>Body</th>
+                                    <th>Nálepky k úloze</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in series_entry.tasks %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.task.title }}</strong>
+                                        {% if item.task.points %}
+                                            <span class="tag is-light is-rounded is-size-7 ml-1 is-tabular-nums">max. {{ item.task.points }} b.</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="is-tabular-nums">
+                                        {% if item.submission %}
+                                            <div>
+                                                {% if item.submission.file %}
+                                                    <a href="{% url 'core:submission_download' item.submission.pk %}" target="_blank" rel="noopener">
+                                                        <i class="fas fa-file-pdf pr-1 has-text-link" aria-hidden="true"></i> {{ item.submission.file|filename }}
+                                                    </a>
+                                                {% else %}
+                                                    <span class="ks-text-muted"><i class="fas fa-envelope pr-1" aria-hidden="true"></i> Poštou</span>
+                                                {% endif %}
+                                                <br>
+                                                <span class="is-size-7 ks-text-muted is-tabular-nums">
+                                                    {{ item.submission.submitted_at|date:"d.m.Y H:i" }}
+                                                </span>
+                                            </div>
+                                        {% else %}
+                                            {% if series_entry.can_submit %}
+                                                <a href="{% url 'core:solution_submit' %}" class="button is-small is-link is-outlined">
+                                                    <i class="fas fa-upload pr-1" aria-hidden="true"></i> Odevzdat
+                                                </a>
+                                            {% else %}
+                                                <span class="ks-text-muted">Neodevzdáno</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td class="is-tabular-nums">
+                                        {% if series_entry.results_published %}
+                                            {% if item.submission and item.submission.score is not None %}
+                                                <strong class="has-text-success">{{ item.submission.score|floatformat:2 }}</strong>
+                                                {% if item.task.points %}
+                                                    <span class="ks-text-muted is-size-7">/ {{ item.task.points }}</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="ks-text-muted">0</span>
+                                            {% endif %}
+                                        {% elif item.submission %}
+                                            <span class="tag is-warning is-light">Čeká na vyhodnocení</span>
+                                        {% else %}
+                                            <span class="ks-text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if item.stickers_with_limits %}
+                                            <div class="tag-list" style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                                {% for s, grayed, label in item.stickers_with_limits %}
+                                                    {% sticker s grayed label force_link_color=True %}
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <span class="ks-text-muted">&mdash;</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if series_entry.series_stickers_with_limits %}
+                    <div class="content p-4" style="background: var(--ksicht-surface-subtle); border-top: 1px solid var(--ksicht-border);">
+                        <p class="is-size-7 ks-text-muted mb-2">Nálepky přiřazené k sérii:</p>
+                        <div class="tag-list" style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                            {% for s, grayed, label in series_entry.series_stickers_with_limits %}
+                                {% sticker s grayed label force_link_color=True %}
+                            {% endfor %}
                         </div>
                     </div>
-                {% endfor %}
-
-                {% if not forloop.last %}<hr class="mb-5">{% endif %}
-            {% endfor %}
-        {% else %}
-            <div class="notification is-light p-4 mb-5" style="border-radius: 0.5rem;">
-                <p class="has-text-grey is-size-6">
-                    <i class="fas fa-info-circle pr-1 has-text-info"></i>
-                    Zatím jsi se nepřihlásil(a) do žádného ročníku KSICHTu, nebo nemáš žádná odeslaná řešení.
-                </p>
-                <a href="{% url 'core:current_grade' %}" class="button is-small is-link is-light mt-2">
-                    <i class="fas fa-graduation-cap pr-1"></i> Přejít na aktuální ročník
-                </a>
+                    {% endif %}
+                </div>
             </div>
-        {% endif %}
+        {% endfor %}
+
+        {% if not forloop.last %}<hr class="mb-5">{% endif %}
+    {% endfor %}
+{% else %}
+    <div class="ks-empty-state">
+        <div class="ks-empty-state__icon">
+            <i class="fas fa-tasks fa-2x" aria-hidden="true"></i>
+        </div>
+        <p class="is-size-6 mb-3">
+            Zatím ses neúčastnil(a) žádného ročníku KSICHTu.
+        </p>
+        <a href="{% url 'core:grades_hub' %}" class="button is-small is-link is-outlined">
+            <span class="icon is-small" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+            <span>Přejít na aktuální ročník</span>
+        </a>
     </div>
-</div>
+{% endif %}
 {% endblock %}

@@ -1,16 +1,25 @@
 {% extends "page.html" %}
-{% load crispy_forms_tags %}
 {% load filename %}
+{% load render_bundle from webpack_loader %}
+
+{% block before_headline %}
+    <nav class="breadcrumb is-small mb-2" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:grades_hub' %}">Ročníky</a></li>
+            <li class="is-active"><a href="#" aria-current="page">Odevzdat řešení</a></li>
+        </ul>
+    </nav>
+{% endblock %}
 
 {% block headline %}Odeslání řešení{% endblock %}
 
 {% block header_sub %}
     <div class="tags are-medium mt-2 mb-0">
         <span class="tag is-link is-rounded has-text-weight-semibold">
-            <i class="fas fa-layer-group pr-1"></i> {{ current_series.get_series_display }} série ({{ current_grade }})
+            <i class="fas fa-layer-group pr-1" aria-hidden="true"></i> {{ current_series.get_series_display }} série ({{ current_grade }})
         </span>
-        <span class="tag is-warning is-light is-rounded">
-            <i class="fas fa-clock pr-1"></i> Deadline: {{ current_series.submission_deadline|date:"d.m.Y (H:i)" }}
+        <span class="tag is-warning is-light is-rounded is-tabular-nums">
+            <i class="fas fa-clock pr-1" aria-hidden="true"></i> Uzávěrka: {{ current_series.submission_deadline|date:"d.m.Y (H:i)" }}
         </span>
     </div>
 {% endblock %}
@@ -18,111 +27,150 @@
 {% block article %}
 <div class="columns is-desktop">
     <div class="column is-8-desktop is-12-tablet">
-        {% for task, form, submission, can_delete in forms %}
-            <div class="card mb-5" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 2px 6px rgba(0,0,0,0.03); overflow: hidden;">
-                <div class="card-header p-4 has-background-white-bis is-flex is-justify-content-between is-align-items-center is-flex-wrap-wrap is-gap-2">
-                    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-1">
-                        <span class="tag is-link is-rounded has-text-weight-bold is-up">{{ task.nr }}. úloha</span>
-                        <span class="tag is-info is-light is-rounded has-text-weight-semibold">
-                            <i class="fas fa-star pr-1 mr-1"></i> {{ task.points }} b
-                        </span>
-                        <h4 class="title is-5 mb-0 has-text-weight-bold">{{ task.title }}</h4>
-                    </div>
-                </div>
-
-                <div class="card-content p-5">
-                    {% if submission %}
-                        <div class="p-4 mb-4" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem;">
-                            <div class="is-flex is-justify-content-between is-align-items-center is-flex-wrap-wrap is-gap-3 mb-2">
-                                <div class="is-flex is-align-items-center" style="min-width: 0; flex: 1 1 200px;">
-                                    <span class="icon is-medium has-text-success mr-3 is-flex-shrink-0">
-                                        <i class="fas fa-check-circle fa-lg"></i>
-                                    </span>
-                                    <div style="min-width: 0; overflow-wrap: anywhere; word-break: break-word;">
-                                        <p class="mb-0 has-text-weight-bold has-text-success-dark">
-                                            Řešení je odevzdáno
-                                        </p>
-                                        <p class="is-size-7 has-text-grey mb-0">
-                                            Soubor: <a href="{{ submission.file.url }}" target="_blank" rel="noopener" class="has-text-weight-semibold has-text-link">{{ submission.file|filename }}</a>
-                                        </p>
-                                    </div>
-                                </div>
-                                {% if can_delete %}
-                                    <div class="is-flex-shrink-0">
-                                        <a class="button is-danger is-outlined is-small is-rounded" href="{% url 'core:solution_submit_delete' submission.id %}">
-                                            <i class="fas fa-trash-alt pr-2"></i>Smazat řešení
-                                        </a>
-                                    </div>
-                                {% endif %}
+        <div id="pdf-upload-island" data-csrf-token="{{ csrf_token }}">
+            <noscript>
+                {% for task, form, submission, can_delete in forms %}
+                    <article class="card mb-5">
+                        <div class="card-header p-4 is-flex is-justify-content-between is-align-items-center is-flex-wrap-wrap is-gap-2">
+                            <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                <span class="tag is-link is-rounded has-text-weight-bold">{{ task.nr }}. úloha</span>
+                                <span class="tag is-info is-light is-rounded has-text-weight-semibold is-tabular-nums">
+                                    <i class="fas fa-star mr-1" aria-hidden="true"></i>{{ task.points }} b.
+                                </span>
+                                <h2 class="title is-5 mb-0 has-text-weight-bold">{{ task.title }}</h2>
                             </div>
-                            <p class="is-size-7 has-text-grey mb-0 pt-2" style="border-top: 1px dashed rgba(72, 199, 142, 0.4);">
-                                <i class="fas fa-info-circle pr-1"></i> Nahráním nového souboru níže stávající řešení <strong>nahradíš</strong>.
-                            </p>
                         </div>
-                    {% else %}
-                        <div class="p-3 mb-4" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 0.5rem;">
-                            <p class="is-size-7 has-text-grey mb-0">
-                                <i class="fas fa-exclamation-circle pr-1 has-text-grey-light"></i> Pro tuto úlohu zatím nemáš nahráno žádné řešení.
-                            </p>
-                        </div>
-                    {% endif %}
 
-                    <div>
-                        {% crispy form %}
-                    </div>
-                </div>
-            </div>
-        {% endfor %}
+                        <div class="card-content p-5">
+                            {% if submission %}
+                                <div class="p-4 mb-4 notification is-success is-light">
+                                    <div class="is-flex is-justify-content-between is-align-items-center is-flex-wrap-wrap is-gap-3 mb-2">
+                                        <div class="is-flex is-align-items-center">
+                                            <span class="icon is-medium mr-3 is-flex-shrink-0">
+                                                <i class="fas fa-check-circle fa-lg" aria-hidden="true"></i>
+                                            </span>
+                                            <div>
+                                                <p class="mb-0 has-text-weight-bold">
+                                                    Řešení je odevzdáno
+                                                </p>
+                                                <p class="is-size-7 mb-0">
+                                                    Soubor: <a href="{% url 'core:submission_download' submission.pk %}" target="_blank" rel="noopener" class="has-text-weight-semibold">{{ submission.file|filename }}</a>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {% if can_delete %}
+                                            <div class="is-flex-shrink-0">
+                                                <a class="button is-danger is-outlined is-small is-rounded" href="{% url 'core:solution_submit_delete' submission.id %}">
+                                                    <span class="icon is-small"><i class="fas fa-trash-alt" aria-hidden="true"></i></span>
+                                                    <span>Zrušit odevzdání</span>
+                                                </a>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <p class="is-size-7 mb-0 pt-2">
+                                        <i class="fas fa-info-circle mr-1" aria-hidden="true"></i> Nahráním nového souboru níže stávající řešení <strong>nahradíš</strong>.
+                                    </p>
+                                </div>
+                            {% else %}
+                                <div class="ks-empty-state p-3 mb-4 has-text-left">
+                                    <p class="is-size-7 mb-0">
+                                        <i class="fas fa-file-circle-question mr-1" aria-hidden="true"></i> Pro tuto úlohu zatím nemáš nahráno žádné řešení.
+                                    </p>
+                                </div>
+                            {% endif %}
+
+                            <div>
+                                <form method="post" action="{% url 'core:solution_submit' %}?task_id={{ task.pk }}" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    <div class="columns is-multiline is-align-items-flex-end">
+                                        <div class="column is-12-tablet is-9-desktop">
+                                            <div class="field">
+                                                <p class="label">Vyber soubor s řešením</p>
+                                                <div class="file is-link has-name is-fullwidth">
+                                                    <label class="file-label">
+                                                        <input class="file-input" type="file" id="id_file_{{ task.pk }}" name="file_{{ task.pk }}" accept="application/pdf,.pdf" required>
+                                                        <span class="file-cta">
+                                                            <span class="file-icon">
+                                                                <i class="fas fa-upload" aria-hidden="true"></i>
+                                                            </span>
+                                                            <span class="file-label">Vybrat PDF soubor…</span>
+                                                        </span>
+                                                        <span class="file-name">Nebyl vybrán žádný soubor</span>
+                                                    </label>
+                                                </div>
+                                                {% for error in form.errors.values %}
+                                                    {% for msg in error %}
+                                                        <p class="help is-danger" role="alert">{{ msg }}</p>
+                                                    {% endfor %}
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        <div class="column is-12-tablet is-3-desktop">
+                                            <button type="submit" class="button is-link is-fullwidth">Nahrát řešení</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </noscript>
+        </div>
     </div>
 
     <div class="column is-4-desktop is-12-tablet">
         <div style="position: sticky; top: 1.5rem;">
-            <div class="box p-5" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                <h4 class="title is-5 mb-4">
-                    <i class="fas fa-info-circle has-text-link pr-2"></i> Pokyny k odesílání
-                </h4>
+            <div class="box p-5">
+                <h2 class="title is-5 mb-4">
+                    <i class="fas fa-info-circle has-text-link pr-2" aria-hidden="true"></i> Pokyny k odesílání
+                </h2>
 
                 <div class="content is-size-6">
                     <div class="is-flex is-align-items-flex-start mb-3">
-                        <span class="icon has-text-danger mr-2 mt-1"><i class="fas fa-file-pdf"></i></span>
+                        <span class="icon has-text-danger mr-2 mt-1"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
                         <div>
                             <strong>Formát PDF</strong>
-                            <p class="is-size-7 has-text-grey mb-0">Soubory odevzdávej ve formátu PDF (max. <strong>2 MB</strong> na úlohu).</p>
+                            <p class="is-size-7 ks-text-muted mb-0">Soubory odevzdávej ve formátu PDF (max. <strong>2 MB</strong> na úlohu).</p>
                         </div>
                     </div>
 
                     <div class="is-flex is-align-items-flex-start mb-3">
-                        <span class="icon has-text-link mr-2 mt-1"><i class="fas fa-file-alt"></i></span>
+                        <span class="icon has-text-link mr-2 mt-1"><i class="fas fa-file-alt" aria-hidden="true"></i></span>
                         <div>
                             <strong>Samostatné soubory</strong>
-                            <p class="is-size-7 has-text-grey mb-0">Každá úloha se odevzdává v samostatném souboru.</p>
+                            <p class="is-size-7 ks-text-muted mb-0">Každá úloha se odevzdává v samostatném souboru.</p>
                         </div>
                     </div>
 
                     <div class="is-flex is-align-items-flex-start mb-3">
-                        <span class="icon has-text-info mr-2 mt-1"><i class="fas fa-laptop"></i></span>
+                        <span class="icon has-text-info mr-2 mt-1"><i class="fas fa-laptop" aria-hidden="true"></i></span>
                         <div>
                             <strong>Digitální dokument</strong>
-                            <p class="is-size-7 has-text-grey mb-0">Zdrojem PDF musí být elektronický dokument. Naskenovaná a ofocená řešení nemusí být přijata.</p>
+                            <p class="is-size-7 ks-text-muted mb-0">Zdrojem PDF musí být elektronický dokument. Naskenovaná a ofocená řešení nemusí být přijata.</p>
                         </div>
                     </div>
 
                     <div class="is-flex is-align-items-flex-start mb-4">
-                        <span class="icon has-text-warning mr-2 mt-1"><i class="fas fa-sync-alt"></i></span>
+                        <span class="icon has-text-warning mr-2 mt-1"><i class="fas fa-sync-alt" aria-hidden="true"></i></span>
                         <div>
                             <strong>Možnost opravy</strong>
-                            <p class="is-size-7 has-text-grey mb-0">Až do termínu uzávěrky můžeš své řešení kdykoliv nahradit novou verzí.</p>
+                            <p class="is-size-7 ks-text-muted mb-0">Až do termínu uzávěrky můžeš své řešení kdykoliv nahradit novou verzí.</p>
                         </div>
                     </div>
                 </div>
 
-                <div class="p-3 has-background-white-bis" style="border-radius: 0.5rem; border: 1px solid #e2e8f0;">
+                <div class="notification is-info is-light p-3 mb-0">
                     <p class="is-size-7 mb-0">
-                        <i class="fas fa-question-circle pr-1 has-text-link"></i> Něco se nepovedlo? Napiš nám na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-semibold has-text-link">ksicht@natur.cuni.cz</a>.
+                        <i class="fas fa-question-circle mr-1" aria-hidden="true"></i> Něco se nepovedlo? Napiš nám na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-semibold">ksicht@natur.cuni.cz</a>.
                     </p>
                 </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block after_body %}
+    {{ upload_island_data|json_script:"upload-island-data" }}
+    {% render_bundle 'island_upload' %}
 {% endblock %}
