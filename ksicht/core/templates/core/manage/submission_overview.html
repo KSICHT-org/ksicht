@@ -1,72 +1,23 @@
 {% extends "page.html" %}
+{% load render_bundle from webpack_loader %}
 
+{% block before_headline %}
+    {% include "core/includes/organizer_breadcrumb.html" with grade=grade series=series current="Odevzdaná řešení" %}
+{% endblock %}
 {% block headline %}Přehled odevzdaných řešení{% endblock %}
-{% block header_sub %}<h3 class="subtitle">{{ series}} ročníku {{ grade }}</h3>{% endblock %}
+{% block header_sub %}<p class="subtitle">{{ series }} ročníku {{ grade }}</p>{% endblock %}
 
 {% block article %}
     <form method="post" action=".">
         {% csrf_token %}
-        {{ form.management_form }}
-
-        <div class="columns">
-            <div class="column is-12-mobile is-8-desktop">
-                <div class="table-container">
-                    <table class="table is-striped is-hoverable is-fullwidth is-bordered is-narrow">
-                        <thead>
-                            <tr>
-                                <th rowspan="2" class="is-size-6 has-text-right" style="width: 100%">Řešitel</th>
-                                <th colspan="5" class="is-size-6 has-text-centered">Úloha</th>
-                                <th rowspan="2" class="is-size-6" style="max-width: 200px">Akce</th>
-                            </tr>
-                            <tr>
-                                <th style="width: 40px" class="has-text-centered">1.</th>
-                                <th style="width: 40px" class="has-text-centered">2.</th>
-                                <th style="width: 40px" class="has-text-centered">3.</th>
-                                <th style="width: 40px" class="has-text-centered">4.</th>
-                                <th style="width: 40px" class="has-text-centered">5.</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for f in form.forms %}
-                            <tr>
-                                <th class="is-size-6 has-text-right">{{ f.participant_obj.get_full_name }}</th>
-                                {% for field in f %}
-                                    {% if not field.is_hidden %}
-                                        <td class="has-text-centered">{{ field }}</td>
-                                    {% endif %}
-                                {% endfor %}
-                                <td>
-                                    {{ f.participant }}
-                                    <a class="button is-small mark-all-button">Označit vše</a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <div class="has-background-white" style="position: sticky; bottom: 0; padding: 1rem 0; z-index: 10; border-top: 1px solid #eee; display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1rem; box-shadow: 0 -10px 15px -10px rgba(0, 0, 0, 0.05);">
-            <button type="submit" class="button is-primary is-medium">Uložit</button>
-        </div>
+        <div id="submission-matrix-island"></div>
+        <noscript>
+            <div class="notification is-warning is-light">Pro správu odevzdaných řešení zapněte JavaScript.</div>
+        </noscript>
     </form>
 {% endblock %}
 
 {% block after_body %}
-<script>
-var markAllButtons = document.querySelectorAll(".mark-all-button");
-
-markAllButtons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-        var checkboxes = this.parentElement.parentElement.querySelectorAll("input[type=checkbox]:not(:disabled)");
-
-        checkboxes.forEach(function (cb) {
-            if (!cb.checked) {
-                cb.checked = ! cb.checked;
-            }
-        })
-    });
-})
-</script>
+    {{ matrix_island_data|json_script:"matrix-island-data" }}
+    {% render_bundle 'island_submissions' %}
 {% endblock %}

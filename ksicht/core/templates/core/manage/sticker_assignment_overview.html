@@ -1,34 +1,75 @@
 {% extends "page.html" %}
 {% load stickers %}
 
+{% block before_headline %}
+    {% include "core/includes/organizer_breadcrumb.html" with grade=object.grade series=object current="Přehled nálepek" %}
+{% endblock %}
 {% block headline %}Přehled přiřazených nálepek{% endblock %}
-{% block header_sub %}<h3 class="subtitle">pro ročník {{ object.grade }}</h3>{% endblock %}
+{% block header_sub %}<p class="subtitle">{{ object }} ročníku {{ object.grade }}</p>{% endblock %}
 
 {% block article %}
-    <div class="mb-5 is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center is-gap-2">
-        <p class="is-size-7 has-text-grey">
-            <span class="tag is-dark is-small"><b>X</b></span> automaticky přiřazená &emsp;
-            <span class="tag is-link is-small"><b>X</b></span> ručně přiřazená &emsp;
-            <span class="tag is-danger is-small"><b>X</b></span> přidána po zveřejnění výsledků &emsp;
-            <span class="tag is-dark is-small is-light"><b>X</b></span>
-            <span class="tag is-link is-small is-light"><b>X</b></span>
-            <span class="tag is-danger is-small is-light"><b>X</b></span> již udělená (porušuje limit přiřazení) &emsp;
-        </p>
-        
-        <form method="post" action="{% url 'core:series_sticker_assignment_overview' grade_id=object.grade_id pk=object.id %}" onsubmit="return confirm('{% if object.results_published %}POZOR: Výsledky této série jsou již zveřejněny! Přepočítání může přidat nové nálepky účastníkům. Opravdu chcete pokračovat?{% else %}Opravdu chcete přepočítat automatické nálepky pro tuto sérii?{% endif %}');">
-            {% csrf_token %}
-            <button type="submit" class="button {% if object.results_published %}is-danger{% else %}is-warning{% endif %} is-small">
-                <span class="icon is-small"><i class="fas fa-sync-alt"></i></span>
-                <span>Přepočítat nálepky</span>
-            </button>
-        </form>
+    <div class="mb-5 is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center is-gap-3">
+        <ul class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-3 is-size-7 ks-text-muted" aria-label="Legenda stavů nálepek">
+            <li class="is-inline-flex is-align-items-center is-gap-1">
+                <span class="tag ks-sticker ks-sticker--auto is-small"><span class="ks-sticker__nr" aria-hidden="true">X</span></span>
+                <span>automaticky přiřazená</span>
+            </li>
+            <li class="is-inline-flex is-align-items-center is-gap-1">
+                <span class="tag ks-sticker ks-sticker--manual is-small"><span class="ks-sticker__nr" aria-hidden="true">X</span></span>
+                <span>ručně přiřazená</span>
+            </li>
+            <li class="is-inline-flex is-align-items-center is-gap-1">
+                <span class="tag ks-sticker ks-sticker--post-publish is-small"><span class="ks-sticker__nr" aria-hidden="true">X</span></span>
+                <span>po zveřejnění výsledků</span>
+            </li>
+            <li class="is-inline-flex is-align-items-center is-gap-1">
+                <span class="tag ks-sticker ks-sticker--over-limit is-small"><span class="ks-sticker__nr" aria-hidden="true">X</span></span>
+                <span>již udělená (porušuje limit)</span>
+            </li>
+        </ul>
+
+        <div class="is-flex is-align-items-center is-gap-2">
+            <details class="ks-info-popover">
+                <summary class="button is-small is-light" aria-label="Co dělá tlačítko Přepočítat nálepky">
+                    <span class="icon is-small"><i class="fas fa-circle-info" aria-hidden="true"></i></span>
+                </summary>
+                <div class="ks-info-popover__panel is-size-7" role="note">
+                    <p class="mb-2">
+                        <strong>Přepočet nálepek</strong> vyhodnotí automatické nálepky celé série podle aktuálního bodování a odevzdání.
+                    </p>
+                    <p class="mb-0">
+                        {% if object.results_published %}
+                            Tlačítko je <strong class="has-text-danger">červené</strong>, protože výsledky už jsou zveřejněny a dopisy s nálepkami mohly být odeslány. Přepočet může nálepky přidat nebo odebrat v systému, aniž by se to projevilo v odeslaných obálkách.
+                        {% else %}
+                            Tlačítko je <strong class="has-text-link">modré</strong>, protože výsledky zatím nejsou zveřejněny a přepočet je bezpečný. Po zveřejnění výsledků se změní na červené (dopisy už mohly být odeslány).
+                        {% endif %}
+                    </p>
+                </div>
+            </details>
+
+            <form method="post" action="{% url 'core:series_sticker_assignment_overview' grade_id=object.grade_id pk=object.id %}" onsubmit="return confirm('{% if object.results_published %}POZOR: Výsledky této série jsou již zveřejněny a dopisy mohly být odeslány! Přepočítání může přidat nebo odebrat nálepky v systému bez odrazu v odeslané poště. Opravdu chcete pokračovat?{% else %}Opravdu chcete přepočítat automatické nálepky pro tuto sérii?{% endif %}');">
+                {% csrf_token %}
+                <button type="submit" class="button {% if object.results_published %}is-danger{% else %}is-link{% endif %} is-outlined is-small">
+                    <span class="icon is-small"><i class="fas fa-sync-alt" aria-hidden="true"></i></span>
+                    <span>Přepočítat nálepky</span>
+                </button>
+            </form>
+        </div>
     </div>
     <div class="table-container">
         <table class="table is-fullwidth sticker-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="has-text-right">Řešitel</th>
+                    <th scope="col">Nálepky</th>
+                </tr>
+            </thead>
             <tbody>
                 {% for application, data in results.items %}
                 <tr>
-                    <td class="is-size-5 has-text-right has-text-weight-bold">{{ application.participant.get_full_name }}</td>
+                    <th scope="row" class="has-text-right has-text-weight-bold">
+                        <a href="{% url 'core:organizer_participant_detail' pk=application.participant_id %}">{{ application.participant.get_full_name }}</a>
+                    </th>
                     <td>
                         <div class="tag-list">
                             {% for s, grayed, label, after_pub in data.eligible %}
@@ -41,6 +82,10 @@
                             {% endif %}
                         </div>
                     </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="ks-text-muted has-text-centered py-5">Žádní přihlášení řešitelé v tomto ročníku.</td>
                 </tr>
                 {% endfor %}
             </tbody>

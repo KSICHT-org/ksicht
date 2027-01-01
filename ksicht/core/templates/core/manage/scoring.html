@@ -1,81 +1,81 @@
 {% extends "page.html" %}
-{% load crispy_forms_tags %}
+{% load render_bundle from webpack_loader %}
 
-{% block head %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.slim.min.js"></script>
+{% block before_headline %}
+    {% include "core/includes/organizer_breadcrumb.html" with grade=task.series.grade series=task.series current="Bodování: "|add:task.title %}
 {% endblock %}
-
 {% block headline %}Bodování úlohy „{{ task }}“{% endblock %}
 {% block header_sub %}
-<h3 class="subtitle">ze {{ task.series }} ročníku {{ task.series.grade }}, maximální skóre: <strong>{{ task.points }} bodů</strong></h3>
+<p class="subtitle">ze {{ task.series }} ročníku {{ task.series.grade }}, maximální skóre: <strong>{{ task.points }} bodů</strong></p>
 {% endblock %}
 
 {% block article %}
-
-    {% if form.forms|length > 0 %}
-        <form method="post" action=".">
-            {% csrf_token %}
-            {{ form.management_form }}
-
-            <div class="columns">
-                <div class="column is-12-mobile">
-                    <div class="table-container">
-                        <table class="table is-fullwidth is-striped is-hoverable">
+    <form method="post" action=".">
+        {% csrf_token %}
+        <div id="scoring-island">
+            {% if form.forms|length > 0 %}
+                <noscript>
+                    {{ form.management_form }}
+                    <div class="notification is-info is-light mb-4">
+                        JavaScript je vypnutý. Zobrazuje se základní verze bodovacího formuláře bez vyhledávání a filtrování.
+                    </div>
+                    <div class="table-container" tabindex="0" role="region" aria-label="Bodování řešitelů">
+                        <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
                             <thead>
                                 <tr>
-                                    <th class="is-size-6 has-text-right" style="min-width: 200px;">Řešitel</th>
-                                    <th class="is-size-6" style="min-width: 100px;">Skóre</th>
-                                    <th class="is-size-6" style="width: 100%">Nálepky</th>
+                                    <th scope="col">Řešitel</th>
+                                    <th scope="col">Skóre</th>
+                                    <th scope="col">Nálepky</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for f in form.forms %}
                                 <tr>
-                                    <th class="is-size-5 has-text-right" style="white-space: nowrap;">{{ f.instance.application.participant.get_full_name }}{{ f.id }}</th>
-                                    <td>
-                                        <div class="field">
-                                            <div class="control">
-                                                {{ f.score|as_crispy_field }}
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="field">
-                                            <div class="control">
-                                                {{ f.stickers }}
-                                            </div>
-                                        </div>
-                                    </td>
+                                    <th scope="row">{{ f.instance.application.participant.get_full_name }}{{ f.id }}</th>
+                                    <td>{{ f.score }}{{ f.score.errors }}</td>
+                                    <td>{{ f.stickers }}{{ f.stickers.errors }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
-
-                    <div class="has-background-white" style="position: sticky; bottom: 0; padding: 1rem 0; z-index: 10; border-top: 1px solid #eee; display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: 1rem; box-shadow: 0 -10px 15px -10px rgba(0, 0, 0, 0.05);">
-                        <button type="submit" name="recalculate_stickers" class="button {% if task.series.results_published %}is-danger{% else %}is-warning{% endif %}" onclick="return confirm('{% if task.series.results_published %}POZOR: Výsledky této série jsou již zveřejněny! Přepočítání může přidat nové nálepky účastníkům. Opravdu chcete pokračovat?{% else %}Opravdu chcete uložit hodnocení a přepočítat automatické nálepky pro tuto sérii?{% endif %}');">
-                            <span class="icon"><i class="fas fa-sync-alt"></i></span>
-                            <span>Uložit a přepočítat nálepky</span>
-                        </button>
-                        <button type="submit" class="button is-primary">
-                            <span class="icon"><i class="fas fa-save"></i></span>
-                            <span>Uložit</span>
-                        </button>
+                    <div class="ks-sticky-bar">
+                        <div class="ks-sticky-bar__inner">
+                            <p class="is-size-7 mb-0">
+                                {% if task.series.results_published %}
+                                    Výsledky této série jsou již zveřejněny a dopisy mohly být odeslány. Tlačítko <strong>„Uložit a přepočítat nálepky“</strong> je <strong class="has-text-danger">červené</strong>, protože přepočet může přidat nebo odebrat nálepky v systému, aniž by se to projevilo v odeslaných obálkách.
+                                {% else %}
+                                    Uložení automaticky přepočítá nálepky této série.
+                                {% endif %}
+                            </p>
+                            <div class="ks-sticky-bar__actions">
+                                {% if task.series.results_published %}
+                                    <button type="submit" name="recalculate_stickers" class="button is-outlined is-danger">
+                                        <span class="icon" aria-hidden="true"><i class="fas fa-sync-alt"></i></span>
+                                        <span>Uložit a přepočítat nálepky</span>
+                                    </button>
+                                {% endif %}
+                                <button type="submit" class="button is-primary">
+                                    <span class="icon" aria-hidden="true"><i class="fas fa-save"></i></span>
+                                    <span>Uložit</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
+                </noscript>
+            {% else %}
+                <div class="ks-empty-state">
+                    <div class="ks-empty-state__icon" aria-hidden="true">
+                        <i class="fas fa-inbox fa-2x"></i>
+                    </div>
+                    <p class="is-size-5 mb-0">Pro tuto úlohu nikdo žádné řešení <strong>neodevzdal</strong>, takže není co bodovat.</p>
                 </div>
-            </div>
-
-        </form>
-    {% else %}
-        <article class="message is-warning is-size-5">
-            <div class="message-body">
-                <p>Pro tuto sérii nikdo žádné řešení <strong>neodevzdal</strong>, takže bohužel není co bodovat.</p>
-            </div>
-        </article>
-    {% endif %}
+            {% endif %}
+        </div>
+    </form>
 {% endblock %}
 
 {% block after_body %}
-{{ form.media.css }}
-{{ form.media.js }}
+    {{ scoring_island_data|json_script:"scoring-island-data" }}
+    {% render_bundle 'island_scoring' %}
 {% endblock %}
