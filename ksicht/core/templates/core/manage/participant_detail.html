@@ -134,14 +134,14 @@
         </div>
 
         {# Tab 1: Grades, submissions & stickers (current grade and its active/current series expanded) #}
-        {% include "core/organizers/participant_tabs/rocniky.html" %}
-        {% include "core/organizers/participant_tabs/akce.html" %}
+        {% include "core/organizers/user_tabs/grades.html" %}
+        {% include "core/organizers/user_tabs/events.html" %}
         {% if user.is_superuser and participant %}
-            {% include "core/organizers/participant_tabs/ucet.html" %}
+            {% include "core/organizers/user_tabs/account.html" %}
         {% endif %}
         {% if user.is_superuser %}
-            {% include "core/organizers/participant_tabs/opravneni.html" %}
-            {% include "core/organizers/participant_tabs/historie.html" %}
+            {% include "core/organizers/user_tabs/permissions.html" %}
+            {% include "core/organizers/user_tabs/history.html" %}
         {% endif %}
         <div id="profile-sticky-bar" class="ks-sticky-bar is-hidden">
             <div id="staged-save-error" class="notification is-danger is-light is-hidden py-2 px-3 mb-2 is-size-7" role="alert"></div>
@@ -162,5 +162,5 @@
 {% endblock %}
 
 {% block after_body %}
-{% include "core/organizers/participant_scripts.html" %}
+{% include "core/organizers/user_scripts.html" %}
 {% endblock %}
