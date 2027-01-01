@@ -1,0 +1,239 @@
+{% extends "page.html" %}
+{% load render_bundle from webpack_loader %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">Školy</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">{% if kind == 'duplicates' %}Sloučit duplicitní školy{% else %}Zkontrolovat „Jiná škola“{% endif %}</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}{% if kind == 'duplicates' %}Sloučení duplicitních škol{% else %}Kontrola uživatelem zadané školy{% endif %}{% endblock %}
+
+{% block article %}
+    {% if merge_error %}
+        <div class="notification is-danger is-light mb-4" role="alert">{{ merge_error }}</div>
+    {% endif %}
+
+    <div class="columns is-variable is-5">
+        <div class="column is-5-desktop is-12-tablet">
+            {% if kind == 'duplicates' %}
+                <div class="box">
+                    <h2 class="title is-5 mb-3">Školy ve skupině ({{ source_schools|length }})</h2>
+                    <p class="is-size-7 ks-text-muted mb-3">Vyberte vpravo cílovou školu, která zůstane zachována. Účastníci z ostatních škol se k ní převedou a ostatní záznamy se smažou.</p>
+                    {% for s in source_schools %}
+                        <div class="mb-3 pb-3" {% if not forloop.last %}style="border-bottom: 1px solid var(--ksicht-border);"{% endif %}>
+                            <div class="has-text-weight-semibold">{{ s.label }}</div>
+                            {% if s.display_name %}<div class="is-size-7 ks-text-muted">{{ s.full_name }}</div>{% endif %}
+                            <div class="is-size-7">{% if s.street %}{{ s.street }}, {% endif %}{{ s.zip_code }} {{ s.city }}</div>
+                            <div class="is-size-7 ks-text-muted mt-1">
+                                {{ s.country|upper }} · {{ s.get_school_category_display }}{% if s.external_id %} · {{ s.external_id }}{% endif %} · {{ s.participant_count }} účastníků
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                {% if variant_groups|length > 1 %}
+                    <div class="box mb-4">
+                        <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-2">
+                            <h2 class="title is-5 mb-0">Varianty ve skupině ({{ variant_groups|length }})</h2>
+                            <span class="is-size-7 ks-text-muted">Vybrané varianty se sloučí najednou; neduplicity odškrtněte.</span>
+                        </div>
+                        {% for vg in variant_groups %}
+                            <label class="checkbox is-flex is-align-items-flex-start is-gap-2 mb-2 ml-0">
+                                <input type="checkbox" class="js-variant-cb" value="{{ vg.key }}" data-count="{{ vg.count }}" checked style="margin-top: 0.25rem;">
+                                <span>
+                                    <span class="has-text-weight-semibold">{{ vg.name }}</span>
+                                    <span class="is-size-7 ks-text-muted is-block">{{ vg.city|default:"–" }}{% if vg.street %} · {{ vg.street }}{% endif %} · {{ vg.count }}× účastník</span>
+                                </span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="box mb-4">
+                        <h2 class="title is-5 mb-3">Údaje od účastníků ({{ participants|length }})</h2>
+                        <dl class="is-size-6">
+                            <dt class="is-size-7 has-text-weight-semibold ks-text-muted">Název školy</dt>
+                            <dd class="mb-2 has-text-weight-semibold">{{ raw_name }}</dd>
+                            <dt class="is-size-7 has-text-weight-semibold ks-text-muted">Ulice</dt>
+                            <dd class="mb-2">{{ raw_street|default:"–" }}</dd>
+                            <dt class="is-size-7 has-text-weight-semibold ks-text-muted">PSČ a obec</dt>
+                            <dd class="mb-2">{{ raw_zip }} {{ raw_city|default:"–" }}</dd>
+                            <dt class="is-size-7 has-text-weight-semibold ks-text-muted">Stát</dt>
+                            <dd>{{ country|upper }}</dd>
+                        </dl>
+                    </div>
+                {% endif %}
+
+                <div class="box">
+                    <h3 class="title is-6 mb-2">Dotčení účastníci ({{ participants|length }})</h3>
+                    <ul class="is-size-7">
+                        {% for p in participants|slice:":20" %}
+                            <li class="mb-1">
+                                <a href="{% url 'core:organizer_participant_detail' pk=p.pk %}">{{ p.get_full_name }}</a>
+                                <span class="ks-text-muted">({{ p.user.email }})</span>
+                            </li>
+                        {% endfor %}
+                        {% if participants|length > 20 %}
+                            <li class="ks-text-muted">… a dalších {{ participants|length|add:"-20" }} účastníků.</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="column is-7-desktop is-12-tablet">
+            <div class="box mb-4">
+                <h2 class="title is-5 mb-3">
+                    {% if kind == 'duplicates' %}Sloučit do vybrané školy{% else %}Sloučit s existující školou{% endif %}
+                </h2>
+                <form method="post" class="js-review-submit-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="mode" value="merge">
+                    <input type="hidden" name="norm_city" value="{{ norm_city }}">
+                    <input type="hidden" name="norm_name" value="{{ norm_name }}">
+                    <input type="hidden" name="school_ids" value="{{ school_ids }}">
+                    <input type="hidden" name="from" value="{{ back_view }}">
+                    {% for it in item_params %}<input type="hidden" name="item" value="{{ it }}">{% endfor %}
+                    <div class="js-variant-hidden"></div>
+                    {% if variant_groups|length > 1 %}<input type="hidden" name="variant_picker_present" value="1">{% endif %}
+
+                    {% if kind == 'duplicates' %}
+                        <div class="field mb-3">
+                            <span class="label is-small">Vyberte cílovou školu k zachování</span>
+                            {% for s in source_schools %}
+                                <label class="radio is-flex is-align-items-flex-start is-gap-2 mb-2 ml-0">
+                                    <input type="radio" name="candidate_id" value="{{ s.pk }}" {% if forloop.first %}checked{% endif %} style="margin-top: 0.25rem;">
+                                    <span>
+                                        <span class="has-text-weight-semibold">{{ s.label }}</span>
+                                        <span class="is-size-7 ks-text-muted is-block">{% if s.street %}{{ s.street }}, {% endif %}{{ s.zip_code }} {{ s.city }} · {{ s.participant_count }} účastníků</span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {% if candidates %}
+                            <div class="field mb-3">
+                                <span class="label is-small">Navržené shody z databáze</span>
+                                {% for c in candidates %}
+                                    <label class="radio is-flex is-align-items-flex-start is-gap-2 mb-2 ml-0">
+                                        <input type="radio" name="candidate_id" value="{{ c.school.pk }}" style="margin-top: 0.25rem;">
+                                        <span>
+                                            <span class="has-text-weight-semibold">{{ c.school.label }}</span>
+                                            <span class="tag is-info is-light is-small is-rounded ml-1">{{ c.score }} %</span>
+                                            <span class="is-size-7 ks-text-muted is-block">{{ c.school.city }}{% if c.school.street %} · {{ c.school.street }}{% endif %}</span>
+                                        </span>
+                                    </label>
+                                {% endfor %}
+                                <label class="radio is-flex is-align-items-center is-gap-2 ml-0">
+                                    <input type="radio" name="candidate_id" value="" checked>
+                                    <span class="is-size-7 ks-text-muted">Použít školu vybranou níže</span>
+                                </label>
+                            </div>
+                        {% endif %}
+
+                        <div class="field">
+                            <label class="label is-small" for="id_target_school_search">Nebo vyhledejte jinou školu v databázi</label>
+                            {{ selector_html }}
+                        </div>
+                    {% endif %}
+
+                    <div class="buttons mt-4">
+                        <button type="submit" class="button is-small is-primary" onclick="return confirm('{% if kind == 'duplicates' %}Opravdu sloučit ostatní školy do vybrané a smazat duplicity?{% else %}Přiřadit účastníky k vybrané škole?{% endif %}');">
+                            <span class="icon is-small"><i class="fas fa-object-group" aria-hidden="true"></i></span>
+                            <span>{% if kind == 'duplicates' %}Sloučit školy{% else %}Sloučit s vybranou školou{% endif %}</span>
+                        </button>
+                        <a href="{{ back_url }}" class="button is-small is-light">Zpět</a>
+                    </div>
+                </form>
+            </div>
+
+            {% if kind == 'pending' and create_form %}
+                <div class="box">
+                    <h2 class="title is-5 mb-3">Nebo vytvořit novou školu v databázi</h2>
+                    <form method="post" class="js-review-submit-form" novalidate>
+                        {% csrf_token %}
+                        <input type="hidden" name="mode" value="create">
+                        <input type="hidden" name="norm_city" value="{{ norm_city }}">
+                        <input type="hidden" name="norm_name" value="{{ norm_name }}">
+                        <input type="hidden" name="from" value="{{ back_view }}">
+                        {% for it in item_params %}<input type="hidden" name="item" value="{{ it }}">{% endfor %}
+                        <div class="js-variant-hidden"></div>
+                    {% if variant_groups|length > 1 %}<input type="hidden" name="variant_picker_present" value="1">{% endif %}
+
+                        {% if create_form.non_field_errors %}
+                            <div class="notification is-danger is-light mb-3">
+                                {% for err in create_form.non_field_errors %}<p class="mb-0">{{ err }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="columns is-multiline">
+                            {% for field in create_form.visible_fields %}
+                                <div class="column is-6-desktop is-12-tablet">
+                                    {% if field.field.widget.input_type == 'checkbox' %}
+                                        <label class="checkbox mt-2">
+                                            {{ field }}
+                                            <span>{{ field.label }}</span>
+                                        </label>
+                                    {% else %}
+                                        <div class="field">
+                                            <label class="label is-small" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="has-text-danger" aria-hidden="true">*</span>{% endif %}</label>
+                                            <div class="control">
+                                                {% if field.field.widget.input_type == 'select' %}
+                                                    <div class="select is-small is-fullwidth">{{ field }}</div>
+                                                {% else %}
+                                                    {{ field }}
+                                                {% endif %}
+                                            </div>
+                                            {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="buttons mt-3">
+                            <button type="submit" class="button is-small is-success" onclick="return confirm('Vytvořit novou školu a přiřadit k ní vybrané účastníky?');">
+                                <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                <span>Vytvořit školu a přiřadit (<span class="js-selected-count">{{ participants|length }}</span>)</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block after_body %}
+    {% if kind == 'pending' %}
+        {% render_bundle 'island_school_selector' %}
+        {% if variant_groups|length > 1 %}
+            <script>
+                (function () {
+                    var cbs = Array.prototype.slice.call(document.querySelectorAll(".js-variant-cb"));
+                    function sync() {
+                        var checked = cbs.filter(function (c) { return c.checked; });
+                        var total = checked.reduce(function (acc, c) { return acc + Number(c.getAttribute("data-count") || 0); }, 0);
+                        document.querySelectorAll(".js-selected-count").forEach(function (el) { el.textContent = String(total); });
+                        document.querySelectorAll(".js-variant-hidden").forEach(function (box) {
+                            box.innerHTML = "";
+                            checked.forEach(function (c) {
+                                var inp = document.createElement("input");
+                                inp.type = "hidden";
+                                inp.name = "variant_keys";
+                                inp.value = c.value;
+                                box.appendChild(inp);
+                            });
+                        });
+                    }
+                    cbs.forEach(function (c) { c.addEventListener("change", sync); });
+                    sync();
+                })();
+            </script>
+        {% endif %}
+    {% endif %}
+{% endblock %}

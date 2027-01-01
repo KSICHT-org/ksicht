@@ -1,0 +1,126 @@
+{% extends "page.html" %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">Školy</a></li>
+            <li><a href="{{ import_url }}">Import škol</a></li>
+            <li><a href="{{ review_url }}">Porovnání</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">Potvrzení</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}Potvrzení změn importu škol{% endblock %}
+{% block header_sub %}
+    <p class="subtitle is-6 ks-text-muted mt-1">
+        Zdroj: {{ preview.origin_label }} ·
+        Upravené: {{ modified_items|length }} ·
+        Nové: {{ added_items|length }} ·
+        Ke skrytí: {{ missing_items|length }} ·
+        Beze změn: {{ preview.unchanged_count }}.
+    </p>
+{% endblock %}
+
+{% block article %}
+    <form method="post">
+        {% csrf_token %}
+
+        <section class="box mb-4">
+            <h2 class="title is-5 mb-3">Upravené školy ({{ modified_items|length }})</h2>
+            {% if modified_items %}
+                {% for item in modified_items %}
+                    <div class="mb-3 pb-3" {% if not forloop.last %}style="border-bottom: 1px solid var(--ksicht-border);"{% endif %}>
+                        <div class="has-text-weight-semibold mb-1">{{ item.label }} <span class="is-size-7 ks-text-muted">({{ item.country|upper }} · {{ item.city }})</span></div>
+                        <table class="table is-fullwidth is-narrow is-size-7 mb-0">
+                            <colgroup>
+                                <col style="width: 24%;">
+                                <col style="width: 38%;">
+                                <col style="width: 38%;">
+                            </colgroup>
+                            <tbody>
+                                {% for d in item.diffs %}
+                                    <tr>
+                                        <td class="has-text-weight-semibold">{{ d.label }}</td>
+                                        <td class="ks-text-muted">{{ d.old_display|default:"–" }}</td>
+                                        <td class="has-text-weight-semibold">{{ d.new_display|default:"–" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="is-size-7 ks-text-muted mb-0">Žádné vybrané položky.</p>
+            {% endif %}
+        </section>
+
+        <section class="box mb-4">
+            <h2 class="title is-5 mb-3">Nové školy ({{ added_items|length }})</h2>
+            {% if added_items %}
+                <div class="table-container mb-0">
+                    <table class="table is-fullwidth is-striped is-size-7 mb-0">
+                        <thead>
+                            <tr>
+                                <th>Název</th>
+                                <th>Stát</th>
+                                <th>Adresa</th>
+                                <th>Kategorie</th>
+                                <th>Kód</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in added_items %}
+                                <tr>
+                                    <td>
+                                        <div class="has-text-weight-semibold">{{ item.data.display_name|default:item.data.full_name }}</div>
+                                        {% if item.data.display_name %}<div class="ks-text-muted">{{ item.data.full_name }}</div>{% endif %}
+                                        {% if item.data.envelope_name %}<div class="ks-text-muted">Obálka: {{ item.data.envelope_name }}</div>{% endif %}
+                                    </td>
+                                    <td>{{ item.data.country|upper }}</td>
+                                    <td>{% if item.data.street %}{{ item.data.street }}, {% endif %}{{ item.data.zip_code }} {{ item.data.city }}</td>
+                                    <td>{{ item.category_display }}</td>
+                                    <td>{{ item.data.external_id|default:item.data.ico|default:"–" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="is-size-7 ks-text-muted mb-0">Žádné vybrané položky.</p>
+            {% endif %}
+        </section>
+
+        <section class="box mb-4">
+            <h2 class="title is-5 mb-3">Školy ke skrytí z nabídky ({{ missing_items|length }})</h2>
+            {% if missing_items %}
+                <ul class="is-size-7">
+                    {% for item in missing_items %}
+                        <li class="mb-1"><strong>{{ item.label }}</strong> · {{ item.country|upper }} · {{ item.city }}{% if item.external_id %} ({{ item.external_id }}){% endif %}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="is-size-7 ks-text-muted mb-0">Žádné vybrané položky.</p>
+            {% endif %}
+        </section>
+
+        <div class="ks-sticky-bar" role="region" aria-label="Potvrzení importu škol">
+            <div class="ks-sticky-bar__inner">
+                <span class="is-size-6 is-tabular-nums">
+                    Přidat: <strong>{{ added_items|length }}</strong> ·
+                    Upravit: <strong>{{ modified_items|length }}</strong> ·
+                    Skrýt: <strong>{{ missing_items|length }}</strong>
+                </span>
+                <div class="ks-sticky-bar__actions">
+                    <a href="{{ review_url }}" class="button is-small is-light">Zpět na porovnání</a>
+                    <button type="submit" name="cancel" value="1" class="button is-small is-light">Zrušit import</button>
+                    <button type="submit" class="button is-small is-primary">
+                        <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                        <span>Potvrdit a uložit</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}

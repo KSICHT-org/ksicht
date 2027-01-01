@@ -1,0 +1,320 @@
+{% extends "page.html" %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">Školy</a></li>
+            <li><a href="{{ import_url }}">Import škol</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">Porovnání</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}Porovnání importu škol{% endblock %}
+{% block header_sub %}
+    <p class="subtitle is-6 ks-text-muted mt-1">Zdroj: {{ preview.origin_label }} · Celkem {{ preview.total_rows }} řádků v souboru.</p>
+{% endblock %}
+
+{% block article %}
+    <div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center is-gap-3 mb-4">
+        <div class="is-flex is-flex-wrap-wrap is-gap-2 is-tabular-nums">
+            <a href="{{ section_urls.mod }}" class="tag is-link {% if section != 'mod' %}is-light{% endif %} is-medium js-import-nav" {% if section == 'mod' %}aria-current="true"{% endif %}>Upravené:<strong class="ml-1">{{ modified_visible|length }}{% if has_filters %} / {{ preview.modified|length }}{% endif %}</strong></a>
+            <a href="{{ section_urls.add }}" class="tag is-success {% if section != 'add' %}is-light{% endif %} is-medium js-import-nav" {% if section == 'add' %}aria-current="true"{% endif %}>Nové:<strong class="ml-1">{{ added_filtered_count }}{% if has_filters %} / {{ preview.added|length }}{% endif %}</strong></a>
+            <a href="{{ section_urls.miss }}" class="tag is-warning {% if section != 'miss' %}is-light{% endif %} is-medium js-import-nav" {% if section == 'miss' %}aria-current="true"{% endif %}>Chybí v souboru:<strong class="ml-1">{{ missing_visible|length }}{% if has_filters %} / {{ preview.missing|length }}{% endif %}</strong></a>
+            <a href="{{ section_urls.same }}" class="tag {% if section == 'same' %}is-dark{% else %}is-light{% endif %} is-medium js-import-nav" {% if section == 'same' %}aria-current="true"{% endif %}>Beze změn:<strong class="ml-1">{{ unchanged_visible|length }}{% if has_filters %} / {{ preview.unchanged_count }}{% endif %}</strong></a>
+        </div>
+    </div>
+
+    <form method="get" id="school-import-filter-form" class="box p-4 mb-4 is-shadowless">
+        {% if section %}<input type="hidden" name="section" value="{{ section }}">{% endif %}
+        <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+            <div class="control has-icons-left" style="flex: 1 1 220px; max-width: 24rem;">
+                <input type="search" name="q" value="{{ filter_q }}" class="input is-small" placeholder="Hledat název, obec nebo kód…" aria-label="Hledat v importu">
+                <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+            </div>
+            <div class="select is-small">
+                <select name="category" id="school-import-category" aria-label="Kategorie školy">
+                    <option value="">Všechny kategorie</option>
+                    {% for val, label in category_choices %}
+                        <option value="{{ val }}" {% if filter_category == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="button is-small is-link">Filtrovat</button>
+            {% if has_filters %}
+                <a href="{{ clear_url }}" class="button is-small is-light js-import-nav">Zrušit filtr</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <form method="post" id="school-import-apply-form" data-hidden-count="{{ hidden_selected_keys|length }}">
+        {% csrf_token %}
+        <input type="hidden" name="redirect_to" id="school-import-redirect-to" value="">
+        {% for key in hidden_selected_keys %}
+            <input type="hidden" name="apply_keys" value="{{ key }}">
+        {% endfor %}
+
+        {% if modified_visible and section != 'add' and section != 'miss' and section != 'same' %}
+            <section class="box mb-5">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+                    <h2 class="title is-5 mb-0">Upravené školy ({{ modified_visible|length }})</h2>
+                    <div class="buttons are-small mb-0">
+                        <button type="button" class="button is-light js-check-group" data-group="mod" data-checked="1">Vybrat vše</button>
+                        <button type="button" class="button is-light js-check-group" data-group="mod" data-checked="0">Zrušit výběr</button>
+                    </div>
+                </div>
+                {% for item in modified_visible %}
+                    <div class="mb-4 pb-3" {% if not forloop.last %}style="border-bottom: 1px solid var(--ksicht-border);"{% endif %}>
+                        <label class="checkbox is-flex is-align-items-center is-gap-2 mb-2">
+                            <input type="checkbox" name="apply_keys" value="{{ item.key }}" class="js-import-cb" data-group="mod" {% if item.key in preselected %}checked{% endif %}>
+                            <span class="has-text-weight-semibold">{{ item.label }}</span>
+                            <span class="is-size-7 ks-text-muted">{{ item.country|upper }} · {{ item.city }}{% if item.external_id %} · {{ item.external_id }}{% endif %}</span>
+                        </label>
+                        <div class="table-container mb-0">
+                            <table class="table is-fullwidth is-narrow is-size-7 mb-0">
+                                <colgroup>
+                                    <col style="width: 22%;">
+                                    <col style="width: 39%;">
+                                    <col style="width: 39%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>Pole</th>
+                                        <th>V naší databázi</th>
+                                        <th>V importu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for d in item.diffs %}
+                                        <tr>
+                                            <td class="has-text-weight-semibold">{{ d.label }}</td>
+                                            <td class="ks-text-muted">{{ d.old_display|default:"–" }}</td>
+                                            <td class="has-text-weight-semibold">{{ d.new_display|default:"–" }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        {% if added_visible and section != 'mod' and section != 'miss' and section != 'same' %}
+            <section class="box mb-5">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+                    <h2 class="title is-5 mb-0">Nové školy ({{ added_visible|length }})</h2>
+                    <div class="buttons are-small mb-0">
+                        <button type="button" class="button is-light js-check-group" data-group="add" data-checked="1">Vybrat vše</button>
+                        <button type="button" class="button is-light js-check-group" data-group="add" data-checked="0">Zrušit výběr</button>
+                    </div>
+                </div>
+                {% if added_truncated_count %}
+                    <p class="is-size-7 ks-text-muted mb-3">Zobrazeno prvních 100 z {{ added_filtered_count }} položek – použijte filtr výše pro upřesnění.</p>
+                {% endif %}
+                <div class="table-container mb-0">
+                    <table class="table is-fullwidth is-striped is-hoverable is-size-7 mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 2.5rem;"><span class="is-sr-only">Vybrat</span></th>
+                                <th>Název</th>
+                                <th>Stát</th>
+                                <th>Obec / PSČ</th>
+                                <th>Kategorie</th>
+                                <th>Kód</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in added_visible %}
+                                <tr>
+                                    <td class="has-text-centered" style="vertical-align: middle;">
+                                        <input type="checkbox" name="apply_keys" value="{{ item.key }}" class="js-import-cb" data-group="add" style="vertical-align: middle;" {% if item.key in preselected %}checked{% endif %} aria-label="Přidat {{ item.data.full_name }}">
+                                    </td>
+                                    <td>
+                                        <div class="has-text-weight-semibold">{{ item.data.display_name|default:item.data.full_name }}</div>
+                                        {% if item.data.display_name %}<div class="ks-text-muted">{{ item.data.full_name }}</div>{% endif %}
+                                        {% if item.data.street %}<div class="ks-text-muted">{{ item.data.street }}</div>{% endif %}
+                                    </td>
+                                    <td>{{ item.data.country|upper }}</td>
+                                    <td>{{ item.data.city }}{% if item.data.zip_code %} · {{ item.data.zip_code }}{% endif %}</td>
+                                    <td>{{ item.category_display }}</td>
+                                    <td>{{ item.data.external_id|default:item.data.ico|default:"–" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if missing_visible and section != 'mod' and section != 'add' and section != 'same' %}
+            <section class="box mb-5">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-2">
+                    <h2 class="title is-5 mb-0">Chybí v souboru ({{ missing_visible|length }})</h2>
+                    <div class="buttons are-small mb-0">
+                        <button type="button" class="button is-light js-check-group" data-group="miss" data-checked="1">Vybrat vše</button>
+                        <button type="button" class="button is-light js-check-group" data-group="miss" data-checked="0">Zrušit výběr</button>
+                    </div>
+                </div>
+                <p class="is-size-7 ks-text-muted mb-3">Tyto školy se v importu nenašly. Nikdy se automaticky nemažou – zaškrtnuté se pouze skryjí z nabídky.</p>
+                <div class="table-container mb-0">
+                    <table class="table is-fullwidth is-striped is-hoverable is-size-7 mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 2.5rem;"><span class="is-sr-only">Vybrat</span></th>
+                                <th>Škola</th>
+                                <th>Stát</th>
+                                <th>Obec</th>
+                                <th>Kategorie</th>
+                                <th>Kód</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in missing_visible %}
+                                <tr>
+                                    <td class="has-text-centered" style="vertical-align: middle;">
+                                        <input type="checkbox" name="apply_keys" value="{{ item.key }}" class="js-import-cb" data-group="miss" style="vertical-align: middle;" {% if item.key in preselected %}checked{% endif %} aria-label="Skrýt {{ item.label }}">
+                                    </td>
+                                    <td class="has-text-weight-semibold">{{ item.label }}</td>
+                                    <td>{{ item.country|upper }}</td>
+                                    <td>{{ item.city }}</td>
+                                    <td>{{ item.school_category_display }}</td>
+                                    <td>{{ item.external_id|default:"–" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if unchanged_visible and section == 'same' %}
+            <section class="box mb-5">
+                <h2 class="title is-5 mb-3">Beze změn ({{ unchanged_visible|length }})</h2>
+                <div class="table-container mb-0">
+                    <table class="table is-fullwidth is-striped is-hoverable is-size-7 mb-0">
+                        <thead>
+                            <tr>
+                                <th>Škola</th>
+                                <th>Stát</th>
+                                <th>Obec</th>
+                                <th>Kategorie</th>
+                                <th>Kód</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in unchanged_visible %}
+                                <tr>
+                                    <td>
+                                        <div class="has-text-weight-semibold">{{ item.label }}</div>
+                                        {% if item.label != item.full_name %}<div class="ks-text-muted">{{ item.full_name }}</div>{% endif %}
+                                    </td>
+                                    <td>{{ item.country|upper }}</td>
+                                    <td>{{ item.city }}</td>
+                                    <td>{{ item.school_category_display }}</td>
+                                    <td>{{ item.external_id|default:item.ico|default:"–" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if section == 'same' and not unchanged_visible or section != 'same' and not modified_visible and not added_visible and not missing_visible %}
+            <div class="box has-text-centered py-6">
+                {% if has_filters %}
+                    <p class="has-text-weight-semibold mb-2">Žádná položka neodpovídá filtru.</p>
+                    <a href="{{ clear_url }}" class="button is-small is-light">Zrušit filtr</a>
+                {% else %}
+                    <p class="has-text-weight-semibold mb-2">Všechny záznamy odpovídají databázi.</p>
+                    <p class="is-size-7 ks-text-muted mb-4">Žádné změny k provedení.</p>
+                    <a href="{{ back_url }}" class="button is-small is-link">Zpět na školy</a>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if section != 'same' and modified_visible or section != 'same' and added_visible or section != 'same' and missing_visible or hidden_selected_keys %}
+            <div class="ks-sticky-bar" role="region" aria-label="Pokračovat s vybranými změnami importu">
+                <div class="ks-sticky-bar__inner">
+                    <span class="is-size-6 is-tabular-nums">Vybráno změn: <strong id="import-selected-count">0</strong></span>
+                    <div class="ks-sticky-bar__actions">
+                        <button type="submit" name="cancel" value="1" class="button is-small is-light">Zrušit import</button>
+                        <button type="submit" class="button is-small is-primary">
+                            <span class="icon is-small"><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                            <span>Pokračovat k potvrzení</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </form>
+{% endblock %}
+
+{% block after_body %}
+<script>
+    (function() {
+        var form = document.getElementById('school-import-apply-form');
+        var filterForm = document.getElementById('school-import-filter-form');
+        var redirectInput = document.getElementById('school-import-redirect-to');
+        var categorySelect = document.getElementById('school-import-category');
+        var countEl = document.getElementById('import-selected-count');
+        var hiddenCount = form ? (parseInt(form.getAttribute('data-hidden-count') || '0', 10) || 0) : 0;
+        var boxes = Array.prototype.slice.call(document.querySelectorAll('.js-import-cb'));
+        var dirty = false;
+        function refresh() {
+            if (!countEl) return;
+            countEl.textContent = String(hiddenCount + boxes.filter(function(b) { return b.checked; }).length);
+        }
+        function saveAndNavigate(url) {
+            if (!form || !redirectInput || !dirty) {
+                window.location.href = url;
+                return;
+            }
+            redirectInput.value = url;
+            form.submit();
+        }
+        function submitFilter() {
+            if (!filterForm) return;
+            var params = new URLSearchParams(new FormData(filterForm));
+            var qs = params.toString();
+            saveAndNavigate(window.location.pathname + (qs ? '?' + qs : ''));
+        }
+        boxes.forEach(function(b) {
+            b.addEventListener('change', function() {
+                dirty = true;
+                refresh();
+            });
+        });
+        document.querySelectorAll('.js-check-group').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var group = btn.getAttribute('data-group');
+                var checked = btn.getAttribute('data-checked') === '1';
+                boxes.forEach(function(b) {
+                    if (b.getAttribute('data-group') === group) b.checked = checked;
+                });
+                dirty = true;
+                refresh();
+            });
+        });
+        document.querySelectorAll('.js-import-nav').forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                if (!dirty) return;
+                e.preventDefault();
+                saveAndNavigate(link.getAttribute('href'));
+            });
+        });
+        if (filterForm) {
+            filterForm.addEventListener('submit', function(e) {
+                if (!dirty) return;
+                e.preventDefault();
+                submitFilter();
+            });
+        }
+        if (categorySelect) {
+            categorySelect.addEventListener('change', submitFilter);
+        }
+        refresh();
+    })();
+</script>
+{% endblock %}
