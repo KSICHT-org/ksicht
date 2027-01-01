@@ -1,0 +1,26 @@
+{% if user.is_staff %}
+    <div class="navbar-item {{ item_class }}">
+        <a href="{% url 'core:organizers' %}" class="theme-popover__trigger theme-popover__trigger--labeled" aria-label="Organizátorská sekce" title="Organizátorská sekce">
+            <i class="fas fa-tools" aria-hidden="true"></i>
+            <span>Správa</span>
+        </a>
+    </div>
+{% endif %}
+{% if perms.core.can_hijack and not user.is_hijacked %}
+    <div class="navbar-item {{ item_class }}">
+        <a href="{% url 'core:hijack_picker' %}" class="theme-popover__trigger" aria-label="Zobrazit jako jiný uživatel" title="Zobrazit jako jiný uživatel">
+            <i class="fas fa-user-secret" aria-hidden="true"></i>
+        </a>
+    </div>
+{% elif user.is_hijacked %}
+    <div class="navbar-item {{ item_class }}">
+        <form method="post" action="{% url 'hijack:release' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="theme-popover__trigger theme-popover__trigger--labeled theme-popover__trigger--warning" aria-label="Opustit přepnutí" title="Opustit přepnutí">
+                <i class="fas fa-user-secret" aria-hidden="true"></i>
+                <span>Opustit</span>
+            </button>
+        </form>
+    </div>
+{% endif %}

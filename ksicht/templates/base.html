@@ -1,7 +1,7 @@
 {% load render_bundle webpack_static from webpack_loader %}
 {% load capture_tags %}
 <!DOCTYPE html>
-<html lang="cs" data-theme="light">
+<html lang="cs" data-theme="light" data-theme-preference="system">
 <head>
     <meta charset="utf-8">
     <title>{% capture as meta_title %}{% block page_title_full %}{% block page_title %}{% endblock %} | {{ siteinfo.name }}{% endblock %}{% endcapture %}</title>
@@ -25,11 +25,27 @@
     <meta name="msapplication-TileColor" content="#2b5797">
     <meta name="theme-color" content="#ffffff">
 
+    <script>
+        (function() {
+            try {
+                var saved = localStorage.getItem('ksicht-theme');
+                var pref = (saved === 'dark' || saved === 'light' || saved === 'system') ? saved : 'system';
+                var theme = pref === 'system'
+                    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : pref;
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-theme-preference', pref);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', theme === 'dark' ? '#14161a' : '#ffffff');
+            } catch (e) {}
+        })();
+    </script>
+
     {% render_bundle 'main' 'css' %}
     {% block head %}{% endblock %}
 </head>
 <body class="layout {% block body_class %}{% endblock %}">
-    <a href="#main-content" class="is-sr-only is-sr-only-focusable">Přejít k hlavnímu obsahu</a>
+    <a href="#main-content" class="skip-link">Přejít k hlavnímu obsahu</a>
     {% block body %}
         {% include "includes/announcements.html" %}
 
@@ -37,40 +53,7 @@
             {% include "includes/navbar.html" %}
         {% endblock %}
 
-        {% if messages %}
-            <div class="flash-messages">
-                {% for message in messages %}
-                    <div class="flash-message-banner {% if message.tags %}{{ message.tags }}{% endif %}">
-                        <div class="container">
-                            <div class="flash-message-inner">
-                                <div class="flash-message-content">
-                                    {{ message|safe }}
-                                </div>
-                                <button type="button" class="flash-message-dismiss" aria-label="Zavřít" onclick="dismissFlashMessage(this)">
-                                    <i class="fas fa-times"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-            <script>
-                function dismissFlashMessage(btn) {
-                    var el = btn.closest('.flash-message-banner');
-                    if (el) {
-                        el.style.transition = 'opacity 0.2s ease, max-height 0.2s ease, padding 0.2s ease';
-                        el.style.opacity = '0';
-                        el.style.maxHeight = el.scrollHeight + 'px';
-                        setTimeout(function() {
-                            el.style.maxHeight = '0';
-                            el.style.paddingTop = '0';
-                            el.style.paddingBottom = '0';
-                            setTimeout(function() { el.remove(); }, 200);
-                        }, 50);
-                    }
-                }
-            </script>
-        {% endif %}
+        {% include "includes/flash_messages.html" %}
 
         {% block main %}
         <main role="main" class="layout-main" id="main-content">
@@ -84,5 +67,7 @@
     {% render_bundle 'main' 'js' %}
 
     {% block after_body %}{% endblock %}
+    {% if user.is_hijacked %}{% include "hijack/notification.html" %}{% endif %}
+    {% if ui_spark %}{% include "includes/ui_spark.html" %}{% endif %}
 </body>
 </html>

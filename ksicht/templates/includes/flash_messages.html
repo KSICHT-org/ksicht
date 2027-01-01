@@ -1,0 +1,45 @@
+{% if messages %}
+    <div class="flash-messages">
+        {% for message in messages %}
+            <div class="ks-banner {% if message.tags %}{{ message.tags }}{% else %}is-info{% endif %}" role="{% if 'danger' in message.tags or 'error' in message.tags %}alert{% else %}status{% endif %}" data-auto-dismiss="5000">
+                <div class="container">
+                    <div class="ks-banner__inner">
+                        <div class="ks-banner__icon">
+                            {% if 'danger' in message.tags or 'error' in message.tags or 'warning' in message.tags %}
+                                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                            {% elif 'success' in message.tags %}
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                            {% else %}
+                                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                            {% endif %}
+                        </div>
+                        <div class="ks-banner__body">
+                            {{ message }}
+                        </div>
+                        <button type="button" class="ks-banner__dismiss" aria-label="Zavřít zprávu" onclick="dismissFlashMessage(this)">
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <script>
+        function dismissFlashMessage(btnOrEl) {
+            var el = btnOrEl && btnOrEl.classList && btnOrEl.classList.contains('ks-banner')
+                ? btnOrEl
+                : (btnOrEl && btnOrEl.closest ? btnOrEl.closest('.ks-banner') : null);
+            if (!el || !el.isConnected) return;
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                el.remove();
+                return;
+            }
+            el.style.opacity = '0';
+            setTimeout(function() { if (el.isConnected) el.remove(); }, 150);
+        }
+        document.querySelectorAll('.flash-messages .ks-banner[data-auto-dismiss]').forEach(function(banner) {
+            var delay = parseInt(banner.getAttribute('data-auto-dismiss'), 10) || 5000;
+            setTimeout(function() { dismissFlashMessage(banner); }, delay);
+        });
+    </script>
+{% endif %}
