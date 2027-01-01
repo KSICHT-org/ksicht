@@ -1,0 +1,139 @@
+{% extends "page.html" %}
+
+{% block head %}
+    <meta name="robots" content="noindex,nofollow">
+{% endblock %}
+
+{% block headline %}{% block page_title %}Sparks{% endblock %}{% endblock %}
+
+{% block article %}
+    <div class="box mb-5">
+        <h2 class="title is-5 mb-3">{% if editing %}Upravit spark{% else %}Přidat spark{% endif %}</h2>
+        {% if error %}
+            <div class="notification is-danger is-light py-2 px-3 mb-4" role="alert">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="{% url 'core:ui_spark_admin' %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save">
+            {% if editing %}
+                <input type="hidden" name="spark_id" value="{{ editing.pk }}">
+            {% endif %}
+            <div class="columns is-multiline">
+                <div class="column is-6-desktop is-12-tablet">
+                    <div class="field">
+                        <label class="label is-small">Uživatelé</label>
+                        {% include "core/includes/chip_picker.html" with config=chip_picker %}
+                    </div>
+                </div>
+                <div class="column is-6-desktop is-12-tablet">
+                    <div class="columns is-multiline is-mobile">
+                        <div class="column is-5">
+                            <div class="field">
+                                <label class="label is-small" for="spark-emoji">Emoji</label>
+                                <input type="text" name="emoji" id="spark-emoji" class="input is-small" maxlength="16" value="{{ form_data.emoji }}" placeholder="🧪" required>
+                            </div>
+                        </div>
+                        <div class="column is-7">
+                            <div class="field">
+                                <label class="label is-small" for="spark-chance">Šance zobrazení (%)</label>
+                                <input type="number" name="chance_pct" id="spark-chance" class="input is-small is-tabular-nums" min="1" max="100" value="{{ form_data.chance_pct }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label is-small" for="spark-messages">Zprávy (jedna na řádek, vybere se náhodně)</label>
+                        <textarea name="messages" id="spark-messages" class="textarea is-small" rows="4" placeholder="Ahoj!&#10;Dneska ti to jde!">{{ form_data.messages_text }}</textarea>
+                    </div>
+                    <div class="field">
+                        <label class="checkbox is-size-7">
+                            <input type="checkbox" name="is_enabled" {% if form_data.is_enabled %}checked{% endif %}>
+                            <span>Aktivní</span>
+                        </label>
+                    </div>
+                    <div class="buttons are-small mt-4">
+                        <button type="submit" class="button is-primary">Uložit</button>
+                        {% if editing %}
+                            <a href="{% url 'core:ui_spark_admin' %}" class="button is-light">Zrušit úpravu</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="box">
+        <h2 class="title is-5 mb-3">Nastaveno ({{ sparks|length }})</h2>
+        {% if sparks %}
+            <div class="table-container mb-0">
+                <table class="table is-fullwidth is-striped is-hoverable is-size-7 mb-0">
+                    <thead>
+                        <tr>
+                            <th>Emoji</th>
+                            <th>Uživatelé</th>
+                            <th>Zprávy</th>
+                            <th>Šance</th>
+                            <th>Stav</th>
+                            <th class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in sparks %}
+                            <tr>
+                                <td style="font-size: 1.25rem; vertical-align: middle;">{{ s.emoji }}</td>
+                                <td style="vertical-align: middle;">
+                                    <div class="is-flex is-flex-wrap-wrap is-gap-1">
+                                        {% for u in s.users.all %}
+                                            <span class="tag is-light is-rounded">{% if u.get_full_name %}{{ u.get_full_name }}{% else %}{{ u.email }}{% endif %}</span>
+                                        {% empty %}
+                                            <span class="ks-text-muted">–</span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td style="vertical-align: middle;">
+                                    {% if s.messages %}
+                                        {% for m in s.messages %}
+                                            <div>{{ m }}</div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="ks-text-muted">–</span>
+                                    {% endif %}
+                                </td>
+                                <td class="is-tabular-nums" style="vertical-align: middle;">{{ s.chance_pct }} %</td>
+                                <td style="vertical-align: middle;">
+                                    {% if s.is_enabled %}
+                                        <span class="tag is-success is-light is-small is-rounded">Aktivní</span>
+                                    {% else %}
+                                        <span class="tag is-light is-small is-rounded">Vypnuto</span>
+                                    {% endif %}
+                                </td>
+                                <td class="has-text-right" style="vertical-align: middle;">
+                                    <div class="is-flex is-justify-content-flex-end is-gap-1">
+                                        <a href="{% url 'core:ui_spark_admin' %}?edit={{ s.pk }}" class="button is-small is-light">Upravit</a>
+                                        <form method="post" action="{% url 'core:ui_spark_admin' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="toggle">
+                                            <input type="hidden" name="spark_id" value="{{ s.pk }}">
+                                            <button type="submit" class="button is-small is-light">{% if s.is_enabled %}Vypnout{% else %}Zapnout{% endif %}</button>
+                                        </form>
+                                        <form method="post" action="{% url 'core:ui_spark_admin' %}" onsubmit="return confirm('Odstranit?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="spark_id" value="{{ s.pk }}">
+                                            <button type="submit" class="button is-small is-danger is-outlined">Smazat</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="ks-text-muted mb-0">Zatím nic nenastaveno.</p>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block after_body %}
+    {% include "core/includes/chip_picker_script.html" %}
+{% endblock %}
