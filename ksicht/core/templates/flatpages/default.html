@@ -1,5 +1,5 @@
 {% extends "page.html" %}
-{% load markdown_deux_tags %}
+{% load markdown_tags %}
 {% load pages %}
 
 {% block page_title %}{% block headline %}{% if flatpage.metadata.title %}{{ flatpage.metadata.title }}{% else %}{{ flatpage.title }}{% endif %}{% endblock %}{% endblock %}
@@ -7,77 +7,81 @@
 {% block page_keywords %}{% if flatpage.metadata %}{{ flatpage.metadata.keywords }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block article %}
-{% if "/navody/" in flatpage.url %}
-    {% pages_by_prefix "/navody/" as guides %}
-    <div class="columns is-desktop">
-        <div class="column is-4-desktop is-12-tablet mb-5">
-            <div class="card" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); position: sticky; top: 1.5rem;">
-                <div class="card-header p-4 has-background-white-bis">
-                    <p class="title is-6 mb-0"><i class="fas fa-book-reader has-text-link pr-2"></i> Návody</p>
-                </div>
-                <div class="card-content p-3">
-                    <aside class="menu">
-                        <ul class="menu-list">
-                            {% for guide in guides %}
-                                <li>
-                                    <a href="{{ guide.url }}" class="{% if request.path == guide.url %}is-active has-background-link has-text-white has-text-weight-bold{% endif %}" style="border-radius: 0.5rem; padding: 0.6rem 0.85rem; margin-bottom: 0.25rem;">
-                                        <i class="fas fa-chevron-right is-size-7 pr-2 opacity-75"></i> {{ guide.title }}
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
+{% if flatpage.url|slice:":8" == "/navody/" or flatpage.url|slice:":6" == "/info/" %}
+    {% if flatpage.url|slice:":8" == "/navody/" %}
+        {% pages_by_prefix "/navody/" as section_pages %}
+        {% group_pages_by_visibility section_pages as grouped_pages %}
+        <div class="columns is-desktop is-variable is-5">
+            <div class="column is-3-desktop is-12-tablet mb-4">
+                <details class="ks-mobile-nav is-hidden-desktop">
+                    <summary>
+                        <span class="is-flex is-align-items-center is-gap-2">
+                            <i class="fas fa-book-reader has-text-link" aria-hidden="true"></i>
+                            <span>Další návody</span>
+                        </span>
+                        <i class="fas fa-angle-down ks-mobile-nav__chevron ks-text-muted" aria-hidden="true"></i>
+                    </summary>
+                    <aside class="menu px-3 pb-3 pt-2" style="border-top: 1px solid var(--ksicht-border);" aria-label="Navigace sekce">
+                        {% include "flatpages/includes/sidebar_nav.html" with is_guides=True %}
                     </aside>
+                </details>
+                <div class="card is-hidden-touch" style="position: sticky; top: 1.5rem; box-shadow: none;">
+                    <div class="card-header p-4 is-flex is-align-items-center is-gap-2" style="background: var(--ksicht-surface-tint); border-bottom: 1px solid var(--ksicht-border); box-shadow: none;">
+                        <i class="fas fa-book-reader has-text-link" aria-hidden="true"></i>
+                        <h2 class="title is-6 mb-0">Návody</h2>
+                    </div>
+                    <div class="card-content p-3">
+                        <aside class="menu" aria-label="Navigace sekce">
+                            {% include "flatpages/includes/sidebar_nav.html" with is_guides=True %}
+                        </aside>
+                    </div>
+                </div>
+            </div>
+            <div class="column is-9-desktop is-12-tablet">
+                <div class="box p-5 content">
+                    {{ flatpage.content | markdown }}
                 </div>
             </div>
         </div>
-
-        <div class="column is-8-desktop is-12-tablet">
-            <div class="box p-5 content content-readable" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                {{ flatpage.content | markdown }}
-            </div>
-        </div>
-    </div>
-
-{% elif "/info/" in flatpage.url %}
-    {% pages_by_prefix "/info/" as infopages %}
-    <div class="columns is-desktop">
-        <div class="column is-4-desktop is-12-tablet mb-5">
-            <div class="card" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); position: sticky; top: 1.5rem;">
-                <div class="card-header p-4 has-background-white-bis">
-                    <p class="title is-6 mb-0"><i class="fas fa-info-circle has-text-link pr-2"></i> O KSICHTu</p>
-                </div>
-                <div class="card-content p-3">
-                    <aside class="menu">
-                        <ul class="menu-list">
-                            <li>
-                                <a href="{% url "core:people" %}" class="{% if request.path == "/lide/" %}is-active has-background-link has-text-white has-text-weight-bold{% endif %}" style="border-radius: 0.5rem; padding: 0.6rem 0.85rem; margin-bottom: 0.25rem;">
-                                    <i class="fas fa-users is-size-7 pr-2"></i> Organizátoři
-                                </a>
-                            </li>
-                            {% for infopage in infopages %}
-                                <li>
-                                    <a href="{{ infopage.url }}" class="{% if request.path == infopage.url %}is-active has-background-link has-text-white has-text-weight-bold{% endif %}" style="border-radius: 0.5rem; padding: 0.6rem 0.85rem; margin-bottom: 0.25rem;">
-                                        <i class="fas fa-chevron-right is-size-7 pr-2 opacity-75"></i> {{ infopage.title }}
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
+    {% else %}
+        {% pages_by_prefix "/info/" as section_pages %}
+        <div class="columns is-desktop is-variable is-5">
+            <div class="column is-3-desktop is-12-tablet mb-4">
+                <details class="ks-mobile-nav is-hidden-desktop">
+                    <summary>
+                        <span class="is-flex is-align-items-center is-gap-2">
+                            <i class="fas fa-info-circle has-text-link" aria-hidden="true"></i>
+                            <span>O KSICHTu</span>
+                        </span>
+                        <i class="fas fa-angle-down ks-mobile-nav__chevron ks-text-muted" aria-hidden="true"></i>
+                    </summary>
+                    <aside class="menu px-3 pb-3 pt-2" style="border-top: 1px solid var(--ksicht-border);" aria-label="Navigace sekce">
+                        {% include "flatpages/includes/sidebar_nav.html" with is_guides=False %}
                     </aside>
+                </details>
+                <div class="card is-hidden-touch" style="position: sticky; top: 1.5rem; box-shadow: none;">
+                    <div class="card-header p-4 is-flex is-align-items-center is-gap-2" style="background: var(--ksicht-surface-tint); border-bottom: 1px solid var(--ksicht-border); box-shadow: none;">
+                        <i class="fas fa-info-circle has-text-link" aria-hidden="true"></i>
+                        <h2 class="title is-6 mb-0">O KSICHTu</h2>
+                    </div>
+                    <div class="card-content p-3">
+                        <aside class="menu" aria-label="Navigace sekce">
+                            {% include "flatpages/includes/sidebar_nav.html" with is_guides=False %}
+                        </aside>
+                    </div>
+                </div>
+            </div>
+            <div class="column is-9-desktop is-12-tablet">
+                <div class="box p-5 content">
+                    {{ flatpage.content | markdown }}
                 </div>
             </div>
         </div>
-
-        <div class="column is-8-desktop is-12-tablet">
-            <div class="box p-5 content content-readable" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                {{ flatpage.content | markdown }}
-            </div>
-        </div>
-    </div>
-
+    {% endif %}
 {% else %}
     <div class="columns is-desktop">
-        <div class="column is-8 content content-readable">
-            <div class="box p-5" style="border-radius: 0.75rem;">
+        <div class="column is-9-desktop content content-readable">
+            <div class="box p-5">
                 {{ flatpage.content | markdown }}
             </div>
         </div>

@@ -1,5 +1,5 @@
 {% extends "page.html" %}
-{% load markdown_deux_tags %}
+{% load markdown_tags %}
 {% load images %}
 
 {% block headline %}Organizátoři{% endblock %}
@@ -7,16 +7,16 @@
 {% block article %}
     <div class="columns is-multiline">
         {% for person in object_list %}
-            <div class="column is-12-mobile is-6-tablet is-3-widescreen">
-                <div class="card people-card h-100 is-flex is-flex-direction-column" style="border-radius: 0.75rem; border: 1px solid rgba(0, 0, 0, 0.08); overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);">
+            <div class="column is-12-mobile is-6-tablet is-4-desktop is-3-widescreen">
+                <div class="card people-card">
                     <div class="card-image">
-                        <figure class="image is-square has-background-white-bis is-flex is-align-items-center is-justify-content-center">
+                        <figure class="image is-square is-flex is-align-items-center is-justify-content-center" style="background-color: var(--ksicht-surface-subtle);">
                             {% with thumb_url=person|safe_person_image_url %}
                                 {% if thumb_url %}
-                                    <img src="{{ thumb_url }}" alt="{{ person.name }}" style="object-fit: cover; width: 100%; height: 100%;">
+                                    <img src="{{ thumb_url }}" alt="{{ person.name }}">
                                 {% else %}
-                                    <div class="is-flex is-align-items-center is-justify-content-center w-100 h-100" style="width: 100%; height: 100%; min-height: 220px; background-color: #f1f5f9;">
-                                        <span class="icon is-large has-text-grey-light" style="font-size: 4.5rem;">
+                                    <div class="is-flex is-align-items-center is-justify-content-center" style="width: 100%; height: 100%; background-color: var(--ksicht-surface-muted);">
+                                        <span class="icon is-large ks-text-muted" style="font-size: 4rem;" aria-hidden="true">
                                             <i class="fas fa-user-circle"></i>
                                         </span>
                                     </div>
@@ -24,39 +24,41 @@
                             {% endwith %}
                         </figure>
                     </div>
-                    <div class="card-content is-flex-grow-1 p-4">
-                        <h2 class="title is-5 mb-1">{{ person.name }}</h2>
+                    <div class="card-content p-4">
+                        <h2 class="title is-5 mb-2">{{ person.name }}</h2>
                         {% if person.role %}
-                            <p class="subtitle is-6 has-text-link has-text-weight-semibold mb-3">{{ person.role }}</p>
+                            <span class="tag is-link is-light is-rounded has-text-weight-semibold mb-3">{{ person.role }}</span>
                         {% endif %}
 
-                        <div class="content is-size-6 has-text-grey-dark">
-                            {{ person.bio | markdown }}
-                        </div>
+                        {% if person.bio %}
+                            <div class="content is-size-6 mb-0" style="line-height: 1.55;">
+                                {{ person.bio | markdown }}
+                            </div>
+                        {% endif %}
                     </div>
 
                     {% if person.url_fb|length > 0 or person.url_ig|length > 0 or person.url_other|length > 0 %}
-                        <div class="card-footer p-2 has-background-white-bis">
+                        <div class="card-footer" style="background: var(--ksicht-surface-tint); border-top: 1px solid var(--ksicht-border);">
                             {% if person.url_fb|length > 0 %}
-                                <a class="card-footer-item" title="Facebook" href="{{ person.url_fb }}"
+                                <a class="card-footer-item ks-text-muted people-social-link" title="Facebook" aria-label="{{ person.name }} – Facebook" href="{{ person.url_fb }}"
                                    rel="noreferrer noopener"
                                    target="_blank">
-                                    <i class="fab fa-facebook is-size-5 has-text-link"></i>
+                                    <i class="fab fa-facebook is-size-5" aria-hidden="true"></i>
                                 </a>
                             {% endif %}
                             {% if person.url_ig|length > 0 %}
-                                <a class="card-footer-item" title="Instagram" href="{{ person.url_ig }}"
+                                <a class="card-footer-item ks-text-muted people-social-link" title="Instagram" aria-label="{{ person.name }} – Instagram" href="{{ person.url_ig }}"
                                    rel="noreferrer noopener"
                                    target="_blank">
-                                    <i class="fab fa-instagram is-size-5 has-text-danger"></i>
+                                    <i class="fab fa-instagram is-size-5" aria-hidden="true"></i>
                                 </a>
                             {% endif %}
                             {% if person.url_other|length > 0 %}
-                                <a class="card-footer-item" title="Odkaz do neznáma"
+                                <a class="card-footer-item ks-text-muted people-social-link" title="Web / odkaz" aria-label="{{ person.name }} – Odkaz"
                                    href="{{ person.url_other }}"
                                    rel="noreferrer noopener"
                                    target="_blank">
-                                    <i class="fas fa-external-link-alt is-size-6 has-text-grey"></i>
+                                    <i class="fas fa-external-link-alt is-size-6" aria-hidden="true"></i>
                                 </a>
                             {% endif %}
                         </div>

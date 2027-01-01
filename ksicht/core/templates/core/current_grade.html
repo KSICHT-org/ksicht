@@ -1,226 +1,348 @@
 {% extends "page.html" %}
 {% load webpack_static from webpack_loader %}
 {% load crispy_forms_tags %}
-{% load markdown_deux_tags %}
+{% load markdown_tags %}
 
 {% block headline %}Ročníky{% endblock %}
 
 {% block header_sub %}
-    {% if can_apply %}
-        <div class="notification is-link is-light p-5 my-4" style="border-radius: 0.75rem;">
-            <p class="title is-4 has-text-link mb-2"><i class="fas fa-bullhorn pr-2"></i> Do tohoto ročníku se ještě můžeš přihlásit!</p>
-            <p class="mb-3">Před přihlášením si, prosím, zkontroluj správnost údajů na <a href="{% url 'edit_profile' %}" class="has-text-weight-bold">svém profilu</a>.</p>
-            {% if not has_birth_date %}
-                <article class="message is-danger is-light mb-3" style="border-radius: 0.5rem;">
-                    <div class="message-body">
-                        <i class="fas fa-exclamation-triangle pr-1 has-text-danger"></i>
-                        Pro účast je potřeba mít vyplněné datum narození na profilu!
-                    </div>
-                </article>
+    {% if object or archive_grades %}
+        <div class="buttons are-small mt-3 mb-0">
+            {% if object %}
+                <a href="#aktualni" class="button is-link is-light is-rounded">
+                    <span class="icon is-small"><i class="fas fa-flask" aria-hidden="true"></i></span>
+                    <span>Aktuální ročník ({{ object }})</span>
+                </a>
             {% endif %}
-            {% if is_graduate %}
-                <article class="message is-danger is-light mb-3" style="border-radius: 0.5rem;">
-                    <div class="message-body">
-                        <i class="fas fa-info-circle pr-1 has-text-danger"></i>
-                        Jako absolvent střední školy se již nemůžeš účastnit KSICHTu.
-                    </div>
-                </article>
+            {% if archive_grades %}
+                <a href="#archiv" class="button is-light is-rounded" onclick="setArchiveExpanded(true);">
+                    <span class="icon is-small"><i class="fas fa-archive" aria-hidden="true"></i></span>
+                    <span>Archiv minulých ročníků</span>
+                </a>
             {% endif %}
-            {% crispy application_form %}
         </div>
     {% endif %}
 {% endblock %}
 
 {% block article %}
 {% if object %}
-    <div class="box p-5 mb-6" style="background: linear-gradient(135deg, #f0f6ff 0%, #ffffff 100%); border: 1px solid #d4e2f5; border-radius: 0.75rem;">
-        <div class="columns is-vcentered">
-            <div class="column is-8">
-                <p class="subsubtitle has-text-link">Aktuální ročník soutěže</p>
-                <h2 class="title is-3 mb-2">{{ object }}</h2>
-                <p class="is-size-6 has-text-grey">
-                    Každý rok vyjdou čtyři série KSICHTu. V brožuře vždy nalezneš zadání úloh aktuální série, řešení úloh předchozí série a jeden díl seriálu.
+    {% with object.get_current_series as current_series %}
+    <div id="aktualni" class="box p-5 mb-5" style="background: linear-gradient(135deg, var(--ksicht-surface-accent-tint) 0%, var(--ksicht-surface) 65%); border-color: var(--ksicht-border-accent-soft); scroll-margin-top: 2rem;">
+        <div class="columns is-vcentered is-variable is-5">
+            <div class="column {% if can_apply or is_grade_participant or not user.is_authenticated %}is-7-desktop{% else %}is-12{% endif %}">
+                <h2 class="title is-2 mb-2 has-text-weight-bold" style="letter-spacing: -0.02em;">{{ object }}</h2>
+                <p class="is-size-6 ks-text-muted mb-4" style="max-width: 52ch;">
+                    Čtyři série ročně – v každé brožuře najdeš zadání úloh, vzorová řešení předchozí série a díl seriálu.
                 </p>
+                <div class="is-flex is-flex-wrap-wrap is-gap-2 is-tabular-nums">
+                    <span class="tag is-medium is-rounded px-3" style="background: var(--ksicht-surface); border: 1px solid var(--ksicht-border); gap: 0.4rem;">
+                        <i class="fas fa-calendar-alt has-text-link" aria-hidden="true"></i>
+                        <span class="ks-text-muted">Zahájení:</span>
+                        <strong>{{ object.start_date | date }}</strong>
+                    </span>
+                    <span class="tag is-medium is-rounded px-3" style="background: var(--ksicht-surface); border: 1px solid var(--ksicht-border); gap: 0.4rem;">
+                        <i class="fas fa-user-friends has-text-link" aria-hidden="true"></i>
+                        <strong>{{ object.applications.count }}</strong>
+                        <span class="ks-text-muted">přihlášených</span>
+                    </span>
+                </div>
             </div>
-            <div class="column is-4 has-text-right-tablet">
-                <div class="tags has-addons is-justify-content-flex-end-tablet mb-2">
-                    <span class="tag is-medium is-link"><i class="fas fa-calendar-alt pr-1"></i> Zahájení</span>
-                    <span class="tag is-medium is-white has-text-weight-bold">{{ object.start_date | date }}</span>
-                </div>
-                <div class="tags has-addons is-justify-content-flex-end-tablet mb-0">
-                    <span class="tag is-medium is-link is-light"><i class="fas fa-user-friends pr-1"></i> Řešitelé</span>
-                    <span class="tag is-medium is-white has-text-weight-bold">{{ object.applications.count }} přihlášených</span>
-                </div>
+
+            <div class="column is-5-desktop">
+                {% if can_apply %}
+                    <div class="box p-4 mb-0" style="border-color: var(--ksicht-border-accent-soft);">
+                        <p class="has-text-weight-bold is-size-6 mb-1">
+                            <i class="fas fa-bullhorn has-text-link mr-1" aria-hidden="true"></i> Přihlas se do ročníku {{ object }}
+                        </p>
+                        <p class="is-size-7 ks-text-muted mb-3">
+                            Před přihlášením si zkontroluj údaje na <a href="{% url 'edit_profile' %}" class="has-text-weight-semibold">svém profilu</a>.
+                        </p>
+                        {% if not has_birth_date %}
+                            <article class="message is-danger is-light is-small mb-3">
+                                <div class="message-body py-2 px-3">
+                                    <i class="fas fa-exclamation-triangle mr-1 has-text-danger" aria-hidden="true"></i>
+                                    Pro účast je potřeba mít vyplněné datum narození na profilu!
+                                </div>
+                            </article>
+                        {% endif %}
+                        {% if is_graduate %}
+                            <article class="message is-danger is-light is-small mb-3">
+                                <div class="message-body py-2 px-3">
+                                    <i class="fas fa-info-circle mr-1 has-text-danger" aria-hidden="true"></i>
+                                    Jako absolvent střední školy se již nemůžeš účastnit KSICHTu.
+                                </div>
+                            </article>
+                        {% endif %}
+                        {% crispy application_form %}
+                    </div>
+                {% elif is_grade_participant %}
+                    <div class="box p-4 mb-0">
+                        <p class="mb-2">
+                            <span class="tag is-success is-light is-rounded has-text-weight-semibold">
+                                <i class="fas fa-check-circle mr-1" aria-hidden="true"></i>
+                                <span>Jsi přihlášen(a) v ročníku {{ object }}</span>
+                            </span>
+                        </p>
+                        <div class="buttons are-small mb-0">
+                            {% if current_series and current_series.accepts_solution_submissions %}
+                                <a href="{% url "core:solution_submit" %}" class="button is-primary">
+                                    <span class="icon is-small"><i class="fas fa-upload" aria-hidden="true"></i></span>
+                                    <span>Odevzdat řešení</span>
+                                </a>
+                            {% endif %}
+                            {% if current_series and current_series.task_file %}
+                                <a href="{{ current_series.task_file.url }}" class="button is-link is-outlined">
+                                    <span class="icon is-small"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                                    <span>Brožurka {{ current_series }} (PDF)</span>
+                                </a>
+                            {% endif %}
+                            <a href="{% url "core:my_submissions" %}" class="button is-light">
+                                <span class="icon is-small"><i class="fas fa-tasks" aria-hidden="true"></i></span>
+                                <span>Moje řešení</span>
+                            </a>
+                            {% if can_unregister %}
+                                <form method="post" action="{% url "core:grade_unregister" pk=object.pk %}" class="is-inline">
+                                    {% csrf_token %}
+                                    <button
+                                        type="submit"
+                                        class="button is-small is-danger is-outlined"
+                                        onclick="return confirm('Opravdu se chceš odhlásit z ročníku {{ object|escapejs }}?');"
+                                    >
+                                        <span class="icon is-small"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></span>
+                                        <span>Odhlásit se z ročníku</span>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% elif not user.is_authenticated %}
+                    <div class="box p-4 mb-0">
+                        <p class="has-text-weight-bold is-size-6 mb-1">Chceš řešit KSICHT?</p>
+                        <p class="is-size-7 ks-text-muted mb-3">Zaregistruj se nebo se přihlas a zapoj se do aktuálního ročníku.</p>
+                        <div class="buttons are-small mb-0">
+                            <a href="{% url "django_registration_register" %}" class="button is-primary">
+                                <span class="icon is-small"><i class="fas fa-user-plus" aria-hidden="true"></i></span>
+                                <span>Registrace</span>
+                            </a>
+                            <a href="{% url "login" %}" class="button is-light">
+                                <span>Přihlášení</span>
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
             </div>
         </div>
-
-        {% if object.errata %}
-            <div class="message is-warning is-small mt-4 mb-0">
-                <div class="message-header">
-                    <span><i class="fas fa-exclamation-triangle pr-1"></i> Errata k aktuálnímu ročníku</span>
-                </div>
-                <div class="message-body content">
-                    {{ object.errata | markdown }}
-                </div>
-            </div>
-        {% endif %}
     </div>
 
     <div class="mb-6">
-        <h3 class="title is-4 mb-4"><i class="fas fa-stream has-text-link pr-2"></i> Časový harmonogram a série</h3>
+        <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-4">
+            <h3 class="title is-4 mb-0"><i class="fas fa-stream has-text-link mr-2" aria-hidden="true"></i> Série a harmonogram</h3>
+            <div class="buttons are-small mb-0">
+                <button type="button" class="button is-light" onclick="toggleAllGradeSeries(true)">Rozbalit vše</button>
+                <button type="button" class="button is-light" onclick="toggleAllGradeSeries(false)">Sbalit vše</button>
+            </div>
+        </div>
 
-        {% with object.get_current_series as current_series %}
-        {% with object.get_future_series as future_series %}
-            {% for series in object.prefetch_series %}
-                <div class="series-timeline-card {% if series.is_active %}is-active-series{% endif %}">
-                    <div class="series-timeline-header">
-                        <div>
-                            <span class="title is-5 has-text-weight-bold mr-3">{{ series }}</span>
-                            {% if series.results_published %}
-                                <span class="tag is-success is-light is-rounded">Vyhodnoceno</span>
-                            {% elif series.is_evaluating %}
-                                <span class="tag is-warning is-light is-rounded">Probíhá hodnocení</span>
-                            {% elif series.is_active %}
-                                <span class="tag is-primary is-rounded has-text-weight-bold">Právě probíhá</span>
-                            {% elif series.is_expected_publish_date_passed and not series.task_file %}
-                                <span class="tag is-warning is-light is-rounded">Zadání se připravuje</span>
-                            {% else %}
-                                <span class="tag is-light is-rounded">Připravuje se</span>
-                            {% endif %}
+        {% for series in grade_series %}
+            <div class="series-timeline-card grade-series-card {% if series.is_active %}is-active-series{% endif %}">
+                <header class="series-timeline-header">
+                    <div class="series-header-main">
+                        <button type="button"
+                                class="series-header-trigger grade-series-toggle-btn"
+                                aria-expanded="{% if series.pk == expanded_series_id %}true{% else %}false{% endif %}"
+                                aria-controls="series-body-{{ series.pk }}"
+                                onclick="toggleGradeSeriesCard(this.closest('.grade-series-card'));">
+                            <span class="is-flex-grow-1" style="min-width: 0;">
+                                <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                    <span class="title is-5 has-text-weight-bold mb-0">{{ series }}</span>
+                                    {% include "core/includes/series_status_badge.html" with series=series %}
+                                    {% if series.errata %}
+                                        <span class="tag is-warning is-light is-rounded has-text-weight-semibold" style="gap: 0.35rem;">
+                                            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                                            <span>Errata</span>
+                                        </span>
+                                    {% endif %}
+                                </span>
+                                <span class="is-block is-size-7 ks-text-muted is-tabular-nums mt-1">
+                                    Uzávěrka {{ series.submission_deadline | date:"d.m.Y (H:i)" }}
+                                </span>
+                            </span>
+                            <span class="icon ks-text-muted is-flex-shrink-0" aria-hidden="true">
+                                <i class="fas {% if series.pk == expanded_series_id %}fa-angle-up{% else %}fa-angle-down{% endif %}"></i>
+                            </span>
+                        </button>
+                    </div>
+
+                    {% if series.task_file or series.results_published %}
+                        <div class="series-header-right">
+                            <div class="buttons are-small mb-0">
+                                {% if series.task_file %}
+                                    <a href="{{ series.task_file.url }}" class="button is-link is-outlined has-text-weight-semibold">
+                                        <span class="icon is-small"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                                        <span>Brožurka (PDF)</span>
+                                    </a>
+                                {% endif %}
+                                {% if series.results_published %}
+                                    <a href="{% url "core:series_results" grade_id=series.grade_id pk=series.pk %}" class="button is-success is-outlined has-text-weight-semibold">
+                                        <span class="icon is-small"><i class="fas fa-trophy" aria-hidden="true"></i></span>
+                                        <span>Výsledky</span>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </header>
+
+                <div id="series-body-{{ series.pk }}" class="series-timeline-body {% if series.pk != expanded_series_id %}is-hidden{% endif %}">
+                    {% if series.errata %}
+                        <div class="message is-warning is-small mb-4">
+                            <div class="message-header">
+                                <span><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i> Errata k {{ series }}</span>
+                            </div>
+                            <div class="message-body content">
+                                {{ series.errata | markdown }}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="timeline-track">
+                        <div class="milestone-point {% if series.is_expected_publish_date_passed %}is-passed{% endif %}">
+                            <div class="point-icon" aria-hidden="true"><i class="fas fa-book-open"></i></div>
+                            <div>
+                                <p class="is-size-7 ks-text-muted mb-0">Zveřejnění zadání</p>
+                                <p class="is-size-6 has-text-weight-bold is-tabular-nums mb-0">
+                                    {% if series.expected_publish_date %}{{ series.expected_publish_date | date:"d.m.Y" }}{% else %}Podzim{% endif %}
+                                </p>
+                            </div>
                         </div>
 
-                        <div class="buttons are-small mb-0">
-                            {% if series.task_file %}
-                                <a href="{{ series.task_file.url }}" class="button is-primary">
-                                    <i class="fas fa-file-pdf pr-1 mr-1"></i> Zadání v PDF
-                                </a>
-                            {% endif %}
-                            {% if series.results_published %}
-                                <a href="{% url "core:series_results" grade_id=series.grade_id pk=series.pk %}" class="button is-success">
-                                    <i class="fas fa-trophy pr-1 mr-1"></i> Výsledky
-                                </a>
-                            {% endif %}
+                        <div class="timeline-segment {% if series.is_expected_publish_date_passed %}is-passed{% endif %}"></div>
+
+                        <div class="milestone-point {% if series.is_submission_deadline_passed %}is-passed{% endif %}">
+                            <div class="point-icon" aria-hidden="true"><i class="fas fa-hourglass-half"></i></div>
+                            <div>
+                                <p class="is-size-7 ks-text-muted mb-0">Termín uzávěrky</p>
+                                <p class="is-size-6 has-text-weight-bold is-tabular-nums mb-0">
+                                    {{ series.submission_deadline | date:"d.m.Y (H:i)" }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="timeline-segment {% if series.is_submission_deadline_passed %}is-passed{% endif %}"></div>
+
+                        <div class="milestone-point {% if series.results_published %}is-passed{% endif %}">
+                            <div class="point-icon" aria-hidden="true"><i class="fas fa-award"></i></div>
+                            <div>
+                                <p class="is-size-7 ks-text-muted mb-0">Výsledková listina</p>
+                                <p class="is-size-6 has-text-weight-bold mb-0">
+                                    {% if series.results_published %}Zveřejněna{% else %}Po vyhodnocení{% endif %}
+                                </p>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="series-timeline-body">
-                        <div class="timeline-track">
-                            <div class="milestone-point {% if series.is_expected_publish_date_passed %}is-passed{% endif %}">
-                                <div class="point-icon"><i class="fas fa-book-open"></i></div>
-                                <div>
-                                    <p class="is-size-7 has-text-grey mb-0">Zveřejnění zadání</p>
-                                    <p class="is-size-6 has-text-weight-bold mb-0">
-                                        {% if series.expected_publish_date %}{{ series.expected_publish_date | date:"d.m.Y" }}{% else %}Podzim{% endif %}
-                                    </p>
+                    {% if series.task_file and series.is_expected_publish_date_passed %}
+                        {% with series.tasks.all as tasks %}
+                            {% if tasks.count > 0 %}
+                                <div class="timeline-tasks">
+                                    <p class="is-size-7 ks-text-muted has-text-weight-semibold mb-2">ÚLOHY V TÉTO SÉRII:</p>
+                                    <div>
+                                        {% for task in tasks %}
+                                            <span class="task-badge-item">
+                                                <span>{{ task.nr }}. {{ task.title }}</span>
+                                                <span class="task-points is-tabular-nums">{{ task.points }} b</span>
+                                            </span>
+                                        {% endfor %}
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div class="timeline-segment {% if series.is_expected_publish_date_passed %}is-passed{% endif %}"></div>
-
-                            <div class="milestone-point {% if series.is_submission_deadline_passed %}is-passed{% endif %}">
-                                <div class="point-icon"><i class="fas fa-hourglass-half"></i></div>
-                                <div>
-                                    <p class="is-size-7 has-text-grey mb-0">Deadline odevzdání</p>
-                                    <p class="is-size-6 has-text-weight-bold mb-0">
-                                        {{ series.submission_deadline | date:"d.m.Y (H:i)" }}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="timeline-segment {% if series.is_submission_deadline_passed %}is-passed{% endif %}"></div>
-
-                            <div class="milestone-point {% if series.results_published %}is-passed{% endif %}">
-                                <div class="point-icon"><i class="fas fa-award"></i></div>
-                                <div>
-                                    <p class="is-size-7 has-text-grey mb-0">Výsledková listina</p>
-                                    <p class="is-size-6 has-text-weight-bold mb-0">
-                                        {% if series.results_published %}Zveřejněna{% else %}Po vyhodnocení{% endif %}
-                                    </p>
-                                </div>
+                            {% endif %}
+                        {% endwith %}
+                    {% elif not series.task_file and series.is_expected_publish_date_passed and not series.is_submission_deadline_passed %}
+                        <div class="timeline-tasks">
+                            <div class="notification is-info is-light is-size-7 py-2 px-3 mb-0" style="display: inline-flex; align-items: center; gap: 0.6rem;">
+                                <i class="fas fa-flask has-text-warning-dark is-size-6" aria-hidden="true"></i>
+                                <span><strong>Brožurka zatím nevykrystalizovala!</strong> Zadání této série potřebuje ještě nějaký čas. Omlouváme se za zpoždění a nezapomeň tuto stránku brzy zkontrolovat znovu!</span>
                             </div>
                         </div>
+                    {% endif %}
 
-                        {% if series.task_file and series.is_expected_publish_date_passed %}
-                            {% with series.tasks.all as tasks %}
-                                {% if tasks.count > 0 %}
-                                    <div class="timeline-tasks">
-                                        <p class="is-size-7 has-text-grey has-text-weight-semibold mb-2">ÚLOHY V TÉTO SÉRII:</p>
-                                        <div>
-                                            {% for task in tasks %}
-                                                <span class="task-badge-item">
-                                                    <span>{{ task.nr }}. {{ task.title }}</span>
-                                                    <span class="task-points">{{ task.points }} b</span>
-                                                </span>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                {% endif %}
-                            {% endwith %}
-                        {% elif not series.task_file and series.is_expected_publish_date_passed and not series.is_submission_deadline_passed %}
-                            <div class="timeline-tasks">
-                                <div class="notification is-info is-light is-size-7 py-2 px-3 mb-0" style="border-radius: 0.5rem; display: inline-flex; align-items: center; gap: 0.6rem;">
-                                    <i class="fas fa-flask has-text-warning-dark is-size-6"></i>
-                                    <span><strong>Brožurka zatím nevykrystalizovala!</strong> Zadání této série potřebuje ještě nějaký čas. Omlouváme se za zpoždění a nezapomeň tuto stránku brzy zkontrolovat znovu! 👀</span>
-                                </div>
-                            </div>
-                        {% endif %}
-
+                    {% with series.attachments.all as attachments %}
+                    {% if series.accepts_solution_submissions and series == current_series and is_grade_participant or attachments %}
                         <div class="timeline-actions">
                             {% if series.accepts_solution_submissions and series == current_series and is_grade_participant %}
-                                <a href="{% url "core:solution_submit" %}" class="button is-primary is-medium">
-                                    <i class="fas fa-upload pr-2"></i> Odevzdat řešení této série
+                                <a href="{% url "core:solution_submit" %}" class="button is-primary">
+                                    <span class="icon is-small"><i class="fas fa-upload" aria-hidden="true"></i></span>
+                                    <span>Odevzdat řešení této série</span>
                                 </a>
                             {% endif %}
 
-                            {% with series.attachments.all as attachments %}
-                                {% for a in attachments %}
-                                    <a href="{{ a.file.url }}" class="button is-small is-light">
-                                        <i class="fas fa-paperclip pr-1 mr-1"></i> Příloha: {{ a }}
-                                    </a>
-                                {% endfor %}
-                            {% endwith %}
+                            {% for a in attachments %}
+                                <a href="{{ a.file.url }}" class="button is-small is-light">
+                                    <span class="icon is-small"><i class="fas fa-paperclip" aria-hidden="true"></i></span>
+                                    <span>Příloha: {{ a }}</span>
+                                </a>
+                            {% endfor %}
                         </div>
-                    </div>
-                </div>
-            {% endfor %}
-        {% endwith %}
-        {% endwith %}
-    </div>
-
-    {% if archive_grades %}
-        <div id="archiv" class="mt-6 p-5" style="background: #f8fafc; border-radius: 1rem; border: 1px solid #e2e8f0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); scroll-margin-top: 2rem;">
-            <div class="level mb-5">
-                <div class="level-left">
-                    <div>
-                        <p class="subsubtitle has-text-grey has-text-weight-bold">HISTORIE KSICHTu</p>
-                        <h3 class="title is-4 mb-1"><i class="fas fa-archive has-text-link pr-2"></i> Archiv minulých ročníků</h3>
-                        <p class="is-size-6 has-text-grey">Zde najdeš zadání úloh, řešení a výsledkové listiny všech předchozích ročníků.</p>
-                    </div>
+                    {% endif %}
+                    {% endwith %}
                 </div>
             </div>
+        {% endfor %}
+    </div>
+    {% endwith %}
+{% else %}
+    <article class="message is-warning is-light is-size-5 mb-5">
+        <div class="message-body">
+            <p class="mb-0"><i class="fas fa-info-circle mr-2" aria-hidden="true"></i> Momentálně není žádný ročník KSICHTu vypsán.</p>
+        </div>
+    </article>
+{% endif %}
 
+{% if archive_grades %}
+    <div id="archiv" class="box p-5 {% if object %}mt-6{% endif %}" style="background: var(--ksicht-surface-subtle); scroll-margin-top: 2rem;">
+        <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+            <div>
+                <p class="subsubtitle ks-text-muted has-text-weight-bold mb-1">HISTORIE KSICHTu</p>
+                <h2 class="title is-4 mb-1"><i class="fas fa-archive has-text-link mr-2" aria-hidden="true"></i> Archiv minulých ročníků</h2>
+                <p class="is-size-6 ks-text-muted mb-0">Zadání úloh, vzorová řešení a výsledkové listiny předchozích ročníků.</p>
+            </div>
+            <button type="button"
+                    id="archiv-toggle-btn"
+                    class="button is-small is-light is-flex-shrink-0"
+                    style="border: 1px solid var(--ksicht-border);"
+                    aria-expanded="{% if not object %}true{% else %}false{% endif %}"
+                    aria-controls="archiv-content"
+                    aria-label="{% if not object %}Skrýt archiv{% else %}Zobrazit archiv{% endif %}"
+                    onclick="toggleArchiveSection();">
+                <span id="archiv-toggle-label">{% if not object %}Skrýt archiv{% else %}Zobrazit archiv{% endif %}</span>
+                <span class="icon is-small"><i class="fas {% if not object %}fa-angle-up{% else %}fa-angle-down{% endif %}" aria-hidden="true"></i></span>
+            </button>
+        </div>
+
+        <div id="archiv-content" class="{% if object %}is-hidden{% endif %} mt-5">
             <div class="columns is-multiline">
                 {% for grade in archive_grades %}
-                    <div class="column is-6-desktop is-12-tablet mb-4">
-                        <div class="card h-100" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 2px 6px rgba(0,0,0,0.03); background: #ffffff;">
-                            <div class="card-header p-4 has-background-white-bis is-flex is-justify-content-between is-align-items-center">
-                                <div>
-                                    <h4 class="title is-5 mb-0 has-text-weight-bold">Ročník {{ grade }}</h4>
-                                </div>
-                                <span class="tag is-light is-rounded">
-                                    <i class="fas fa-user-friends pr-1 mr-1"></i> {{ grade.applications.count }} řešitelů
+                    <div class="column is-6-desktop is-12-tablet">
+                        <div class="card is-flex is-flex-direction-column" style="height: 100%; background: var(--ksicht-surface);">
+                            <div class="card-header p-4 is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2" style="background: var(--ksicht-surface-subtle);">
+                                <h3 class="title is-5 mb-0 has-text-weight-bold">Ročník {{ grade }}</h3>
+                                <span class="tag is-light is-rounded is-tabular-nums" style="gap: 0.35rem;">
+                                    <i class="fas fa-user-friends" aria-hidden="true"></i>
+                                    <span>{{ grade.applications.count }} řešitelů</span>
                                 </span>
                             </div>
-                            <div class="card-content p-4">
+
+                            <div class="card-content p-4 is-flex-grow-1">
                                 <div class="columns is-multiline">
                                     {% if grade.has_task_files %}
                                         <div class="column {% if grade.has_published_results %}is-6{% else %}is-12{% endif %}">
-                                            <p class="is-size-7 has-text-weight-bold has-text-grey mb-2">BROŽURY ZADÁNÍ:</p>
-                                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem;">
+                                            <p class="is-size-7 has-text-weight-bold ks-text-muted mb-2">BROŽURY ZADÁNÍ:</p>
+                                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.4rem;">
                                                 {% for s in grade.series.all %}
                                                     {% if s.task_file %}
-                                                        <a href="{{ s.task_file.url }}" class="button is-small is-link is-light is-outlined is-fullwidth" style="margin-bottom: 0;">
-                                                            <i class="fas fa-file-pdf pr-1 mr-1"></i> {{ s.series }}. série
+                                                        <a href="{{ s.task_file.url }}" class="button is-small is-link is-outlined is-fullwidth" style="margin-bottom: 0;">
+                                                            <span class="icon is-small"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                                                            <span>{{ s.series }}. série</span>
                                                         </a>
                                                     {% endif %}
                                                 {% endfor %}
@@ -230,12 +352,13 @@
 
                                     {% if grade.has_published_results %}
                                         <div class="column {% if grade.has_task_files %}is-6{% else %}is-12{% endif %}">
-                                            <p class="is-size-7 has-text-weight-bold has-text-grey mb-2">VÝSLEDKOVÉ LISTINY:</p>
-                                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem;">
+                                            <p class="is-size-7 has-text-weight-bold ks-text-muted mb-2">VÝSLEDKOVÉ LISTINY:</p>
+                                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.4rem;">
                                                 {% for s in grade.series.all %}
                                                     {% if s.results_published %}
-                                                        <a href="{% url "core:series_results" grade_id=s.grade_id pk=s.pk %}" class="button is-small is-success is-light is-outlined is-fullwidth" style="margin-bottom: 0;">
-                                                            <i class="fas fa-trophy pr-1 mr-1"></i> {{ s.series }}. série
+                                                        <a href="{% url "core:series_results" grade_id=s.grade_id pk=s.pk %}" class="button is-small is-success is-outlined is-fullwidth" style="margin-bottom: 0;">
+                                                            <span class="icon is-small"><i class="fas fa-trophy" aria-hidden="true"></i></span>
+                                                            <span>{{ s.series }}. série</span>
                                                         </a>
                                                     {% endif %}
                                                 {% endfor %}
@@ -247,11 +370,12 @@
                                         {% with s.attachments.all as attachments %}
                                             {% if attachments|length > 0 %}
                                                 <div class="column is-12 pt-2 pb-1">
-                                                    <p class="is-size-7 has-text-weight-bold has-text-grey mb-1">Přílohy {{ s }}:</p>
-                                                    <div class="buttons are-small">
+                                                    <p class="is-size-7 has-text-weight-semibold ks-text-muted mb-1">Přílohy {{ s }}:</p>
+                                                    <div class="buttons are-small mb-0">
                                                         {% for a in attachments %}
-                                                            <a href="{{ a.file.url }}" class="button is-small is-light" target="_blank" rel="noopener">
-                                                                <i class="fas fa-paperclip pr-1 mr-1"></i> {{ a }}
+                                                            <a href="{{ a.file.url }}" class="button is-light" target="_blank" rel="noopener">
+                                                                <span class="icon is-small"><i class="fas fa-paperclip" aria-hidden="true"></i></span>
+                                                                <span>{{ a }}</span>
                                                             </a>
                                                         {% endfor %}
                                                     </div>
@@ -263,11 +387,12 @@
                                     {% with grade.attachments.all as grade_attachments %}
                                         {% if grade_attachments|length > 0 %}
                                             <div class="column is-12 pt-2 pb-1">
-                                                <p class="is-size-7 has-text-weight-bold has-text-grey mb-1">DOKUMENTY ROČNÍKU:</p>
-                                                <div class="buttons are-small">
+                                                <p class="is-size-7 has-text-weight-semibold ks-text-muted mb-1">Dokumenty ročníku:</p>
+                                                <div class="buttons are-small mb-0">
                                                     {% for a in grade_attachments %}
-                                                        <a href="{{ a.file.url }}" class="button is-small is-light" target="_blank" rel="noopener">
-                                                            <i class="fas fa-file-alt pr-1 mr-1"></i> {{ a }}
+                                                        <a href="{{ a.file.url }}" class="button is-light" target="_blank" rel="noopener">
+                                                            <span class="icon is-small"><i class="fas fa-file-alt" aria-hidden="true"></i></span>
+                                                            <span>{{ a }}</span>
                                                         </a>
                                                     {% endfor %}
                                                 </div>
@@ -283,13 +408,64 @@
 
             {% include "includes/pagination.html" %}
         </div>
-    {% endif %}
-
-{% else %}
-    <article class="message is-warning is-light is-size-5" style="border-radius: 0.75rem;">
-        <div class="message-body">
-            <p><i class="fas fa-info-circle pr-2 has-text-warning-dark"></i> Momentálně není žádný ročník KSICHTu vypsán.</p>
-        </div>
-    </article>
+    </div>
 {% endif %}
+{% endblock %}
+
+{% block after_body %}
+<script>
+    function setGradeSeriesState(card, expanded) {
+        var body = card.querySelector('.series-timeline-body');
+        var btn = card.querySelector('.grade-series-toggle-btn');
+        if (!body || !btn) return;
+        body.classList.toggle('is-hidden', !expanded);
+        btn.setAttribute('aria-expanded', String(expanded));
+        var icon = btn.querySelector('.icon i');
+        if (icon) {
+            icon.classList.toggle('fa-angle-up', expanded);
+            icon.classList.toggle('fa-angle-down', !expanded);
+        }
+    }
+
+    function toggleGradeSeriesCard(card) {
+        var body = card.querySelector('.series-timeline-body');
+        if (!body) return;
+        setGradeSeriesState(card, body.classList.contains('is-hidden'));
+    }
+
+    function toggleAllGradeSeries(expanded) {
+        document.querySelectorAll('.grade-series-card').forEach(function(card) {
+            setGradeSeriesState(card, expanded);
+        });
+    }
+
+    function setArchiveExpanded(expanded) {
+        var content = document.getElementById('archiv-content');
+        var btn = document.getElementById('archiv-toggle-btn');
+        var label = document.getElementById('archiv-toggle-label');
+        if (!content || !btn) return;
+        var text = expanded ? 'Skrýt archiv' : 'Zobrazit archiv';
+        content.classList.toggle('is-hidden', !expanded);
+        btn.setAttribute('aria-expanded', String(expanded));
+        btn.setAttribute('aria-label', text);
+        if (label) label.textContent = text;
+        var icon = btn.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('fa-angle-up', expanded);
+            icon.classList.toggle('fa-angle-down', !expanded);
+        }
+    }
+
+    function toggleArchiveSection() {
+        var content = document.getElementById('archiv-content');
+        if (!content) return;
+        setArchiveExpanded(content.classList.contains('is-hidden'));
+    }
+
+    (function() {
+        if (window.location.hash === '#archiv' || window.location.search.indexOf('page=') !== -1) {
+            setArchiveExpanded(true);
+        }
+    })();
+</script>
 {% endblock %}

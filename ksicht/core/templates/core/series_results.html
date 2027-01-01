@@ -2,105 +2,268 @@
 {% load grades %}
 
 {% block headline %}Výsledková listina{% endblock %}
-{% block header_sub %}<h3 class="subtitle">{{ object.get_series_display }} série ročníku {{ object.grade }}</h3>{% endblock %}
+{% block header_sub %}
+    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 mt-2">
+        <span class="subtitle mb-0">{{ object.get_series_display }} série ročníku {{ object.grade }}</span>
+        <span class="tag is-light is-rounded is-tabular-nums">
+            {{ rankings.listing|length }} řešitelů · max. {{ rankings.max_score|floatformat:2 }} b.
+        </span>
+        {% if not object.results_published %}
+            <span class="tag is-warning is-light is-rounded">Nezveřejněné výsledky</span>
+        {% endif %}
+        {% if perms.core.change_gradeseries %}
+            <form method="post" class="ml-auto">
+                {% csrf_token %}
+                {% if object.results_published %}
+                    <button
+                        type="submit"
+                        name="action"
+                        value="unpublish"
+                        class="button is-small is-danger is-outlined"
+                        onclick="return confirm('Opravdu chcete zrušit zveřejnění výsledků této série?');"
+                    >
+                        <span class="icon is-small"><i class="fas fa-eye-slash" aria-hidden="true"></i></span>
+                        <span>Zrušit zveřejnění</span>
+                    </button>
+                {% else %}
+                    <button
+                        type="submit"
+                        name="action"
+                        value="publish"
+                        class="button is-small is-primary"
+                        onclick="return confirm('Opravdu chcete zveřejnit výsledky této série všem účastníkům?');"
+                    >
+                        <span class="icon is-small"><i class="fas fa-eye" aria-hidden="true"></i></span>
+                        <span>Zveřejnit výsledky</span>
+                    </button>
+                {% endif %}
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}
 
 {% block article %}
-    {% if is_last_series %}
-    <p class="is-size-7 has-text-grey mb-3">
-        <i class="fas fa-award" style="color: #d4a843; font-size: 0.7em; opacity: 0.8;"></i>  úspěšný řešitel &ndash; řešitel, který získal alespoň 50&nbsp;% z celkového počtu bodů nebo se umístil do 30. místa
-    </p>
+    {% if is_last_series and rankings.listing|length >= 3 %}
+        <div id="results-podium" class="results-podium is-tabular-nums">
+            {% for application, rank, task_scores, total_score in rankings.listing|slice:":3" %}
+                {% widthratio total_score rankings.max_score 100 as pct %}
+                <div class="podium-card is-rank-{{ forloop.counter }}">
+                    <div class="is-flex is-justify-content-space-between is-align-items-center is-gap-2">
+                        <span class="podium-badge is-rank-{{ rank }}">
+                            <i class="fas fa-medal" aria-hidden="true"></i>
+                            <span>{{ rank }}. místo</span>
+                        </span>
+                        <span class="is-size-7 ks-text-muted">
+                            {% if application.participant_current_grade %}{{ application.get_participant_current_grade_display }}{% else %}{{ application.participant.get_school_year_display }}{% endif %}
+                        </span>
+                    </div>
+                    <p class="title is-5 mb-0 has-text-weight-bold">{{ application.participant.get_full_name }}</p>
+                    <p class="mb-0 is-size-5 has-text-weight-bold has-text-link">
+                        {{ total_score|floatformat:2 }}&nbsp;b.&nbsp;·&nbsp;<span class="is-size-6 ks-text-muted has-text-weight-semibold">{{ pct }}&nbsp;%</span>
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
     {% endif %}
 
-    <div class="table-container">
-        <table class="table is-striped is-hoverable is-bordered is-fullwidth is-narrow">
-            <thead>
-                <tr class="has-background-light">
-                    <th rowspan="2" class="has-text-centered" style="vertical-align: middle; min-width: 70px; font-size: 0.85rem; letter-spacing: 0.03em;">Pořadí</th>
-                    <th rowspan="2" style="vertical-align: middle; font-size: 0.85rem; letter-spacing: 0.03em;">Jméno</th>
-                    <th rowspan="2" class="has-text-centered" style="vertical-align: middle; min-width: 80px; font-size: 0.85rem; letter-spacing: 0.03em;">Ročník</th>
-                    <th colspan="5" class="has-text-centered" style="font-size: 0.85rem; letter-spacing: 0.03em;">Úloha</th>
-                    <th rowspan="2" class="has-text-centered" style="vertical-align: middle; min-width: 100px; font-size: 0.85rem; letter-spacing: 0.03em;">Body</th>
-                </tr>
-                <tr class="has-background-light">
-                    <th style="min-width: 50px" class="has-text-centered">1.</th>
-                    <th style="min-width: 50px" class="has-text-centered">2.</th>
-                    <th style="min-width: 50px" class="has-text-centered">3.</th>
-                    <th style="min-width: 50px" class="has-text-centered">4.</th>
-                    <th style="min-width: 50px" class="has-text-centered">5.</th>
-                </tr>
-                <tr class="has-background-light" style="font-style: italic;">
-                    {% if has_previous_series %}
-                    <td>
-                        <div style="display: flex; align-items: center; justify-content: center; gap: 0.3em;">
-                            <span style="min-width: 2em; text-align: right;"><strong>0.</strong></span>
-                            <span style="min-width: 3em;"></span>
-                        </div>
-                    </td>
-                    {% else %}
-                    <td class="has-text-centered" style="vertical-align: middle;"><strong>0.</strong></td>
-                    {% endif %}
-                    <td>Lapis Philosophorum</td>
-                    <td class="has-text-centered">5.</td>
-                    {% for task in tasks %}
-                        <td class="has-text-centered">{{ task.points|floatformat:2 }}</td>
-                    {% endfor %}
-                    <td class="has-text-centered"><strong>{{ rankings.max_score|floatformat:2 }}</strong></td>
-                </tr>
-                <tr style="height: 15px; background-color: white;">
-                    <th colspan="9" style="border: none; padding: 0;"></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for application, rank, task_scores, total_score in rankings.listing %}
-                <tr>
-                    {% if has_previous_series %}
-                    <td style="vertical-align: middle;">
-                        <div style="display: flex; align-items: center; justify-content: center; gap: 0.3em;">
-                            <span style="min-width: 2em; text-align: right;"><strong>{{ rank }}.</strong></span>
-                            <span style="min-width: 3em;">
-                            {% with rank_changes|dict_get:application.pk as change %}
-                                {% if change and change > 0 %}
-                                    <span class="tag is-success is-light is-small" title="Posun o {{ change }} nahoru oproti minulé sérii">▲{{ change }}</span>
-                                {% elif change and change < 0 %}
-                                    <span class="tag is-danger is-light is-small" title="Posun o {{ change|negate }} dolů oproti minulé sérii">▼{{ change|negate }}</span>
-                                {% endif %}
-                            {% endwith %}
+    <div class="results-table-card">
+        <div class="results-toolbar">
+            <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-3" style="flex: 1 1 260px;">
+                <div class="control has-icons-left" style="max-width: 280px; width: 100%;">
+                    <input id="results-search" class="input is-rounded" type="search" placeholder="Hledat řešitele…" aria-label="Hledat řešitele podle jména">
+                    <span class="icon is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                </div>
+                {% if is_last_series %}
+                    <label class="checkbox is-size-7 is-flex is-align-items-center is-gap-1" style="cursor: pointer;">
+                        <input id="results-successful-only" type="checkbox">
+                        <span>Jen úspěšní řešitelé</span>
+                    </label>
+                {% endif %}
+                <span id="results-filter-count" class="is-size-7 ks-text-muted is-tabular-nums is-hidden" role="status" aria-live="polite"></span>
+            </div>
+
+            {% if is_last_series %}
+                <p class="is-size-7 ks-text-muted mb-0">
+                    <i class="fas fa-award mr-1" style="color: var(--ksicht-award-gold);" aria-hidden="true"></i>
+                    úspěšný řešitel – alespoň 50&nbsp;% bodů nebo do 30. místa
+                </p>
+            {% endif %}
+        </div>
+
+        <div class="table-container" tabindex="0" role="region" aria-label="Výsledková listina">
+            <table class="table results-table is-fullwidth is-tabular-nums">
+                <thead>
+                    <tr>
+                        <th rowspan="2" class="has-text-centered" style="min-width: 72px; padding-left: 1rem;">Pořadí</th>
+                        <th rowspan="2">Řešitel</th>
+                        <th colspan="5" class="has-text-centered" style="border-bottom: none; padding-bottom: 0.2rem;">Úloha</th>
+                        <th rowspan="2" class="has-text-right" style="min-width: 108px; padding-right: 1.25rem;">Body</th>
+                    </tr>
+                    <tr class="results-subhead">
+                        <th class="has-text-right">1.</th>
+                        <th class="has-text-right">2.</th>
+                        <th class="has-text-right">3.</th>
+                        <th class="has-text-right">4.</th>
+                        <th class="has-text-right">5.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="results-reference-row">
+                        <td class="results-rank-cell has-text-centered">
+                            <span class="results-rank-wrap">
+                                <span class="results-rank-badge">0.</span>
+                                {% if has_previous_series %}<span class="results-rank-delta"></span>{% endif %}
                             </span>
-                        </div>
-                    </td>
-                    {% else %}
-                    <td class="has-text-centered" style="vertical-align: middle;"><strong>{{ rank }}.</strong></td>
-                    {% endif %}
-                    <td style="vertical-align: middle;">
-                        {{ application.participant.get_full_name }}
-                        {% if is_last_series and application.pk in successful_application_ids %}
-                            <i class="fas fa-award" style="color: #d4a843; font-size: 0.7em; opacity: 0.8; margin-left: 0.4em;" title="úspěšný řešitel"></i>
-                        {% endif %}
-                    </td>
-                    {% if application.participant_current_grade %}
-                    <td class="has-text-centered" style="vertical-align: middle;">{{ application.get_participant_current_grade_display }}</td>
-                    {% else %}
-                    <td class="has-text-centered" style="vertical-align: middle;">{{ application.participant.get_school_year_display }}</td>
-                    {% endif %}
+                        </td>
+                        <td class="results-name-cell">
+                            <div>Lapis Philosophorum</div>
+                            <div class="is-size-7 ks-text-muted" style="font-weight: 400; line-height: 1.2;">5. ročník</div>
+                        </td>
+                        {% for task in tasks %}
+                            <td class="results-score-cell">{{ task.points|floatformat:2 }}</td>
+                        {% endfor %}
+                        <td class="results-total-cell"><strong>{{ rankings.max_score|floatformat:2 }}</strong></td>
+                    </tr>
 
-                    {% for task, score in task_scores.items %}
-                        <td class="has-text-centered" style="vertical-align: middle;">{{ score|floatformat:2|default:"&mdash;" }}</td>
+                    {% for application, rank, task_scores, total_score in rankings.listing %}
+                    {% widthratio total_score rankings.max_score 100 as pct %}
+                    <tr class="results-participant-row {% if user.is_authenticated and application.participant.user_id == user.pk %}is-current-user{% endif %}"
+                        data-name="{{ application.participant.get_full_name }}"
+                        data-successful="{% if is_last_series and application.pk in successful_application_ids %}1{% else %}0{% endif %}">
+                        <td class="results-rank-cell has-text-centered">
+                            <span class="results-rank-wrap">
+                                <span class="results-rank-badge {% if rank == 1 %}is-rank-1{% elif rank == 2 %}is-rank-2{% elif rank == 3 %}is-rank-3{% endif %}">{{ rank }}.</span>
+                                {% if has_previous_series %}
+                                    <span class="results-rank-delta">
+                                    {% with rank_changes|dict_get:application.pk as change %}
+                                        {% if change and change > 0 %}
+                                            <span class="tag is-success is-light is-small is-rounded" title="Posun o {{ change }} nahoru oproti minulé sérii">▲{{ change }}</span>
+                                        {% elif change and change < 0 %}
+                                            <span class="tag is-danger is-light is-small is-rounded" title="Posun o {{ change|negate }} dolů oproti minulé sérii">▼{{ change|negate }}</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                    </span>
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td class="results-name-cell">
+                            <div>
+                                {% if user.is_staff %}
+                                    <a href="{% url 'core:organizer_participant_detail' pk=application.participant_id %}">{{ application.participant.get_full_name }}</a>
+                                {% else %}
+                                    <span>{{ application.participant.get_full_name }}</span>
+                                {% endif %}
+                                {% if user.is_authenticated and application.participant.user_id == user.pk %}
+                                    <span class="tag is-link is-light is-small is-rounded ml-1">Ty</span>
+                                {% endif %}
+                                {% if is_last_series and application.pk in successful_application_ids %}
+                                    <i class="fas fa-award ml-1" role="img" style="color: var(--ksicht-award-gold); font-size: 0.9em;" title="Úspěšný řešitel" aria-label="Úspěšný řešitel"></i>
+                                {% endif %}
+                            </div>
+                            <div class="is-size-7 ks-text-muted" style="font-weight: 400; line-height: 1.25;">
+                                {% if application.participant_current_grade %}
+                                    {{ application.get_participant_current_grade_display }}
+                                {% else %}
+                                    {{ application.participant.get_school_year_display }}
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        {% for task, score in task_scores.items %}
+                            <td class="results-score-cell">
+                                {% if score is not None %}
+                                    {{ score|floatformat:2 }}
+                                {% else %}
+                                    <span class="ks-text-muted">–</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+
+                        <td class="results-total-cell">
+                            <div class="has-text-weight-bold">{{ total_score|floatformat:2 }}</div>
+                            <div class="results-score-bar-row" title="Procento získaných bodů z maxima">
+                                <span class="results-score-bar" aria-hidden="true"><span style="width: {{ pct }}%;"></span></span>
+                                <span class="is-size-7 ks-text-muted">{{ pct }}&nbsp;%</span>
+                            </div>
+                        </td>
+                    </tr>
                     {% endfor %}
 
-                    <td class="has-text-centered" style="vertical-align: middle;">
-                        <div><strong>{{ total_score|floatformat:2 }}</strong></div>
-                        <div style="white-space: nowrap; line-height: 1.2;">
-                            <span class="is-size-7 has-text-grey" title="Procento získaných bodů z maxima">{% widthratio total_score rankings.max_score 100 %}&nbsp;%</span>
-                            {% with score_changes|dict_get:application.pk as sc %}
-                                {% if sc and sc > 0 %}
-                                    <span class="tag is-success is-light is-small" style="font-size: 0.65rem;" title="Bodový přírůstek získaný v této sérii">+{{ sc|floatformat:2 }}</span>
-                                {% endif %}
-                            {% endwith %}
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                    <tr id="results-empty-row" class="is-hidden">
+                        <td colspan="8" class="has-text-centered ks-text-muted py-5">
+                            <p id="results-empty-message" class="mb-3">Žádný řešitel neodpovídá zadanému filtru.</p>
+                            <button type="button" id="results-clear-filter" class="button is-small is-link is-outlined">
+                                <span class="icon is-small"><i class="fas fa-times" aria-hidden="true"></i></span>
+                                <span>Vymazat filtr</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
+{% endblock %}
+
+{% block after_body %}
+<script>
+    (function() {
+        var searchInput = document.getElementById('results-search');
+        var successfulOnly = document.getElementById('results-successful-only');
+        var countEl = document.getElementById('results-filter-count');
+        var emptyRow = document.getElementById('results-empty-row');
+        var emptyMsg = document.getElementById('results-empty-message');
+        var clearBtn = document.getElementById('results-clear-filter');
+        var podium = document.getElementById('results-podium');
+        var rows = Array.prototype.slice.call(document.querySelectorAll('.results-participant-row'));
+
+        function normalize(str) {
+            return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function applyFilter() {
+            var rawQuery = searchInput ? searchInput.value.trim() : '';
+            var q = normalize(rawQuery);
+            var onlySuccess = successfulOnly ? successfulOnly.checked : false;
+            var visible = 0;
+
+            rows.forEach(function(row) {
+                var matchesName = !q || normalize(row.getAttribute('data-name')).indexOf(q) !== -1;
+                var matchesSuccess = !onlySuccess || row.getAttribute('data-successful') === '1';
+                var show = matchesName && matchesSuccess;
+                row.classList.toggle('is-hidden', !show);
+                if (show) visible++;
+            });
+
+            if (podium) podium.classList.toggle('is-hidden', Boolean(q || onlySuccess));
+            if (emptyRow) emptyRow.classList.toggle('is-hidden', visible > 0);
+            if (emptyMsg) {
+                emptyMsg.textContent = rawQuery
+                    ? 'Pro hledaný výraz „' + rawQuery + '“ nebyl nalezen žádný řešitel.'
+                    : 'Žádný řešitel neodpovídá zadanému filtru.';
+            }
+            if (countEl) {
+                if (q || onlySuccess) {
+                    countEl.textContent = 'Zobrazeno ' + visible + ' z ' + rows.length;
+                    countEl.classList.remove('is-hidden');
+                } else {
+                    countEl.textContent = '';
+                    countEl.classList.add('is-hidden');
+                }
+            }
+        }
+
+        if (searchInput) searchInput.addEventListener('input', applyFilter);
+        if (successfulOnly) successfulOnly.addEventListener('change', applyFilter);
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function() {
+                if (searchInput) {
+                    searchInput.value = '';
+                    searchInput.focus();
+                }
+                if (successfulOnly) successfulOnly.checked = false;
+                applyFilter();
+            });
+        }
+    })();
+</script>
 {% endblock %}
