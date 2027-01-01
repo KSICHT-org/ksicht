@@ -4,13 +4,24 @@ from django.db import migrations, models
 
 
 def migrate_stickers(apps, schema_editor):
-    from ksicht.core.models import GradeSeries
-    from ksicht.core.stickers.services import grant_stickers_for_series
-    
+    HistoricalGradeSeries = apps.get_model("core", "GradeSeries")
     # 1. Automatic & Event stickers — skip limits because historically stickers
     # could be assigned multiple times. Limits only apply going forward.
-    for series in GradeSeries.objects.filter(results_published=True).order_by("grade__start_date", "series"):
-        grant_stickers_for_series(series, skip_limits=True)
+    # Guard with historical model so fresh DBs skip live-model imports.
+    if HistoricalGradeSeries.objects.filter(results_published=True).exists():
+        # Skip live-model backfill if schema is behind current GradeSeries (e.g. missing errata before 0017).
+        cols = {
+            c.name
+            for c in schema_editor.connection.introspection.get_table_description(
+                schema_editor.connection.cursor(), "core_gradeseries"
+            )
+        }
+        if "errata" in cols:
+            from ksicht.core.models import GradeSeries
+            from ksicht.core.stickers.services import grant_stickers_for_series
+
+            for series in GradeSeries.objects.filter(results_published=True).order_by("grade__start_date", "series"):
+                grant_stickers_for_series(series, skip_limits=True)
         
     # 2. Manual submission stickers from old M2M field
     HistoricalTaskSolutionSubmission = apps.get_model("core", "TaskSolutionSubmission")
