@@ -12,16 +12,16 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.generic import TemplateView
 
-from .base import has_any_staff_perm
-from .helpers import CurrentGradeMixin
+from ..base import has_any_staff_perm
+from ..helpers import CurrentGradeMixin
 from .schools import filter_schools_queryset
-from ..schools_dedup import get_pending_school_groups, get_similar_school_groups
-from ..models.accounts import Participant
-from ..models.audit import ActionLog
-from ..models.content import TeamMember
-from ..models.events import Event
-from ..models.grades import Grade, GradeSeries, Task
-from ..models.schools import IgnoredSchoolDuplicate, School
+from ...schools_dedup import get_pending_school_groups, get_similar_school_groups
+from ...models.accounts import Participant
+from ...models.audit import ActionLog
+from ...models.content import TeamMember
+from ...models.events import Event
+from ...models.grades import Grade, GradeSeries, Task
+from ...models.schools import IgnoredSchoolDuplicate, School
 
 
 __all__ = ("HomeView", "OrganizersView")
