@@ -35,8 +35,8 @@ urlpatterns = (
     [
         path("", include("ksicht.core.urls", "core")),
         path("admin/", admin.site.urls),
+        path("hijack/", include("hijack.urls")),
         path("markdownx/", include("markdownx.urls")),
-        re_path(r"^select2/", include("django_select2.urls")),
         path(
             "sitemap.xml",
             sitemap,
@@ -71,6 +71,20 @@ urlpatterns = (
             "ucet/zmena-hesla/hotovo/",
             auth_views.PasswordChangeDoneView.as_view(),
             name="password_change_done",
+        ),
+        path(
+            "ucet/sprava",
+            RedirectView.as_view(url="/ucet/sprava/", permanent=True),
+        ),
+        path(
+            "ucet/sprava/",
+            views.AccountManagementView.as_view(),
+            name="account_management",
+        ),
+        path(
+            "ucet/sprava/relace/ukoncit/",
+            views.AccountSessionRevokeView.as_view(),
+            name="account_session_revoke",
         ),
         path(
             "ucet/zapomenute-heslo/",

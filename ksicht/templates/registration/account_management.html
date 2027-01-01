@@ -1,0 +1,135 @@
+{% extends "user_hub_base.html" %}
+
+{% block headline %}{% block page_title %}Správa účtu{% endblock %}{% endblock %}
+
+{% block hub_content %}
+<section class="box p-5 mb-5">
+    <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 mb-3">
+        <h2 class="title is-5 mb-0">
+            <span class="icon-text">
+                <span class="icon has-text-link"><i class="fas fa-desktop" aria-hidden="true"></i></span>
+                <span>Aktivní relace</span>
+            </span>
+        </h2>
+        {% if active_sessions %}
+            <form method="post" action="{% url 'account_session_revoke' %}" onsubmit="return confirm('{% if is_hijacked %}Opravdu odhlásit všechny relace zastupovaného uživatele?{% else %}Opravdu chceš odhlásit všechna zařízení včetně tohoto?{% endif %}');">
+                {% csrf_token %}
+                <input type="hidden" name="scope" value="all">
+                <button type="submit" class="button is-small is-danger is-outlined">
+                    <span class="icon is-small"><i class="fas fa-sign-out-alt" aria-hidden="true"></i></span>
+                    <span>Odhlásit ze všech zařízení</span>
+                </button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if is_hijacked %}
+        <div class="notification is-warning is-light mb-4" role="status">
+            <p class="mb-0">
+                Jsi v režimu zobrazení jako jiný uživatel. Níže vidíš aktivní relace zastupovaného uživatele (tato relace se do seznamu nezapisuje). Odhlášení ukončí pouze relace tohoto uživatele.
+            </p>
+        </div>
+    {% endif %}
+
+    {% if active_sessions %}
+        <div class="table-container mb-0">
+            <table class="table is-fullwidth is-striped is-hoverable is-size-7 is-tabular-nums mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" style="vertical-align: middle;">Zařízení</th>
+                        <th scope="col" style="vertical-align: middle;">Přihlášení</th>
+                        <th scope="col" style="vertical-align: middle;">Poslední aktivita</th>
+                        <th scope="col" class="has-text-right" style="vertical-align: middle;">Akce</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in active_sessions %}
+                        <tr>
+                            <td style="vertical-align: middle;">
+                                <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                    <span class="icon-text is-align-items-center is-flex-wrap-nowrap">
+                                        <span class="icon is-small ks-text-muted">
+                                            <i class="fas {% if s.is_mobile %}fa-mobile-alt{% else %}fa-desktop{% endif %}" aria-hidden="true"></i>
+                                        </span>
+                                        <span class="has-text-weight-semibold">{{ s.device_label }}</span>
+                                    </span>
+                                    {% if s.is_current %}
+                                        <span class="tag is-success is-light is-small is-rounded">Toto zařízení</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="has-text-nowrap" style="vertical-align: middle;">{{ s.created_at|date:"d.m.Y H:i" }}</td>
+                            <td class="has-text-nowrap" style="vertical-align: middle;">{{ s.last_seen_at|date:"d.m.Y H:i" }}</td>
+                            <td class="has-text-right" style="vertical-align: middle;">
+                                <form method="post" action="{% url 'account_session_revoke' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="session_key" value="{{ s.session_id }}">
+                                    <button type="submit" class="button is-small is-light">Odhlásit</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="ks-text-muted mb-0">Žádné aktivní relace k zobrazení.</p>
+    {% endif %}
+</section>
+
+<section class="box p-5">
+    <h2 class="title is-5 mb-3">
+        <span class="icon-text">
+            <span class="icon has-text-danger"><i class="fas fa-user-slash" aria-hidden="true"></i></span>
+            <span>Deaktivace účtu</span>
+        </span>
+    </h2>
+
+    <div class="notification is-danger is-light mb-4">
+        <p class="mb-2">
+            <strong>Deaktivace účtu je trvalá.</strong> Po deaktivaci se nebudeš moct přihlásit a účet nejde samostatně obnovit.
+        </p>
+        <p class="mb-2">
+            Tvé dosavadní odevzdané úlohy a výsledky zůstanou v archivu.
+        </p>
+        <p class="mb-0">
+            Jediný způsob, jak deaktivaci vrátit, je napsat nám e-mail se žádostí o reaktivaci na
+            <a href="mailto:ksicht@natur.cuni.cz">ksicht@natur.cuni.cz</a>.
+        </p>
+    </div>
+
+    {% if blocked_reason %}
+        <div class="notification is-warning is-light mb-4" role="status">
+            <p class="mb-0">{{ blocked_reason }}</p>
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <fieldset {% if blocked_reason %}disabled{% endif %} style="border: 0; padding: 0; margin: 0;">
+            <div class="field mb-4" style="max-width: 24rem;">
+                <label class="label is-small" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                <div class="control">{{ form.password }}</div>
+                {% for err in form.password.errors %}
+                    <p class="help is-danger">{{ err }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="field mb-4">
+                <label class="checkbox is-flex is-align-items-flex-start is-gap-2">
+                    {{ form.confirm }}
+                    <span>{{ form.confirm.label }}</span>
+                </label>
+                {% for err in form.confirm.errors %}
+                    <p class="help is-danger">{{ err }}</p>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="button is-danger is-outlined">
+                <span class="icon is-small"><i class="fas fa-user-slash" aria-hidden="true"></i></span>
+                <span>Deaktivovat účet</span>
+            </button>
+        </fieldset>
+    </form>
+</section>
+{% endblock %}
