@@ -83,9 +83,7 @@ class EventDetailView(DetailView):
             and not context["is_enlisted"]
         )
         context["attendee_count"] = len(self.object.attendees.all())
-        context["free_places"] = max(
-            0, self.object.capacity - context["attendee_count"]
-        )
+        context["free_places"] = self.object.free_places_for(context["attendee_count"])
         return context
 
 
@@ -104,9 +102,7 @@ class EventEnlistView(DetailView):
         context = super().get_context_data(**kwargs)
 
         context["attendee_count"] = len(self.object.attendees.all())
-        context["free_places"] = max(
-            0, self.object.capacity - context["attendee_count"]
-        )
+        context["free_places"] = self.object.free_places_for(context["attendee_count"])
 
         # Verify user has phone number and birth date set.
         context["phone_check_passed"] = not self.object.require_phone_number or bool(
@@ -146,7 +142,7 @@ class EventEnlistView(DetailView):
             raise Http404()
 
         context["has_enlisted"] = True
-        context["is_substitute"] = context["attendee_count"] >= self.object.capacity
+        context["is_substitute"] = self.object.is_rank_substitute(context["attendee_count"] + 1)
 
         return self.render_to_response(context)
 
@@ -156,7 +152,7 @@ class EventAttendeesExportView(BaseDetailView):
 
     def render_to_response(self, context):
         event = context["object"]
-        attendees = list(EventAttendee.objects.filter(event=event).select_related("user"))
+        attendees = list(event.ordered_attendees().select_related("user"))
         participants_by_user = {
             p.user_id: p
             for p in Participant.objects.filter(
@@ -186,7 +182,7 @@ class EventAttendeesExportView(BaseDetailView):
 
         for idx, attendee in enumerate(attendees):
             rank = idx + 1
-            is_substitute = rank > event.capacity
+            is_substitute = event.is_rank_substitute(rank)
             participant = participants_by_user.get(attendee.user_id)
             birth_date = (
                 participant.birth_date if participant else None

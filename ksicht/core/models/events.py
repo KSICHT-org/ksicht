@@ -155,3 +155,26 @@ class Event(models.Model):
     @property
     def is_accepting_enlistments(self):
         return self.enlistment_enabled and date.today() <= self.end_date
+
+    def ordered_attendees(self):
+        """Return EventAttendee rows explicitly ordered by signup_date."""
+        return EventAttendee.objects.filter(event=self).order_by("signup_date")
+
+    def confirmed_attendee_user_ids(self) -> list[int]:
+        """Return user IDs holding confirmed seats (empty when capacity is unset or 0)."""
+        if not self.capacity or self.capacity <= 0:
+            return []
+        return list(
+            self.ordered_attendees().values_list("user_id", flat=True)[: self.capacity]
+        )
+
+    def free_places_for(self, attendee_count: int) -> int:
+        if not self.capacity or self.capacity <= 0:
+            return 0
+        return max(0, self.capacity - attendee_count)
+
+    def is_rank_substitute(self, rank: int) -> bool:
+        """Return True if a 1-indexed signup rank exceeds event capacity."""
+        if not self.capacity or self.capacity <= 0:
+            return True
+        return rank > self.capacity
