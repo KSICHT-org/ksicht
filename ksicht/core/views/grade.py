@@ -21,7 +21,7 @@ from ..models.audit import ActionLog
 from ..models.grades import Grade, Task
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
 from .decorators import current_grade_exists, is_participant
-from .helpers import escape_csv_cell
+from ..utils import escape_csv_cell
 
 __all__ = (
     "CurrentGradeView",

@@ -704,8 +704,7 @@ def test_exports_moved_into_series_tab(client: Client):
     plain = _make_user("exp-plain@example.com", is_staff=True)
     client.force_login(plain)
     r_plain = client.get(reverse("core:organizers"), {"rocnik": str(grade.pk), "tab": "exporty"})
-    assert r_plain.status_code == 200
-    assert r_plain.context["active_tab"] == "serie"
+    assert r_plain.status_code == 403
 
 
 def test_participant_email_reuses_email_view_with_single_bcc(client: Client):

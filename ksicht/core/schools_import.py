@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator, validate_email
 
 from .models.schools import School, normalize_search_text
+from .utils import unescape_csv_cell
 
 MAX_IMPORT_BYTES = 20 * 1024 * 1024  # 20 MB
 PREVIEW_TTL_SECONDS = 24 * 60 * 60  # 24 hours
@@ -55,8 +56,6 @@ _URL_VALIDATOR = URLValidator(schemes=("http", "https"))
 
 
 def _clean_text(val) -> str:
-    from .views.helpers import unescape_csv_cell
-
     return unescape_csv_cell((val or "").replace("\xa0", " ").strip())
 
 

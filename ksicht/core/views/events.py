@@ -13,7 +13,7 @@ from django.views.generic.detail import BaseDetailView
 from ksicht.forms import normalize_phone
 
 from .decorators import is_participant
-from .helpers import escape_csv_cell
+from ..utils import escape_csv_cell
 from ..models.accounts import Participant
 from ..models.audit import ActionLog
 from ..models.events import Event, EventAttendee

@@ -4,7 +4,7 @@ from .envelopes import *
 from .events import *
 from .grade import *
 from .hijack import *
-from .manage_content import *
+from .organizers import *
 from .participants import *
 from .schools import *
 from .series import *

@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.generic import TemplateView
 
+from .base import has_any_staff_perm
 from .helpers import CurrentGradeMixin
 from .schools import filter_schools_queryset
 from ..schools_dedup import get_pending_school_groups, get_similar_school_groups
@@ -83,6 +84,31 @@ def _build_sort_meta(params, allowed_keys, default_sort, default_dir):
 
 
 _TAB_PERMS = {
+    "serie": (
+        "core.view_gradeseries",
+        "core.add_gradeseries",
+        "core.change_gradeseries",
+        "core.delete_gradeseries",
+        "core.view_task",
+        "core.add_task",
+        "core.change_task",
+        "core.delete_task",
+        "core.scoring",
+        "core.change_solution_submission_presence",
+        "core.series_task_envelopes_printout",
+        "core.series_solution_envelopes_printout",
+        "core.view_grade",
+    ),
+    "uzivatele": (
+        "core.view_participant",
+        "core.add_participant",
+        "core.change_participant",
+        "core.delete_participant",
+        "core.view_user",
+        "core.add_user",
+        "core.change_user",
+        "core.delete_user",
+    ),
     "rocniky": (
         "core.view_grade",
         "core.add_grade",
@@ -134,8 +160,13 @@ _TAB_PERMS = {
 }
 
 
-def _has_any_perm(user, perms):
-    return user.is_superuser or any(user.has_perm(p) for p in perms)
+def _has_tab_perm(user, tab):
+    if tab == "log":
+        return bool(user.is_superuser)
+    perms = _TAB_PERMS.get(tab)
+    if not perms:
+        return True
+    return has_any_staff_perm(user, perms)
 
 
 def _pick_expanded_series(all_series):
@@ -149,13 +180,24 @@ def _pick_expanded_series(all_series):
 @method_decorator([login_required, user_passes_test(lambda u: u.is_staff)], name="dispatch")
 class OrganizersView(CurrentGradeMixin, TemplateView):
     template_name = "core/organizers.html"
-    VALID_TABS = ("serie", "ucastnici", "skoly", "rocniky", "akce", "tym", "stranky", "log")
+    VALID_TABS = ("serie", "uzivatele", "skoly", "rocniky", "akce", "tym", "stranky", "log")
+
+    def _resolve_requested_tab(self, request):
+        raw = request.GET.get("tab")
+        if raw == "exporty":
+            return "serie"
+        if raw == "navody":
+            return "stranky"
+        if raw:
+            return raw if raw in self.VALID_TABS else "serie"
+        for candidate in self.VALID_TABS:
+            if _has_tab_perm(request.user, candidate):
+                return candidate
+        return "serie"
 
     def get(self, request, *args, **kwargs):
-        tab = request.GET.get("tab", "serie")
-        if tab == "log" and not request.user.is_superuser:
-            return HttpResponseForbidden()
-        if tab in _TAB_PERMS and not _has_any_perm(request.user, _TAB_PERMS[tab]):
+        tab = self._resolve_requested_tab(request)
+        if not _has_tab_perm(request.user, tab):
             return HttpResponseForbidden()
         return super().get(request, *args, **kwargs)
 
@@ -165,19 +207,16 @@ class OrganizersView(CurrentGradeMixin, TemplateView):
         context["all_grades"] = all_grades
 
         user = self.request.user
-        context["can_manage_grades"] = _has_any_perm(user, _TAB_PERMS["rocniky"])
-        context["can_manage_events"] = _has_any_perm(user, _TAB_PERMS["akce"])
-        context["can_manage_team"] = _has_any_perm(user, _TAB_PERMS["tym"])
-        context["can_manage_flatpages"] = _has_any_perm(user, _TAB_PERMS["navody"])
-        context["can_manage_schools"] = _has_any_perm(user, _TAB_PERMS["skoly"])
+        context["can_view_series"] = _has_tab_perm(user, "serie")
+        context["can_view_users"] = _has_tab_perm(user, "uzivatele")
+        context["can_manage_grades"] = _has_tab_perm(user, "rocniky")
+        context["can_manage_events"] = _has_tab_perm(user, "akce")
+        context["can_manage_team"] = _has_tab_perm(user, "tym")
+        context["can_manage_flatpages"] = _has_tab_perm(user, "stranky")
+        context["can_manage_schools"] = _has_tab_perm(user, "skoly")
 
-        tab = self.request.GET.get("tab", "serie")
-        incoming_tab = tab
-        if tab == "exporty":
-            tab = "serie"
-        elif tab == "navody":
-            tab = "stranky"
-        active_tab = tab if tab in self.VALID_TABS else "serie"
+        incoming_tab = self.request.GET.get("tab") or ""
+        active_tab = self._resolve_requested_tab(self.request)
         context["active_tab"] = active_tab
 
         grade_id = self.request.GET.get("rocnik")
@@ -213,7 +252,7 @@ class OrganizersView(CurrentGradeMixin, TemplateView):
             expanded_series = _pick_expanded_series(all_series) if selected_grade.is_in_progress else None
             context["expanded_series_id"] = expanded_series.pk if expanded_series else None
 
-        elif active_tab == "ucastnici":
+        elif active_tab == "uzivatele":
             query = (self.request.GET.get("q") or "").strip()
             scope = (self.request.GET.get("scope") or "all").strip()
             qs = Participant.objects.select_related("user", "school")
@@ -359,7 +398,7 @@ class OrganizersView(CurrentGradeMixin, TemplateView):
             context["page_type"] = page_type
 
         elif active_tab == "skoly":
-            can_review_schools = _has_any_perm(user, ("core.review_school_requests",))
+            can_review_schools = has_any_staff_perm(user, ("core.review_school_requests",))
             school_view = (self.request.GET.get("view") or "all").strip()
             if school_view not in ("all", "pending", "similar", "matches", "ignored"):
                 school_view = "all"

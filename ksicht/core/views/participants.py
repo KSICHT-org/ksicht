@@ -16,7 +16,7 @@ from django.views import View
 from django.views.generic import DetailView
 
 from .. import forms
-from ..audit import log_action
+from ..audit import can_hijack_check, log_action
 from ..models.accounts import Participant
 from ..models.audit import ActionLog
 from ..models.events import Event, EventAttendee
@@ -27,11 +27,9 @@ from ..school_field import OTHER_SCHOOL_VALUE, normalize_school_data
 from ..sessions import revoke_all_user_sessions
 from ..stickers.limits import get_sticker_display_info, is_assignment_in_series
 from ..stickers.services import grant_stickers_for_series
-from .helpers import (
-    delete_storage_files_on_commit,
-    serve_protected_pdf,
-    validate_pdf_upload,
-)
+from ..utils import delete_storage_files_on_commit, validate_pdf_upload
+from .base import has_staff_perm
+from .helpers import serve_protected_pdf
 
 
 __all__ = (
@@ -43,9 +41,9 @@ __all__ = (
     "OrganizerParticipantBatchSaveView",
 )
 
-_can_score = lambda u: u.is_superuser or (u.is_staff and u.has_perm("core.scoring"))
-_can_manage_submissions = lambda u: u.is_superuser or (
-    u.is_staff and u.has_perm("core.change_solution_submission_presence")
+_can_score = lambda u: has_staff_perm(u, "core.scoring")
+_can_manage_submissions = lambda u: has_staff_perm(
+    u, "core.change_solution_submission_presence"
 )
 
 
@@ -242,6 +240,9 @@ class OrganizerParticipantDetailView(DetailView):
                 "available_events": available_events,
                 "can_score": _can_score(self.request.user),
                 "can_manage_submissions": _can_manage_submissions(self.request.user),
+                "can_hijack_target": can_hijack_check(
+                    hijacker=self.request.user, hijacked=user
+                ),
                 "grade_choices": Participant.GRADE_CHOICES,
                 "has_phone": bool(participant.phone),
                 "stats": {

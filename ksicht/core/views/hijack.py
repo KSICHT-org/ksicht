@@ -7,6 +7,8 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.views import View
 
+from .base import has_staff_perm
+
 
 __all__ = ("HijackPickerView",)
 
@@ -21,9 +23,8 @@ class HijackPickerView(View):
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
         if (
-            not request.user.is_staff
+            not has_staff_perm(request.user, "core.can_hijack")
             or getattr(request.user, "is_hijacked", False)
-            or not request.user.has_perm("core.can_hijack")
         ):
             return HttpResponseForbidden()
 
