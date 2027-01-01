@@ -1,8 +1,8 @@
 {% extends "focused.html" %}
 
-{% block headline %}{% block page_title %}Děkujeme za ověření{% endblock %}{% endblock %}
-{% block header_sub %}<p class="subtitle">Aktivace vašeho účtu proběhla úspěšně.</p>{% endblock %}
+{% block headline %}{% block page_title %}Účet je aktivovaný{% endblock %}{% endblock %}
+{% block header_sub %}<p class="subtitle">Děkujeme za ověření e-mailu.</p>{% endblock %}
 
 {% block container %}
-<p>Nyní se již můžete <a href="{% url "login" %}">přihlásit</a>.</p>
+<p>Teď se můžeš <a href="{% url "login" %}">přihlásit</a>.</p>
 {% endblock %}

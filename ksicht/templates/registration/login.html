@@ -1,11 +1,10 @@
 {% extends "focused.html" %}
 {% load crispy_forms_tags %}
-{% load webpack_static from webpack_loader %}
 
 {% block headline %}{% block page_title %}Přihlášení{% endblock %}{% endblock %}
 
 {% block container %}
-<div class="box">
+<div class="box p-5" data-submit-once>
   {% crispy form %}
 </div>
 <p class="has-text-centered mt-4">
@@ -14,4 +13,3 @@
   <a href="{% url "core:home" %}">Úvod</a>
 </p>
 {% endblock %}
-

@@ -1,40 +1,32 @@
-{% extends "page.html" %}
+{% extends "user_hub_base.html" %}
 {% load crispy_forms_tags %}
-{% load webpack_static from webpack_loader %}
+{% load render_bundle from webpack_loader %}
 
 {% block headline %}{% block page_title %}Profil{% endblock %}{% endblock %}
 
-{% block article %}
-<div class="columns is-desktop">
-    <div class="column is-4-desktop is-12-tablet mb-5">
-        {% include "includes/user_hub_sidebar.html" %}
+{% block hub_content %}
+<article class="message is-info is-light mb-4">
+    <div class="message-body is-size-6">
+        <i class="fas fa-info-circle pr-1" aria-hidden="true"></i>
+        Školní ročník se automaticky zvýší o jednu úroveň při zahájení dalšího ročníku KSICHTu.
+        Pokud ročník níže neodpovídá realitě, napiš nám na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
     </div>
+</article>
 
-    <div class="column is-8-desktop is-12-tablet">
-        <article class="message is-info is-light mb-4">
-            <div class="message-body is-size-6">
-                <i class="fas fa-info-circle pr-1"></i>
-                Školní ročník se automaticky zvýší o jednu úroveň při zahájení dalšího ročníku KSICHTu.
-                Pokud ročník níže neodpovídá realitě, napiš nám na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
-            </div>
-        </article>
-
-        {% if no_birth_date %}
-            <article class="message is-warning is-light mb-4">
-                <div class="message-body is-size-6">
-                    <i class="fas fa-exclamation-triangle pr-1"></i>
-                    Pro účast v KSICHTu je potřeba mít vyplněné datum narození.
-                </div>
-            </article>
-        {% endif %}
-
-        <div class="box p-5" style="border-radius: 0.75rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-            {% crispy form %}
+{% if no_birth_date %}
+    <article class="message is-warning is-light mb-4">
+        <div class="message-body is-size-6">
+            <i class="fas fa-exclamation-triangle pr-1" aria-hidden="true"></i>
+            Pro účast v KSICHTu je potřeba mít vyplněné datum narození.
         </div>
-    </div>
+    </article>
+{% endif %}
+
+<div class="box p-5">
+    {% crispy form %}
 </div>
 {% endblock %}
 
 {% block after_body %}
-    <script src="{% webpack_static "js/user-form.js" %}"></script>
+    {% render_bundle 'island_school_selector' %}
 {% endblock %}
