@@ -75,19 +75,19 @@
         </div>
 
         {% if active_tab == 'serie' %}
-        {% include "core/organizers/tabs/serie.html" %}
+        {% include "core/organizers/tabs/series.html" %}
         {% elif active_tab == 'uzivatele' %}
-        {% include "core/organizers/tabs/uzivatele.html" %}
+        {% include "core/organizers/tabs/users.html" %}
         {% elif active_tab == 'rocniky' and can_manage_grades %}
-        {% include "core/organizers/tabs/rocniky.html" %}
+        {% include "core/organizers/tabs/grades.html" %}
         {% elif active_tab == 'akce' and can_manage_events %}
-        {% include "core/organizers/tabs/akce.html" %}
+        {% include "core/organizers/tabs/events.html" %}
         {% elif active_tab == 'tym' and can_manage_team %}
-        {% include "core/organizers/tabs/tym.html" %}
+        {% include "core/organizers/tabs/teammembers.html" %}
         {% elif active_tab == 'stranky' %}
-        {% include "core/organizers/tabs/stranky.html" %}
+        {% include "core/organizers/tabs/pages.html" %}
         {% elif active_tab == 'skoly' and can_manage_schools %}
-        {% include "core/organizers/tabs/skoly.html" %}
+        {% include "core/organizers/tabs/schools.html" %}
         {% elif active_tab == 'log' and user.is_superuser %}
         {% include "core/organizers/tabs/log.html" %}
         {% endif %}
