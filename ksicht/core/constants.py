@@ -1,24 +1,11 @@
-import csv
-import os
-
-from django.conf import settings
-
-
-SCHOOLS = ()
-
-SCHOOLS_CHOICES = (("--jiná--", "-- jiná --"),)
-
-with open(
-    os.path.join(settings.BASE_DIR, "fixtures", "schools.csv"), encoding="utf8"
-) as schools_file:
-    csv_reader = csv.reader(schools_file, delimiter=";")
-
-    for idx, row in enumerate(csv_reader):
-        if idx != 0:
-            SCHOOLS += (tuple(row),)
-            SCHOOLS_CHOICES += (
-                (
-                    row[0],
-                    row[7],
-                ),
-            )
+SCHOOL_YEAR_CHOICES = (
+    ("5", "absolvent"),
+    ("4", "SŠ, 4."),
+    ("3", "SŠ, 3."),
+    ("2", "SŠ, 2."),
+    ("1", "SŠ, 1."),
+    ("0", "ZŠ, 9."),
+    ("-1", "ZŠ, 8."),
+    ("-2", "ZŠ, 7."),
+    ("-3", "ZŠ, 6."),
+)
