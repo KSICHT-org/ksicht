@@ -11,10 +11,10 @@ from ..models.audit import ActionLog
 from ..models.grades import Grade, GradeSeries, Task
 from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
-from ..sticker_utils import (
-    event_in_series_window,
+from ..stickers.limits import (
     get_sticker_display_info,
-    resolve_event_grade,
+    is_assignment_in_series,
+    resolve_assignment_grade_id,
 )
 
 
@@ -213,17 +213,6 @@ class StickerAssignmentOverview(DetailView):
         series_list = list(GradeSeries.objects.filter(grade=grade).order_by("submission_deadline"))
         all_grades = list(Grade.objects.order_by("start_date"))
 
-        def _is_in_current_series(assignment):
-            if assignment.awarded_in_series_id == series.id:
-                return True
-            if assignment.awarded_for_submission_id:
-                return assignment.awarded_for_submission.task.series_id == series.id
-            if assignment.awarded_for_event_id:
-                return event_in_series_window(
-                    assignment.awarded_for_event, grade, series, series_list
-                )
-            return False
-
         # Organize assignments by participant
         assignments_by_participant = defaultdict(list)
         for a in all_assignments:
@@ -244,7 +233,7 @@ class StickerAssignmentOverview(DetailView):
             # 1. Collect stickers actually assigned in this series (solid tags)
             assigned_in_series = [
                 a for a in participant_assignments
-                if _is_in_current_series(a)
+                if is_assignment_in_series(a, grade, series, series_list)
             ]
 
             result = []
@@ -257,7 +246,13 @@ class StickerAssignmentOverview(DetailView):
                 seen_nrs.add(a.sticker.nr)
 
                 grayed_out, limit_label = get_sticker_display_info(
-                    a, grade, series, participant_assignments, sticker_limits
+                    a,
+                    grade,
+                    series,
+                    participant_assignments,
+                    sticker_limits,
+                    series_list=series_list,
+                    all_grades=all_grades,
                 )
 
                 if grayed_out:
@@ -274,8 +269,8 @@ class StickerAssignmentOverview(DetailView):
                 if not sticker or sticker.handpicked:
                     continue
 
-                limit = sticker_limits.get(nr, "unlimited")
-                if limit == "unlimited":
+                limit = sticker_limits.get(nr, Sticker.AssignmentLimit.UNLIMITED)
+                if limit == Sticker.AssignmentLimit.UNLIMITED:
                     # Unlimited sticker not assigned → skip (shouldn't normally happen)
                     continue
 
@@ -283,7 +278,7 @@ class StickerAssignmentOverview(DetailView):
                     a for a in participant_assignments
                     if a.sticker_id == sticker.id
                     and not a.ignore_limit
-                    and not _is_in_current_series(a)
+                    and not is_assignment_in_series(a, grade, series, series_list)
                 ]
 
                 if not prior_assignments:
@@ -291,21 +286,13 @@ class StickerAssignmentOverview(DetailView):
 
                 any_after_pub = any(a.assigned_after_publication for a in prior_assignments)
 
-                if limit == "once_in_lifetime":
+                if limit == Sticker.AssignmentLimit.ONCE_IN_LIFETIME:
                     grayed_list.append((sticker, True, "Již udělena dříve", any_after_pub))
-                elif limit == "once_per_grade":
-                    same_grade_assignments = []
-                    for a in prior_assignments:
-                        a_grade_id = None
-                        if a.awarded_in_series_id:
-                            a_grade_id = a.awarded_in_series.grade_id
-                        elif a.awarded_for_submission_id:
-                            a_grade_id = a.awarded_for_submission.task.series.grade_id
-                        elif a.awarded_for_event_id:
-                            ev_grade = resolve_event_grade(a.awarded_for_event, all_grades)
-                            a_grade_id = ev_grade.pk if ev_grade else None
-                        if a_grade_id == grade.id:
-                            same_grade_assignments.append(a)
+                elif limit == Sticker.AssignmentLimit.ONCE_PER_GRADE:
+                    same_grade_assignments = [
+                        a for a in prior_assignments
+                        if resolve_assignment_grade_id(a, all_grades) == grade.id
+                    ]
                     if same_grade_assignments:
                         any_after_pub_grade = any(a.assigned_after_publication for a in same_grade_assignments)
                         grayed_list.append((sticker, True, "Již udělena v tomto ročníku", any_after_pub_grade))

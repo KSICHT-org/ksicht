@@ -154,7 +154,7 @@ def test_grant_stickers_limit_once_per_grade(
 def test_resolve_event_grade_uses_older_grade_when_spanning(grade, grade2):
     from datetime import date
     from ksicht.core.models.events import Event
-    from ksicht.core.sticker_utils import resolve_event_grade
+    from ksicht.core.stickers.limits import resolve_event_grade
 
     spanning = Event.objects.create(
         title="Přechodová akce",

@@ -35,6 +35,8 @@ class CurrentGradeExtras(TypedDict):
     series: GradeSeries
     is_last_series: bool
     participant: GradeParticipantDetails
+    late_submission_pks: set[int]
+    random_2_percent_pks: set[int]
 
 
 class StickerContext(TypedDict):

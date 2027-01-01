@@ -8,12 +8,11 @@ from ksicht.core.models.accounts import Participant
 from ksicht.core.models.events import Event, EventAttendee
 from ksicht.core.models.grades import Grade, GradeSeries
 from ksicht.core.models.stickers import Sticker, StickerAssignment
-from ksicht.core.sticker_utils import (
-    event_in_series_window,
-    get_series_event_window,
-    resolve_event_grade,
-)
 from .engine import get_eligibility
+from .limits import (
+    get_series_event_window,
+    is_assignment_limit_reached,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -26,41 +25,14 @@ def _is_limit_reached(
     all_grades,
     series_event_ids,
 ) -> bool:
-    if sticker.assignment_limit == Sticker.AssignmentLimit.UNLIMITED:
-        return False
-
-    assignments = assignment_cache_map.get((participant_id, sticker.id), [])
-    if not assignments:
-        return False
-
-    if sticker.assignment_limit == Sticker.AssignmentLimit.ONCE_IN_LIFETIME:
-        for a in assignments:
-            if a.awarded_in_series_id == current_series.id:
-                continue
-            if a.awarded_for_event_id and a.awarded_for_event_id in series_event_ids:
-                continue
-            return True
-        return False
-
-    if sticker.assignment_limit == Sticker.AssignmentLimit.ONCE_PER_GRADE and current_series:
-        for a in assignments:
-            if a.awarded_in_series_id == current_series.id:
-                continue
-            if a.awarded_for_event_id and a.awarded_for_event_id in series_event_ids:
-                continue
-            a_grade_id = None
-            if a.awarded_in_series_id:
-                a_grade_id = a.awarded_in_series.grade_id
-            elif a.awarded_for_submission_id:
-                a_grade_id = a.awarded_for_submission.task.series.grade_id
-            elif a.awarded_for_event_id:
-                event_grade = resolve_event_grade(a.awarded_for_event, all_grades)
-                a_grade_id = event_grade.pk if event_grade else None
-
-            if a_grade_id == current_series.grade_id:
-                return True
-
-    return False
+    return is_assignment_limit_reached(
+        participant_id,
+        sticker,
+        current_series,
+        assignment_cache_map,
+        all_grades,
+        series_event_ids,
+    )
 
 
 def get_event_stickers(series: GradeSeries, series_list=None):

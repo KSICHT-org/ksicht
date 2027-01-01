@@ -25,7 +25,7 @@ from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
 from ..school_field import OTHER_SCHOOL_VALUE, normalize_school_data
 from ..sessions import revoke_all_user_sessions
-from ..sticker_utils import get_sticker_display_info, is_assignment_in_series
+from ..stickers.limits import get_sticker_display_info, is_assignment_in_series
 from ..stickers.services import grant_stickers_for_series
 from .helpers import (
     delete_storage_files_on_commit,
