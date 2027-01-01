@@ -4,8 +4,17 @@ from django import template
 register = template.Library()
 
 
-@register.inclusion_tag("core/includes/sticker.html")
-def sticker(sticker, grayed_out=False, limit_label="", force_link_color=False, after_publication=False):
+@register.inclusion_tag("core/includes/sticker.html", takes_context=True)
+def sticker(
+    context,
+    sticker,
+    grayed_out=False,
+    limit_label="",
+    force_link_color=False,
+    after_publication=False,
+    remove_url="",
+    remove_assignment_id="",
+):
     return {
         "nr": sticker.nr,
         "title": sticker.title,
@@ -14,4 +23,7 @@ def sticker(sticker, grayed_out=False, limit_label="", force_link_color=False, a
         "limit_label": limit_label,
         "force_link_color": force_link_color,
         "after_publication": after_publication,
+        "remove_url": remove_url,
+        "remove_assignment_id": remove_assignment_id,
+        "csrf_token": context.get("csrf_token"),
     }
