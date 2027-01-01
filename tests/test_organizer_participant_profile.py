@@ -115,20 +115,26 @@ def test_organizers_tabs_directory_and_log_permission(client: Client, tmp_path):
     staff = _make_user("staff2@example.com", is_staff=True)
     client.force_login(staff)
 
-    # Regular staff can search Správa uživatelů (defaults to all participants; can filter by grade)
+    # Bare staff without view_participant cannot access Správa uživatelů
+    assert client.get(reverse("core:organizers") + "?tab=uzivatele").status_code == 403
+
+    # Staff with view_participant can search Správa uživatelů (defaults to all participants; can filter by grade)
+    staff.user_permissions.add(
+        Permission.objects.get(content_type__app_label="core", codename="view_participant")
+    )
     other_user = _make_user("outside@example.com", first_name="Karel", last_name="Mimo")
     other_participant = Participant.objects.create(user=other_user, school_year="1")
 
     participant.school_alt_city = "Brno"
     participant.save(update_fields=["school_alt_city"])
-    resp_all = client.get(reverse("core:organizers") + "?tab=ucastnici")
+    resp_all = client.get(reverse("core:organizers") + "?tab=uzivatele")
     assert resp_all.status_code == 200
     html_all = resp_all.content.decode()
     assert "Správa uživatelů" in html_all
     assert "Eva Malá" in html_all
     assert "Karel Mimo" in html_all
 
-    resp = client.get(reverse("core:organizers") + f"?tab=ucastnici&scope={grade.pk}&q=Malá")
+    resp = client.get(reverse("core:organizers") + f"?tab=uzivatele&scope={grade.pk}&q=Malá")
     assert resp.status_code == 200
     html = resp.content.decode()
     assert "Správa uživatelů" in html
@@ -162,6 +168,10 @@ def test_organizers_management_tabs_permission_gating(client: Client, tmp_path):
 
     plain = _make_user("plain-tabs@example.com", is_staff=True)
     client.force_login(plain)
+    assert client.get(reverse("core:organizers") + f"?rocnik={grade.pk}").status_code == 403
+    plain.user_permissions.add(
+        Permission.objects.get(content_type__app_label="core", codename="view_gradeseries")
+    )
     base_html = client.get(reverse("core:organizers") + f"?rocnik={grade.pk}").content.decode()
     assert "?rocnik=" in base_html
     for t in ("akce", "tym", "navody", "stranky"):
@@ -522,11 +532,11 @@ def test_directory_and_log_sorting_and_detail_view(client: Client, tmp_path):
     client.force_login(su)
 
     # Numeric grade sort puts -1 (ZŠ 8.) before 2 (SŠ 2.)
-    html = client.get(reverse("core:organizers") + f"?rocnik={grade.pk}&tab=ucastnici&sort=grade&dir=asc").content.decode()
+    html = client.get(reverse("core:organizers") + f"?rocnik={grade.pk}&tab=uzivatele&sort=grade&dir=asc").content.decode()
     assert html.index("Adam Adam") < html.index("Eva Malá")
 
     # Email sort puts aaa@example.com first
-    html_email = client.get(reverse("core:organizers") + f"?rocnik={grade.pk}&tab=ucastnici&sort=email&dir=asc").content.decode()
+    html_email = client.get(reverse("core:organizers") + f"?rocnik={grade.pk}&tab=uzivatele&sort=email&dir=asc").content.decode()
     assert html_email.index("aaa@example.com") < html_email.index("eva@example.com")
 
     # Create a score change and inspect detail (changed values kept, revert removed)

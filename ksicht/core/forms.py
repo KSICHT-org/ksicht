@@ -56,7 +56,7 @@ class SolutionSubmitForm(forms.Form):
             file = self.cleaned_data[field_name]
             if not file:
                 return file
-            from .views.helpers import validate_pdf_upload
+            from .utils import validate_pdf_upload
             validate_pdf_upload(file, max_bytes=self.SOLUTION_MAX_UPLOAD_SIZE)
             return file
 

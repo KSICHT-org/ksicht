@@ -31,7 +31,9 @@ from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
 from ..stickers.limits import get_sticker_display_info, is_assignment_in_series
 from .decorators import current_grade_exists, is_participant
-from .helpers import delete_storage_files_on_commit, serve_protected_pdf
+from ..utils import delete_storage_files_on_commit
+from .base import has_any_staff_perm
+from .helpers import serve_protected_pdf
 
 
 __all__ = (
@@ -61,12 +63,8 @@ class SubmissionDownloadView(View):
 
         user = request.user
         is_owner = submission.application.participant.user_id == user.pk
-        is_allowed_staff = user.is_superuser or (
-            user.is_staff
-            and (
-                user.has_perm("core.scoring")
-                or user.has_perm("core.change_solution_submission_presence")
-            )
+        is_allowed_staff = has_any_staff_perm(
+            user, ("core.scoring", "core.change_solution_submission_presence")
         )
         if not (is_owner or is_allowed_staff):
             return HttpResponseForbidden()

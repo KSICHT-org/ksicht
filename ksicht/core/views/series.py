@@ -11,6 +11,7 @@ from ..models.audit import ActionLog
 from ..models.grades import Grade, GradeSeries, Task
 from ..models.stickers import Sticker, StickerAssignment
 from ..models.submissions import GradeApplication, TaskSolutionSubmission
+from .base import has_any_staff_perm, has_staff_perm
 from ..stickers.limits import (
     get_sticker_display_info,
     is_assignment_in_series,
@@ -28,10 +29,7 @@ class SeriesResultsView(DetailView):
     template_name = "core/series_results.html"
 
     def _can_manage(self, user):
-        return user.is_authenticated and (
-            user.is_superuser
-            or (user.is_staff and user.has_perm("core.change_gradeseries"))
-        )
+        return has_staff_perm(user, "core.change_gradeseries")
 
     def get_queryset(self):
         qs = GradeSeries.objects.select_related("grade")
@@ -149,15 +147,8 @@ class StickerAssignmentOverview(DetailView):
     queryset = GradeSeries.objects.all().select_related("grade")
 
     def post(self, request, *args, **kwargs):
-        if not (
-            request.user.is_superuser
-            or (
-                request.user.is_staff
-                and (
-                    request.user.has_perm("core.change_gradeseries")
-                    or request.user.has_perm("core.change_stickerassignment")
-                )
-            )
+        if not has_any_staff_perm(
+            request.user, ("core.change_gradeseries", "core.change_stickerassignment")
         ):
             return HttpResponseForbidden()
         self.object = self.get_object()

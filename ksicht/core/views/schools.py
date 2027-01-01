@@ -12,8 +12,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
-from .helpers import escape_csv_cell
-from .manage_content import _BaseEntityDeleteView, _BaseEntityFormView, _check_perm
+from ..utils import escape_csv_cell
+from .base import (
+    BaseEntityDeleteView as _BaseEntityDeleteView,
+    BaseEntityFormView as _BaseEntityFormView,
+    has_staff_perm as _check_perm,
+)
 from .. import forms
 from ..audit import log_action
 from ..models.accounts import Participant

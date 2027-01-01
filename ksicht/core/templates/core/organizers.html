@@ -7,18 +7,22 @@
     {% if selected_grade %}
         <div class="tabs is-boxed mb-5">
             <ul>
-                <li class="{% if active_tab == 'serie' %}is-active{% endif %}">
-                    <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=serie">
-                        <span class="icon is-small"><i class="fas fa-tasks" aria-hidden="true"></i></span>
-                        <span>Série a úlohy</span>
-                    </a>
-                </li>
-                <li class="{% if active_tab == 'ucastnici' %}is-active{% endif %}">
-                    <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=ucastnici">
-                        <span class="icon is-small"><i class="fas fa-users" aria-hidden="true"></i></span>
-                        <span>Správa uživatelů</span>
-                    </a>
-                </li>
+                {% if can_view_series %}
+                    <li class="{% if active_tab == 'serie' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=serie">
+                            <span class="icon is-small"><i class="fas fa-tasks" aria-hidden="true"></i></span>
+                            <span>Série a úlohy</span>
+                        </a>
+                    </li>
+                {% endif %}
+                {% if can_view_users %}
+                    <li class="{% if active_tab == 'uzivatele' %}is-active{% endif %}">
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=uzivatele">
+                            <span class="icon is-small"><i class="fas fa-users" aria-hidden="true"></i></span>
+                            <span>Správa uživatelů</span>
+                        </a>
+                    </li>
+                {% endif %}
                 {% if can_manage_grades %}
                     <li class="{% if active_tab == 'rocniky' %}is-active{% endif %}">
                         <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=rocniky">
@@ -226,10 +230,10 @@
             </div>
         {% endif %}
 
-        {% elif active_tab == 'ucastnici' %}
+        {% elif active_tab == 'uzivatele' %}
             <form method="get" class="box p-4 mb-4 is-shadowless">
                 <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
-                <input type="hidden" name="tab" value="ucastnici">
+                <input type="hidden" name="tab" value="uzivatele">
                 <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-3">
                     <div class="control has-icons-left" style="flex: 1 1 240px; max-width: 24rem;">
                         <input type="search" name="q" value="{{ participant_query }}" class="input is-small" placeholder="Hledat jméno, e-mail nebo školu…" aria-label="Hledat účastníka">
@@ -247,7 +251,7 @@
                     </div>
                     <button type="submit" class="button is-small is-link">Hledat</button>
                     {% if participant_query %}
-                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=ucastnici&amp;scope={{ participant_scope }}" class="button is-small is-light">Zrušit filtr</a>
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=uzivatele&amp;scope={{ participant_scope }}" class="button is-small is-light">Zrušit filtr</a>
                     {% endif %}
                 </div>
             </form>
