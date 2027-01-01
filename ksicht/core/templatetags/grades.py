@@ -1,6 +1,6 @@
 from django import template
 
-from ksicht.core.models import Grade
+from ksicht.core.models.grades import Grade
 
 
 register = template.Library()
@@ -9,6 +9,11 @@ register = template.Library()
 @register.simple_tag
 def grade_list(count=5):
     return Grade.objects.all()[:count]
+
+
+@register.simple_tag
+def elided_pages(paginator, number):
+    return paginator.get_elided_page_range(number, on_each_side=2, on_ends=1)
 
 
 @register.filter
