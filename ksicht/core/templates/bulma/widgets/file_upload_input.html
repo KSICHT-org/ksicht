@@ -1,17 +1,17 @@
 <div class="field">
   <div class="file is-link">
     <label class="file-label">
-      <input type="file" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+      <input type="file" name="{{ widget.name }}"{% if not widget.attrs.accept %} accept="application/pdf,.pdf"{% endif %}{% include "django/forms/widgets/attrs.html" %}>
       <span class="file-cta">
         <span class="file-icon">
-          <i class="fas fa-upload"></i>
+          <i class="fas fa-upload" aria-hidden="true"></i>
         </span>
         <span class="file-label">
-          {{ widget.attrs.field_label }}
+          {{ widget.attrs.field_label|default:"Vybrat PDF soubor…" }}
         </span>
       </span>
       <span class="file-name is-hidden">
-          ...
+        Nebyl vybrán žádný soubor
       </span>
     </label>
   </div>

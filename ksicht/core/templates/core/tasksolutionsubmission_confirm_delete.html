@@ -3,15 +3,12 @@
 {% block headline %}Zrušit odevzdání{% endblock %}
 
 {% block article %}
-
-
 <form class="has-text-centered" action="" method="POST">
     {% csrf_token %}
-    <p class="is-size-5 mb-5">Přejete si smazat odeslané řešení pro úlohu "{{task.task}}" ?</p>
-    <div class="container">
-        <a  class="button mr-1" href="{% url 'core:solution_submit'  %}">Zpět</a>
-        <input class="button is-danger is-outlined ml-1" type="submit" value="Smazat řešení">
+    <p class="is-size-5 mb-5">Chceš zrušit odevzdání úlohy „{{ task.task }}“?</p>
+    <div class="buttons is-centered">
+        <a class="button" href="{% url 'core:solution_submit' %}">Ponechat</a>
+        <button class="button is-danger is-outlined" type="submit">Zrušit odevzdání</button>
     </div>
 </form>
-
 {% endblock %}
