@@ -3,31 +3,30 @@
 .table.sticker-table {
     width: 100%;
     max-width: 100%;
-    table-layout: fixed;
 
+    th,
     td {
         vertical-align: middle;
-        padding-top: 0.35em;
-        padding-bottom: 0.35em;
+        padding-top: 0.45em;
+        padding-bottom: 0.45em;
     }
 
+    th:first-child,
     td:first-child {
-        width: 200px;
-        white-space: normal;
-        word-break: break-word;
-        overflow-wrap: break-word;
+        min-width: 180px;
+        white-space: nowrap;
     }
 
     td:last-child {
-        width: auto;
-        min-width: 0;
+        width: 100%;
+        min-width: 240px;
     }
 
     .tag-list {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.35rem;
+        gap: 0.4rem;
         margin: 0;
         width: 100%;
         min-width: 0;
@@ -41,35 +40,338 @@
             white-space: normal;
             height: auto;
             min-height: 2em;
-            padding-top: 0.2em;
-            padding-bottom: 0.2em;
             line-height: 1.25;
             max-width: 100%;
-            text-align: left;
+            text-align: start;
         }
     }
 
     @include mixins.mobile {
-        td {
-            padding-left: 0.35rem;
-            padding-right: 0.35rem;
-        }
-
+        th:first-child,
         td:first-child {
-            width: 35%;
-            font-size: 0.95rem;
+            min-width: 120px;
+            white-space: normal;
+            word-break: break-word;
+            font-size: 0.9375rem;
         }
     }
 }
 
-.sticker-outline-dark {
-    background-color: transparent;
-    border: 2px solid #363636;
-    color: #363636;
+// Sticker chips: solid circle number + padded title, color-coded by state
+.ks-sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.2rem 0.65rem 0.2rem 0.25rem;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--ksicht-radius-pill);
+    font-weight: 600;
+    height: auto;
+    min-height: 1.85rem;
+    line-height: 1.25;
 }
 
-.sticker-outline-link {
-    background-color: transparent;
-    border: 2px solid #485fc7;
-    color: #485fc7;
+.ks-sticker__nr {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.25rem;
+    border-radius: var(--ksicht-radius-pill);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.ks-sticker__title {
+    line-height: 1.25;
+}
+
+.ks-sticker--auto {
+    background-color: var(--ksicht-surface-tint);
+    color: var(--ksicht-text-primary);
+    border-color: var(--ksicht-border);
+
+    .ks-sticker__nr {
+        background-color: var(--ksicht-text-primary);
+        color: var(--ksicht-surface);
+    }
+}
+
+.ks-sticker--manual {
+    background-color: var(--ks-blue-100);
+    color: var(--ks-blue-700);
+    border-color: var(--ks-blue-200);
+
+    .ks-sticker__nr {
+        background-color: var(--ks-blue-600);
+        color: var(--ksicht-on-brand);
+    }
+}
+
+.ks-sticker--post-publish {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border-color: #c81e3a;
+    border-style: dashed;
+
+    .ks-sticker__nr {
+        background-color: #c81e3a;
+        color: var(--ksicht-on-brand);
+    }
+}
+
+.ks-sticker--over-limit {
+    background-color: #fef3c7;
+    color: #92400e;
+    border-color: #b45309;
+    border-style: dotted;
+
+    .ks-sticker__nr {
+        background-color: #b45309;
+        color: var(--ksicht-on-brand);
+    }
+}
+
+.ks-sticker--removable {
+    padding-inline-end: 0.25rem;
+}
+
+.ks-sticker--pending {
+    border-style: dashed;
+    box-shadow: 0 0 0 2px var(--ksicht-surface-accent-soft);
+}
+
+.ks-sticker--pending-remove {
+    opacity: 0.55;
+    text-decoration: line-through;
+}
+
+.is-staged-dirty {
+    border-color: var(--ksicht-brand) !important;
+    box-shadow: 0 0 0 2px var(--ksicht-surface-accent-soft);
+}
+
+.is-staged-remove {
+    opacity: 0.55;
+    text-decoration: line-through;
+}
+
+.ks-sticker__remove-form {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.ks-sticker__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--ksicht-radius-pill);
+    background: transparent;
+    color: #c81e3a;
+    cursor: pointer;
+    font-size: 0.72rem;
+    line-height: 1;
+    flex-shrink: 0;
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+    }
+
+    &:focus-visible {
+        background-color: #fee2e2;
+        color: #991b1b;
+    }
+}
+
+.ks-sticker-picker__menu {
+    position: fixed;
+    z-index: 60;
+    min-width: 14rem;
+    max-width: min(20rem, calc(100vw - 1rem));
+    max-height: 15rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem;
+    background: var(--ksicht-surface);
+    color: var(--ksicht-text-primary);
+    border: 1px solid var(--ksicht-border);
+    border-radius: var(--ksicht-radius-md);
+    box-shadow: var(--bulma-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.ks-sticker-picker__option {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.35rem 0.55rem;
+    border: none;
+    border-radius: calc(var(--ksicht-radius-md) - 2px);
+    background: transparent;
+    color: var(--ksicht-text-primary);
+    font: inherit;
+    font-size: 0.8125rem;
+    text-align: start;
+    cursor: pointer;
+
+    &[hidden] {
+        display: none;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background: var(--ksicht-surface-accent-tint);
+        }
+    }
+}
+
+.ks-file-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ksicht-text-primary);
+    background: var(--ksicht-surface);
+    border: 1px dashed var(--ksicht-border-input);
+    border-radius: var(--ksicht-radius-md);
+    cursor: pointer;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+
+    @media (hover: hover) {
+        &:hover {
+            border-color: var(--ksicht-brand);
+            background: var(--ksicht-surface-accent-tint);
+            color: var(--ksicht-brand);
+        }
+    }
+
+    &.is-dragover {
+        border-color: var(--ksicht-brand);
+        border-style: solid;
+        background: var(--ksicht-surface-accent-soft);
+        color: var(--ksicht-brand);
+    }
+
+    &:has(input:focus-visible) {
+        outline: 2px solid var(--ksicht-focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+.ks-file-staged {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+    padding: 0.2rem 0.25rem 0.2rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ksicht-text-primary);
+    background: var(--ksicht-surface-accent-soft);
+    border: 1px dashed var(--ksicht-border-accent-soft);
+    border-radius: var(--ksicht-radius-md);
+
+    > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+// Fixed-width audit log table & wrapping JSON diffs (prevents layout shift)
+.ks-log-table {
+    table-layout: fixed;
+    min-width: 760px;
+
+    th,
+    td {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        vertical-align: top;
+    }
+}
+
+.ks-log-diff {
+    margin: 0.35rem 0 0;
+    padding: 0.5rem 0.65rem;
+    background: var(--ksicht-surface-tint);
+    color: var(--ksicht-text-primary);
+    border: 1px solid var(--ksicht-border);
+    border-radius: var(--ksicht-radius-md);
+    font-size: 0.72rem;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+.ks-sort-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: inherit;
+    text-decoration: none;
+
+    @media (hover: hover) {
+        &:hover {
+            color: var(--bulma-link);
+        }
+    }
+}
+
+// Compact legend chip (circle number only)
+.ks-sticker.is-small:has(> .ks-sticker__nr:only-child) {
+    padding: 0.15rem;
+    min-height: 0;
+}
+
+// Accessible inline info popover (<details>)
+.ks-info-popover {
+    position: relative;
+
+    > summary {
+        list-style: none;
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+}
+
+.ks-info-popover__panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.4rem);
+    z-index: 30;
+    width: min(20rem, calc(100vw - 2rem));
+    padding: 0.75rem 0.9rem;
+    background-color: var(--ksicht-surface);
+    color: var(--ksicht-text-primary);
+    border: 1px solid var(--ksicht-border);
+    border-radius: var(--ksicht-radius-md);
+    box-shadow: var(--bulma-shadow);
+    line-height: 1.45;
 }
