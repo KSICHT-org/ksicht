@@ -1,0 +1,196 @@
+{% extends "page.html" %}
+
+{% block head %}
+    {% if preview_url %}
+        <style>
+            @media screen and (min-width: 1024px) {
+                .ks-preview-pane {
+                    position: sticky;
+                    top: 1.5rem;
+                    max-height: calc(100dvh - 3rem);
+                    overflow-y: auto;
+                }
+            }
+            details.ks-seo-accordion > summary::-webkit-details-marker { display: none; }
+            details.ks-seo-accordion:not([open]) > summary { border-radius: calc(var(--ksicht-radius-lg) - 1px); }
+            details.ks-seo-accordion[open] > summary .ks-seo-chevron { transform: rotate(180deg); }
+            details.ks-seo-accordion .ks-seo-chevron { transition: transform 0.15s ease; }
+        </style>
+    {% endif %}
+{% endblock %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">{{ tab_label }}</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">{{ headline }}</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+{% block header_sub %}
+    {% if headline_sub %}<p class="subtitle is-6 ks-text-muted mt-1">{{ headline_sub }}</p>{% endif %}
+{% endblock %}
+
+{% block article %}
+    {% if preview_url %}<div class="columns is-desktop is-variable is-5"><div class="column is-6-desktop is-12-tablet">{% endif %}
+    <div class="box">
+        <form id="entity-form" method="post" {% if has_files %}enctype="multipart/form-data"{% endif %} novalidate>
+            {% csrf_token %}
+
+            {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+
+            {% if form.non_field_errors %}
+                <div class="notification is-danger is-light mb-4" role="alert">
+                    {% for err in form.non_field_errors %}<p class="mb-0">{{ err }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="columns is-multiline">
+                {% for field in form.visible_fields %}
+                    {% if not seo_field_names or field.name not in seo_field_names %}
+                    <div class="column {% if field.name in full_width_fields or preview_url %}is-12{% else %}is-6-desktop is-12-tablet{% endif %}">
+                        {% if field.field.chip_picker %}
+                            <div class="field">
+                                <span class="label is-small">{{ field.label }}{% if field.field.required %} <span class="has-text-danger" aria-hidden="true">*</span>{% endif %}</span>
+                                {% include "core/includes/chip_picker.html" with config=field.field.chip_picker %}
+                                {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                                {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                            </div>
+                        {% elif field.field.widget.allow_multiple_selected and field.field.widget.input_type == 'checkbox' %}
+                            <fieldset class="field">
+                                <legend class="label is-small">{{ field.label }}{% if field.field.required %} <span class="has-text-danger" aria-hidden="true">*</span>{% endif %}</legend>
+                                <div class="is-flex is-flex-direction-column is-gap-1">
+                                    {% for choice in field %}
+                                        <label class="checkbox is-size-6 is-flex is-align-items-center is-gap-2">
+                                            {{ choice.tag }}
+                                            <span>{{ choice.choice_label }}</span>
+                                        </label>
+                                    {% empty %}
+                                        <p class="is-size-7 ks-text-muted mb-0">Žádné skupiny nejsou k dispozici.</p>
+                                    {% endfor %}
+                                </div>
+                                {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                                {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                            </fieldset>
+                        {% elif field.field.widget.input_type == 'checkbox' %}
+                            <label class="checkbox mt-2">
+                                {{ field }}
+                                <span>{{ field.label }}</span>
+                            </label>
+                            {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                            {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                        {% else %}
+                            <div class="field">
+                                <label class="label is-small" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="has-text-danger" aria-hidden="true">*</span>{% endif %}</label>
+                                {% if preview_url and field.name == preview_content_field|default:'content' %}
+                                    {% include "core/includes/markdown_toolbar.html" with toolbar_id="md-toolbar" controls_id=preview_content_input_id|default:"id_content" allow_media=True %}
+                                {% endif %}
+                                <div class="control">
+                                    {% if field.field.widget.input_type == 'select' %}
+                                        <div class="select is-small is-fullwidth {% if field.field.widget.allow_multiple_selected %}is-multiple{% endif %}">{{ field }}</div>
+                                    {% else %}
+                                        {{ field }}
+                                    {% endif %}
+                                </div>
+                                {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                                {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            {% if seo_fields %}
+                <details class="card ks-accordion ks-seo-accordion is-shadowless mt-4" {% if seo_has_errors %}open{% endif %}>
+                    <summary class="ks-accordion__header px-4 py-3" style="cursor: pointer; list-style: none;">
+                        <span class="is-size-6 has-text-weight-semibold">
+                            <i class="fas fa-search mr-2 has-text-link" aria-hidden="true"></i>SEO údaje
+                        </span>
+                        <i class="fas fa-chevron-down is-size-7 ks-text-muted ks-seo-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <div class="card-content p-4">
+                        {% for field in seo_fields %}
+                            <div class="field">
+                                <label class="label is-small" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="has-text-danger" aria-hidden="true">*</span>{% endif %}</label>
+                                <div class="control">{{ field }}</div>
+                                {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+                                {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </details>
+            {% endif %}
+
+            <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3 mt-5 pt-4" style="border-top: 1px solid var(--ksicht-border);">
+                <div class="buttons are-small mb-0">
+                    <button type="submit" class="button is-primary">
+                        <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                        <span>Uložit</span>
+                    </button>
+                    <a href="{{ back_url }}" class="button is-light">Zpět</a>
+                </div>
+                {% if delete_url %}
+                    <button
+                        type="submit"
+                        formaction="{{ delete_url }}"
+                        class="button is-small is-danger is-outlined"
+                        onclick="return confirm('Opravdu chcete tento záznam trvale smazat?');"
+                    >
+                        <span class="icon is-small"><i class="fas fa-trash" aria-hidden="true"></i></span>
+                        <span>Smazat</span>
+                    </button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    {% if preview_url %}
+        </div>
+        <div class="column is-6-desktop is-12-tablet">
+            <aside class="box p-5 ks-preview-pane" aria-label="Náhled stránky">
+                <div class="is-flex is-justify-content-space-between is-align-items-center mb-4 pb-2" style="border-bottom: 1px solid var(--ksicht-border);">
+                    <span class="is-size-7 has-text-weight-semibold is-uppercase ks-text-muted">{{ preview_heading|default:"Náhled stránky" }}</span>
+                    <span id="preview-status" class="is-size-7 ks-text-muted" aria-live="polite"></span>
+                </div>
+                <h2 id="preview-title" class="title is-3 mb-4">{{ preview_title|default:"Bez titulku" }}</h2>
+                <div id="preview-content" class="content">
+                    {% if preview_html %}{{ preview_html }}{% else %}<p class="ks-text-muted">{{ preview_empty_text|default:"Zatím žádný obsah…" }}</p>{% endif %}
+                </div>
+            </aside>
+        </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block after_body %}
+    {% if has_chip_pickers %}
+        {% include "core/includes/chip_picker_script.html" %}
+    {% endif %}
+    {% if preview_url %}
+        {% include "core/includes/markdown_preview_script.html" with form_id="entity-form" preview_url=preview_url title_input_id="id_title" meta_title_input_id=preview_meta_title_input_id|default:"id_meta_title" content_input_id=preview_content_input_id|default:"id_content" title_output_id="preview-title" content_output_id="preview-content" status_id="preview-status" toolbar_id="md-toolbar" empty_text=preview_empty_text|default:"Zatím žádný obsah…" title_fallback="Bez titulku" allow_media=True preload_preview=False %}
+    {% endif %}
+    {% if auto_deadline_from_publish %}
+        <script>
+            (function () {
+                const pub = document.getElementById("id_expected_publish_date");
+                const dl = document.getElementById("id_submission_deadline");
+                if (!pub || !dl) return;
+                pub.addEventListener("change", function () {
+                    if (dl.value || !pub.value) return;
+                    const parts = pub.value.split("-").map(Number);
+                    if (parts.length !== 3 || parts.some(isNaN)) return;
+                    let year = parts[0];
+                    let month = parts[1] + 1;
+                    if (month > 12) { month = 1; year += 1; }
+                    const maxDay = new Date(year, month, 0).getDate();
+                    const day = Math.min(parts[2], maxDay);
+                    const pad = function (n) { return String(n).padStart(2, "0"); };
+                    dl.value = year + "-" + pad(month) + "-" + pad(day) + "T23:59";
+                });
+            })();
+        </script>
+    {% endif %}
+{% endblock %}

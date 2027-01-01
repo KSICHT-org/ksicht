@@ -1,0 +1,410 @@
+{% extends "page.html" %}
+
+{% block head %}
+    <style>
+        @media screen and (min-width: 1024px) {
+            .ks-preview-pane {
+                position: sticky;
+                top: 1.5rem;
+                max-height: calc(100dvh - 3rem);
+                overflow-y: auto;
+            }
+        }
+        .ks-recipient-popover {
+            position: relative;
+            display: inline-block;
+        }
+        .ks-recipient-menu {
+            position: absolute;
+            top: calc(100% + 0.25rem);
+            left: 0;
+            z-index: 40;
+            width: 18rem;
+            max-width: 90vw;
+            padding: 0.5rem;
+            border-radius: var(--ksicht-radius-md);
+            border: 1px solid var(--ksicht-border);
+            background: var(--ksicht-surface);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+        }
+        .ks-recipient-results {
+            max-height: 14rem;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        .ks-rec-chevron {
+            transition: transform 0.15s ease;
+        }
+        .js-recipient-toggle[aria-expanded="true"] .ks-rec-chevron {
+            transform: rotate(180deg);
+        }
+        .ks-recipient-result.is-active {
+            outline: 2px solid var(--bulma-link);
+            outline-offset: -2px;
+        }
+    </style>
+{% endblock %}
+
+{% block before_headline %}
+    <nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+        <ul>
+            <li><a href="{% url 'core:organizers' %}">Organizátorská sekce</a></li>
+            <li><a href="{{ back_url }}">{{ parent_label }}</a></li>
+            <li class="is-active"><a href="{{ request.path }}" aria-current="page">Odeslat e-mail</a></li>
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block headline %}{{ headline }}{% endblock %}
+{% block header_sub %}
+    <p class="subtitle is-6 ks-text-muted mt-1">{{ headline_sub }}</p>
+{% endblock %}
+
+{% block article %}
+    {{ all_users|json_script:"event-email-users" }}
+
+    <div class="columns is-desktop is-variable is-5">
+        <div class="column is-6-desktop is-12-tablet">
+            <div class="box">
+                <form id="event-email-form" method="post" novalidate data-to="{{ to_address }}" data-preview-url="{{ preview_url }}" data-allow-raw-email="{% if user.is_superuser %}1{% else %}0{% endif %}">
+                    {% csrf_token %}
+
+                    <div class="mb-4 p-3" style="background: var(--ksicht-surface-subtle); border-radius: var(--ksicht-radius-md);">
+                        <p class="is-size-7 mb-2"><strong>Komu (To):</strong> <code>{{ to_address }}</code></p>
+
+                        {# Cc recipients #}
+                        <div class="mb-3">
+                            <div class="is-flex is-align-items-center is-gap-2 mb-1">
+                                <button type="button" class="button is-small is-ghost px-1 py-0 is-flex is-align-items-center is-gap-2 js-recipient-toggle" style="height: 1.5rem; text-decoration: none; color: inherit;" data-target="cc" aria-expanded="{% if form.errors and cc_chips %}true{% else %}false{% endif %}" aria-controls="cc-panel">
+                                    <i class="fas fa-chevron-down is-size-7 ks-text-muted ks-rec-chevron" aria-hidden="true"></i>
+                                    <strong class="is-size-7">Kopie (Cc)</strong>
+                                    <span class="tag is-light is-rounded is-small is-tabular-nums" id="cc-count">{{ cc_chips|length }}</span>
+                                </button>
+                                <div class="ks-recipient-popover">
+                                    <button type="button" class="button is-small is-light py-0 px-2 js-open-recipient-picker" style="height: 1.5rem;" data-target="cc" aria-haspopup="true" aria-expanded="false" aria-label="Přidat příjemce do kopie (Cc)">
+                                        <i class="fas fa-plus" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="ks-recipient-menu" data-menu="cc" hidden>
+                                        <input type="search" class="input is-small mb-2 js-recipient-search" data-target="cc" placeholder="Hledat jméno nebo e-mail…" aria-label="Hledat příjemce pro kopii">
+                                        <div class="ks-recipient-results is-flex is-flex-direction-column is-gap-1" data-results="cc"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="cc-panel" {% if not form.errors or not cc_chips %}hidden{% endif %}>
+                                <div id="cc-chips" class="is-flex is-flex-wrap-wrap is-gap-1 mt-1">
+                                    {% for r in cc_chips %}
+                                        <span class="tag is-light is-rounded is-small js-recipient-chip" data-group="cc" data-email="{{ r.email }}">
+                                            <span>{{ r.label }}</span>
+                                            <button type="button" class="delete is-small ml-1 js-chip-remove" aria-label="Odebrat {{ r.label }}"></button>
+                                            <input type="hidden" name="cc_emails" value="{{ r.email }}">
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        {# Bcc recipients #}
+                        <div>
+                            <div class="is-flex is-align-items-center is-gap-2 mb-1">
+                                <button type="button" class="button is-small is-ghost px-1 py-0 is-flex is-align-items-center is-gap-2 js-recipient-toggle" style="height: 1.5rem; text-decoration: none; color: inherit;" data-target="bcc" aria-expanded="{% if form.errors and bcc_chips %}true{% else %}false{% endif %}" aria-controls="bcc-panel">
+                                    <i class="fas fa-chevron-down is-size-7 ks-text-muted ks-rec-chevron" aria-hidden="true"></i>
+                                    <strong class="is-size-7">Skrytá kopie (Bcc)</strong>
+                                    <span class="tag is-light is-rounded is-small is-tabular-nums" id="bcc-count">{{ bcc_chips|length }}</span>
+                                </button>
+                                <div class="ks-recipient-popover">
+                                    <button type="button" class="button is-small is-light py-0 px-2 js-open-recipient-picker" style="height: 1.5rem;" data-target="bcc" aria-haspopup="true" aria-expanded="false" aria-label="Přidat příjemce do skryté kopie (Bcc)">
+                                        <i class="fas fa-plus" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="ks-recipient-menu" data-menu="bcc" hidden>
+                                        <input type="search" class="input is-small mb-2 js-recipient-search" data-target="bcc" placeholder="Hledat jméno nebo e-mail…" aria-label="Hledat příjemce pro skrytou kopii">
+                                        <div class="ks-recipient-results is-flex is-flex-direction-column is-gap-1" data-results="bcc"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="bcc-panel" {% if not form.errors or not bcc_chips %}hidden{% endif %}>
+                                <div id="bcc-chips" class="is-flex is-flex-wrap-wrap is-gap-1 mt-1">
+                                    {% for r in bcc_chips %}
+                                        <span class="tag is-light is-rounded is-small js-recipient-chip" data-group="bcc" data-email="{{ r.email }}">
+                                            <span>{{ r.label }}</span>
+                                            <button type="button" class="delete is-small ml-1 js-chip-remove" aria-label="Odebrat {{ r.label }}"></button>
+                                            <input type="hidden" name="bcc_emails" value="{{ r.email }}">
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p id="no-recipients-note" class="help is-danger mt-2 mb-0 {% if cc_chips or bcc_chips %}is-hidden{% endif %}">
+                                Přidejte alespoň jednoho příjemce do Cc nebo Bcc.
+                            </p>
+                        </div>
+                    </div>
+
+                    {% for field in form %}
+                        <div class="field">
+                            <label class="label is-small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {% if field.name == 'body' %}
+                                {% include "core/includes/markdown_toolbar.html" with toolbar_id="email-md-toolbar" toolbar_label="Formátování e-mailu" controls_id="id_body" allow_media=False %}
+                            {% endif %}
+                            <div class="control">{{ field }}</div>
+                            {% for err in field.errors %}<p class="help is-danger">{{ err }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="buttons are-small mt-5 mb-0">
+                        <button type="submit" id="email-send-btn" class="button is-primary" {% if not cc_chips and not bcc_chips %}disabled{% endif %}>
+                            <span class="icon is-small"><i class="fas fa-paper-plane" aria-hidden="true"></i></span>
+                            <span>Odeslat e-mail</span>
+                        </button>
+                        <a href="{{ back_url }}" class="button is-light">Zpět</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="column is-6-desktop is-12-tablet">
+            <aside class="box p-5 ks-preview-pane" aria-label="Náhled e-mailu">
+                <div class="is-flex is-justify-content-space-between is-align-items-center mb-4 pb-2" style="border-bottom: 1px solid var(--ksicht-border);">
+                    <span class="is-size-7 has-text-weight-semibold is-uppercase ks-text-muted">Náhled e-mailu</span>
+                    <span id="preview-status" class="is-size-7 ks-text-muted" aria-live="polite"></span>
+                </div>
+                <p class="is-size-7 ks-text-muted mb-1">Komu: <code>{{ to_address }}</code></p>
+                <h2 id="preview-subject" class="title is-4 mb-4">{{ form.subject.value|default:"Bez předmětu" }}</h2>
+                <div id="preview-content" class="content">
+                    <p class="ks-text-muted">Zatím žádný text zprávy…</p>
+                </div>
+            </aside>
+        </div>
+    </div>
+{% endblock %}
+
+{% block after_body %}
+    <script>
+        (function () {
+            const form = document.getElementById("event-email-form");
+            if (!form) return;
+
+            const users = JSON.parse(document.getElementById("event-email-users").textContent || "[]");
+            const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            const toAddress = form.dataset.to;
+            const previewUrl = form.dataset.previewUrl;
+            const allowRawEmail = form.dataset.allowRawEmail === "1";
+            const sendBtn = document.getElementById("email-send-btn");
+            const noRecNote = document.getElementById("no-recipients-note");
+            let isDirty = false;
+            let isSubmitting = false;
+
+            function normText(s) {
+                return String(s || "")
+                    .normalize("NFKD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase()
+                    .trim();
+            }
+
+            function setGroupOpen(group, open) {
+                const panel = document.getElementById(group + "-panel");
+                const toggle = form.querySelector('.js-recipient-toggle[data-target="' + group + '"]');
+                if (panel) panel.hidden = !open;
+                if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            }
+
+            form.querySelectorAll(".js-recipient-toggle").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    const group = btn.dataset.target;
+                    const panel = document.getElementById(group + "-panel");
+                    setGroupOpen(group, panel ? panel.hidden : true);
+                });
+            });
+
+            form.addEventListener("input", function (e) {
+                if (!e.target.classList.contains("js-recipient-search")) isDirty = true;
+            });
+
+            window.addEventListener("beforeunload", function (e) {
+                if (isDirty && !isSubmitting) {
+                    e.preventDefault();
+                    e.returnValue = "";
+                }
+            });
+
+            function getEmails(group) {
+                return Array.from(form.querySelectorAll('input[name="' + group + '_emails"]')).map(function (i) {
+                    return i.value.toLowerCase();
+                });
+            }
+
+            function updateCounts() {
+                const cc = getEmails("cc").length;
+                const bcc = getEmails("bcc").length;
+                document.getElementById("cc-count").textContent = String(cc);
+                document.getElementById("bcc-count").textContent = String(bcc);
+                const empty = (cc + bcc) === 0;
+                sendBtn.disabled = empty;
+                noRecNote.classList.toggle("is-hidden", !empty);
+            }
+
+            function addChip(group, email, label) {
+                if (getEmails(group).indexOf(email.toLowerCase()) !== -1) return;
+                const container = document.getElementById(group + "-chips");
+                const chip = document.createElement("span");
+                chip.className = "tag is-light is-rounded is-small js-recipient-chip";
+                chip.setAttribute("data-group", group);
+                chip.setAttribute("data-email", email);
+                const span = document.createElement("span");
+                span.textContent = label || email;
+                const rm = document.createElement("button");
+                rm.type = "button";
+                rm.className = "delete is-small ml-1 js-chip-remove";
+                rm.setAttribute("aria-label", "Odebrat " + (label || email));
+                const hid = document.createElement("input");
+                hid.type = "hidden";
+                hid.name = group + "_emails";
+                hid.value = email;
+                chip.appendChild(span);
+                chip.appendChild(rm);
+                chip.appendChild(hid);
+                container.appendChild(chip);
+                isDirty = true;
+                setGroupOpen(group, true);
+                updateCounts();
+            }
+
+            form.addEventListener("click", function (e) {
+                const rm = e.target.closest(".js-chip-remove");
+                if (rm) {
+                    const chip = rm.closest(".js-recipient-chip");
+                    if (chip) {
+                        chip.remove();
+                        isDirty = true;
+                    }
+                    updateCounts();
+                }
+            });
+
+            function closeMenus() {
+                form.querySelectorAll(".ks-recipient-menu").forEach(function (m) { m.hidden = true; });
+                form.querySelectorAll(".js-open-recipient-picker").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+            }
+
+            function renderResults(group, query) {
+                const box = form.querySelector('.ks-recipient-results[data-results="' + group + '"]');
+                if (!box) return;
+                box.innerHTML = "";
+                const q = normText(query);
+                const rawQ = (query || "").trim().toLowerCase();
+                const taken = new Set(getEmails(group));
+                const matches = users.filter(function (u) {
+                    if (taken.has(u.email.toLowerCase())) return false;
+                    return !q || normText(u.label).indexOf(q) !== -1;
+                }).slice(0, 12);
+
+                matches.forEach(function (u) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "button is-small is-light is-fullwidth is-justify-content-flex-start ks-recipient-result";
+                    btn.style.overflow = "hidden";
+                    btn.style.textOverflow = "ellipsis";
+                    btn.textContent = u.label;
+                    btn.addEventListener("click", function () {
+                        addChip(group, u.email, u.label);
+                        renderResults(group, query);
+                    });
+                    box.appendChild(btn);
+                });
+
+                if (allowRawEmail && rawQ && rawQ.indexOf("@") !== -1 && rawQ.indexOf(".") !== -1 && !taken.has(rawQ)) {
+                    const rawBtn = document.createElement("button");
+                    rawBtn.type = "button";
+                    rawBtn.className = "button is-small is-link is-light is-fullwidth is-justify-content-flex-start ks-recipient-result";
+                    rawBtn.textContent = "Přidat " + query.trim();
+                    rawBtn.addEventListener("click", function () {
+                        const clean = query.trim();
+                        addChip(group, clean, clean);
+                        closeMenus();
+                    });
+                    box.appendChild(rawBtn);
+                }
+
+                const first = box.querySelector(".ks-recipient-result");
+                if (first) first.classList.add("is-active");
+
+                if (!box.children.length) {
+                    const empty = document.createElement("p");
+                    empty.className = "is-size-7 ks-text-muted mb-0 px-1";
+                    empty.textContent = "Žádný uživatel nenalezen.";
+                    box.appendChild(empty);
+                }
+            }
+
+            form.querySelectorAll(".js-open-recipient-picker").forEach(function (btn) {
+                btn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    const group = btn.dataset.target;
+                    const menu = form.querySelector('.ks-recipient-menu[data-menu="' + group + '"]');
+                    const opening = menu.hidden;
+                    closeMenus();
+                    if (opening) {
+                        menu.hidden = false;
+                        btn.setAttribute("aria-expanded", "true");
+                        const inp = menu.querySelector(".js-recipient-search");
+                        inp.value = "";
+                        renderResults(group, "");
+                        inp.focus();
+                    }
+                });
+            });
+
+            form.querySelectorAll(".js-recipient-search").forEach(function (inp) {
+                inp.addEventListener("input", function () {
+                    renderResults(inp.dataset.target, inp.value);
+                });
+                inp.addEventListener("keydown", function (e) {
+                    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+                    const box = form.querySelector('.ks-recipient-results[data-results="' + inp.dataset.target + '"]');
+                    if (!box) return;
+                    const items = Array.from(box.querySelectorAll(".ks-recipient-result"));
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        const active = box.querySelector(".ks-recipient-result.is-active") || items[0];
+                        if (active) active.click();
+                        return;
+                    }
+                    if (!items.length) return;
+                    e.preventDefault();
+                    const cur = items.findIndex(function (el) { return el.classList.contains("is-active"); });
+                    if (cur !== -1) items[cur].classList.remove("is-active");
+                    const next = e.key === "ArrowDown"
+                        ? (cur + 1) % items.length
+                        : (cur <= 0 ? items.length - 1 : cur - 1);
+                    items[next].classList.add("is-active");
+                    items[next].scrollIntoView({ block: "nearest" });
+                });
+            });
+
+            form.addEventListener("keydown", function (e) {
+                if (e.key !== "Enter") return;
+                if (e.target.tagName === "TEXTAREA") return;
+                if (e.target.matches('button[type="submit"], input[type="submit"]')) return;
+                if (e.target.classList.contains("js-recipient-search")) return;
+                e.preventDefault();
+            });
+
+            document.addEventListener("click", function (e) {
+                if (!e.target.closest(".ks-recipient-popover")) closeMenus();
+            });
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape") closeMenus();
+            });
+
+            form.addEventListener("submit", function (e) {
+                const cc = getEmails("cc").length;
+                const bcc = getEmails("bcc").length;
+                if (!window.confirm("Opravdu odeslat e-mail na " + toAddress + " (" + cc + " v Cc, " + bcc + " v Bcc)?")) {
+                    e.preventDefault();
+                    return;
+                }
+                isSubmitting = true;
+            });
+        })();
+    </script>
+    {% include "core/includes/markdown_preview_script.html" with form_id="event-email-form" preview_url=preview_url title_input_id="id_subject" meta_title_input_id="" content_input_id="id_body" title_output_id="preview-subject" content_output_id="preview-content" status_id="preview-status" toolbar_id="email-md-toolbar" empty_text="Zatím žádný text zprávy…" title_fallback="Bez předmětu" allow_media=False preload_preview=True %}
+{% endblock %}
