@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from ksicht.core.models.accounts import Participant
-from ksicht.core.models.events import Event, EventAttendee
+from ksicht.core.models.events import Event
 from ksicht.core.models.grades import Grade, GradeSeries
 from ksicht.core.models.stickers import Sticker, StickerAssignment
 from .engine import get_eligibility
@@ -69,14 +69,7 @@ def grant_stickers_for_series(series: GradeSeries, *, skip_limits=False):
     event_attendee_map: Dict[int, List[int]] = {}
     attendee_user_ids: Set[int] = set()
     for event, _ in event_stickers:
-        if event.capacity and event.capacity > 0:
-            user_ids = list(
-                EventAttendee.objects.filter(event=event)
-                .order_by("signup_date")
-                .values_list("user_id", flat=True)[: event.capacity]
-            )
-        else:
-            user_ids = []
+        user_ids = event.confirmed_attendee_user_ids()
         event_attendee_map[event.id] = user_ids
         attendee_user_ids.update(user_ids)
 
