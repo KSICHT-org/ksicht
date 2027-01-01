@@ -1,49 +1,51 @@
-<div class="card h-100 is-flex is-flex-direction-column" style="border-radius: 0.75rem; border: 1px solid rgba(0, 0, 0, 0.08); overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); transition: transform 0.2s ease, box-shadow 0.2s ease;">
-    <div class="p-4 has-background-white-bis border-bottom is-flex is-justify-content-between is-align-items-center" style="border-bottom: 1px solid rgba(0,0,0,0.06);">
-        <span class="tag is-link is-light is-rounded has-text-weight-bold">
-            <i class="fas fa-calendar-day pr-1"></i> {{ object.start_date|date:"d.m.Y" }}
+<div class="card is-clickable is-flex is-flex-direction-column" style="height: 100%; overflow: hidden;{% if can_enlist %} border-color: var(--ksicht-border-accent-soft);{% endif %}">
+    <div class="p-4 is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2" style="background: var(--ksicht-surface-tint); border-bottom: 1px solid var(--ksicht-border);">
+        <span class="tag is-link is-light is-rounded has-text-weight-semibold is-tabular-nums is-flex-shrink-0" style="gap: 0.35rem;">
+            <i class="fas fa-calendar-day" aria-hidden="true"></i>
+            <span>{{ object.start_date|date:"d.m.Y" }}</span>
         </span>
         {% if is_enlisted %}
-            <span class="tag is-success is-rounded has-text-weight-semibold">
-                <i class="fas fa-check pr-1"></i> Přihlášen(a)
+            <span class="tag is-success is-rounded has-text-weight-semibold is-flex-shrink-0" style="gap: 0.35rem;">
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span>Přihlášen(a)</span>
             </span>
         {% elif can_enlist %}
-            <span class="tag is-warning is-light is-rounded has-text-weight-semibold">
+            <span class="tag is-warning is-light is-rounded has-text-weight-semibold is-flex-shrink-0">
                 Otevřené přihlašování
             </span>
         {% endif %}
     </div>
 
-    <div class="card-content is-flex-grow-1 p-4">
-        <h3 class="title is-5 mb-2">
-            <a href="{{ object.get_absolute_url }}" class="has-text-dark">{{ object.title|default:object }}</a>
+    <div class="card-content is-flex-grow-1 is-flex is-flex-direction-column p-4" style="min-width: 0;">
+        <h3 class="title is-5 mb-3">
+            <a href="{{ object.get_absolute_url }}">{{ object.title|default:object }}</a>
         </h3>
 
-        <div class="is-size-6 has-text-grey mb-3">
-            <p class="mb-1">
-                <i class="fas fa-clock pr-2 has-text-link"></i>
-                {{ object.start_date|date:"d.m." }} – {{ object.end_date|date:"d.m.Y" }}
+        <div class="is-size-6 ks-text-muted mb-4" style="display: flex; flex-direction: column; gap: 0.4rem; min-width: 0;">
+            <p class="is-flex is-align-items-center is-gap-2 is-tabular-nums mb-0">
+                <i class="fas fa-clock fa-fw has-text-link is-flex-shrink-0" aria-hidden="true"></i>
+                <span>{{ object.start_date|date:"d.m." }} – {{ object.end_date|date:"d.m.Y" }}</span>
             </p>
             {% if object.place %}
-                <p class="mb-0">
-                    <i class="fas fa-map-marker-alt pr-2 has-text-danger"></i>
-                    {{ object.place }}
+                <p class="is-flex is-align-items-center is-gap-2 mb-0" style="min-width: 0;">
+                    <i class="fas fa-map-marker-alt fa-fw has-text-link is-flex-shrink-0" aria-hidden="true"></i>
+                    <span style="min-width: 0;">{{ object.place }}</span>
+                </p>
+            {% endif %}
+            {% if object.publish_occupancy %}
+                <p class="is-flex is-align-items-center is-gap-2 is-size-7 is-tabular-nums mb-0 mt-1">
+                    <i class="fas fa-user-friends fa-fw ks-text-muted is-flex-shrink-0" aria-hidden="true"></i>
+                    <span><strong>{{ object.attendees.count }}</strong> přihlášených{% if object.capacity %} / kapacita {{ object.capacity }}{% endif %}</span>
                 </p>
             {% endif %}
         </div>
 
-        {% if object.publish_occupancy %}
-            <div class="is-size-7 has-text-grey mt-2">
-                <i class="fas fa-user-friends mr-2"></i>
-                <strong>{{ object.attendees.count }}</strong> přihlášených{% if object.capacity %} / kapacita {{ object.capacity }}{% endif %}
-            </div>
-        {% endif %}
-    </div>
-
-    <div class="p-4 pt-0 mt-auto">
-        <div class="buttons">
-            <a href="{{ object.get_absolute_url }}" class="button is-link is-outlined is-fullwidth is-small has-text-weight-semibold">
-                Více informací <i class="fas fa-arrow-right pl-2"></i>
+        <div style="margin-top: auto;">
+            <a href="{{ object.get_absolute_url }}"
+               class="button {% if can_enlist and not is_enlisted %}is-link{% else %}is-link is-outlined{% endif %} is-fullwidth is-small has-text-weight-semibold"
+               aria-label="Detail akce {{ object.title|default:object }}">
+                <span>{% if can_enlist and not is_enlisted %}Zobrazit a přihlásit se{% else %}Více informací{% endif %}</span>
+                <span class="icon is-small"><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
             </a>
         </div>
     </div>

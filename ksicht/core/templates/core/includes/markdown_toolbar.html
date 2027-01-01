@@ -1,0 +1,13 @@
+<div class="buttons are-small has-addons mb-2 is-flex-wrap-wrap" id="{{ toolbar_id }}" role="toolbar" aria-label="{{ toolbar_label|default:'Formátování textu' }}" aria-controls="{{ controls_id }}">
+    <button type="button" class="button is-light" data-md="bold" title="Tučné (Ctrl+B)" aria-label="Tučné"><span class="icon is-small"><i class="fas fa-bold" aria-hidden="true"></i></span></button>
+    <button type="button" class="button is-light" data-md="italic" title="Kurzíva (Ctrl+I)" aria-label="Kurzíva"><span class="icon is-small"><i class="fas fa-italic" aria-hidden="true"></i></span></button>
+    <button type="button" class="button is-light" data-md="quote" title="Citace" aria-label="Citace"><span class="icon is-small"><i class="fas fa-quote-right" aria-hidden="true"></i></span></button>
+    <button type="button" class="button is-light" data-md="code" title="Kód" aria-label="Kód"><span class="icon is-small"><i class="fas fa-code" aria-hidden="true"></i></span></button>
+    <button type="button" class="button is-light" data-md="ul" title="Odrážkový seznam" aria-label="Odrážkový seznam"><span class="icon is-small"><i class="fas fa-list-ul" aria-hidden="true"></i></span></button>
+    <button type="button" class="button is-light" data-md="ol" title="Číslovaný seznam" aria-label="Číslovaný seznam"><span class="icon is-small"><i class="fas fa-list-ol" aria-hidden="true"></i></span></button>
+    <button type="button" class="button is-light" data-md="link" title="Odkaz (Ctrl+K)" aria-label="Odkaz"><span class="icon is-small"><i class="fas fa-link" aria-hidden="true"></i></span></button>
+    {% if allow_media %}
+        <button type="button" class="button is-light" data-md="image" title="Obrázek z URL" aria-label="Obrázek z URL"><span class="icon is-small"><i class="fas fa-image" aria-hidden="true"></i></span></button>
+        <button type="button" class="button is-light" data-md="table" title="Tabulka" aria-label="Tabulka"><span class="icon is-small"><i class="fas fa-table" aria-hidden="true"></i></span></button>
+    {% endif %}
+</div>

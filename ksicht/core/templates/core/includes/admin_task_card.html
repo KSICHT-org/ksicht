@@ -1,21 +1,49 @@
-<div class="card">
-    <div class="card-content">
-        <h2 class="title is-5">{{ object.nr }}. úloha</h2>
-        <h3 class="subsubtitle pb-2">Název</h3>
-        <p class="title is-6">{{ object.title }}</p>
-        <h3 class="subsubtitle pb-2">Řešitelé</h3>
-        <p class="title is-6"><i class="fas fa-user-friends pr-1"></i> {{ object.submission_count }} odevzdaných řešení</p>
+<div class="card is-flex is-flex-direction-column is-shadowless" style="height: 100%;">
+    <div class="card-content p-4 is-flex is-flex-direction-column is-flex-grow-1">
+        <div class="is-flex is-justify-content-between is-align-items-center is-gap-2 mb-2">
+            <span class="tag is-link is-light is-rounded has-text-weight-bold">{{ object.nr }}. úloha</span>
+            <span class="tag is-light is-rounded is-tabular-nums">
+                <i class="fas fa-user-friends mr-1" aria-hidden="true"></i>
+                <span>{{ object.submission_count }} řešení</span>
+            </span>
+        </div>
+
+        <h3 class="title is-6 mb-3 is-flex-grow-1">{{ object.title }}</h3>
 
         {% if object.submission_count > 0 %}
-            <ul>
-            {% if perms.core.scoring %}
-                <li><a href="{% url "core:task_scoring" grade_id=object.series.grade_id task_id=object.pk %}">Bodování</a></li>
-            {% endif %}
-            {% if perms.core.solution_export %}
-                <li><a href="{% url "core:task_solution_export" grade_id=object.series.grade_id task_id=object.pk %}">Export do PDF</a></li>
-                <li><a href="{% url "core:task_solution_export" grade_id=object.series.grade_id task_id=object.pk %}?duplex=1">Export do PDF (pro duplex)</a></li>
-            {% endif %}
-            </ul>
+            <div class="buttons are-small mb-0 mt-auto">
+                {% if perms.core.scoring %}
+                    <a href="{% url "core:task_scoring" grade_id=object.series.grade_id task_id=object.pk %}" class="button is-link is-light">
+                        <span class="icon is-small"><i class="fas fa-check-double" aria-hidden="true"></i></span>
+                        <span>Bodování</span>
+                    </a>
+                {% endif %}
+                {% if perms.core.solution_export %}
+                    <div class="dropdown org-print-dropdown">
+                        <div class="dropdown-trigger">
+                            <button type="button" class="button is-small is-light" aria-haspopup="true" aria-expanded="false" onclick="toggleOrgDropdown(this, event)">
+                                <span class="icon is-small"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                                <span>Export řešení (PDF)</span>
+                                <span class="icon is-small"><i class="fas fa-angle-down" aria-hidden="true"></i></span>
+                            </button>
+                        </div>
+                        <div class="dropdown-menu" role="menu">
+                            <div class="dropdown-content">
+                                <a href="{% url "core:task_solution_export" grade_id=object.series.grade_id task_id=object.pk %}" class="dropdown-item" role="menuitem">
+                                    <span class="icon is-small mr-2"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                                    <span>Normální</span>
+                                </a>
+                                <a href="{% url "core:task_solution_export" grade_id=object.series.grade_id task_id=object.pk %}?duplex=1" class="dropdown-item" role="menuitem">
+                                    <span class="icon is-small mr-2"><i class="fas fa-copy" aria-hidden="true"></i></span>
+                                    <span>Duplex</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="is-size-7 ks-text-muted mt-auto mb-0">Zatím bez odevzdaných řešení</p>
         {% endif %}
     </div>
 </div>

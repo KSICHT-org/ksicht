@@ -1,0 +1,39 @@
+{% if user.is_staff and is_guides %}
+    {% if grouped_pages.public %}
+        <p class="menu-label">Veřejné</p>
+        <ul class="menu-list">
+            {% for page_item in grouped_pages.public %}
+                <li>
+                    <a href="{{ page_item.url }}" class="{% if request.path == page_item.url %}is-active has-text-weight-semibold{% endif %} is-flex is-align-items-center is-gap-2">
+                        <i class="fas fa-angle-right fa-fw is-size-7" aria-hidden="true"></i>
+                        <span>{{ page_item.title }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if grouped_pages.internal %}
+        <p class="menu-label">Interní</p>
+        <ul class="menu-list">
+            {% for page_item in grouped_pages.internal %}
+                <li>
+                    <a href="{{ page_item.url }}" class="{% if request.path == page_item.url %}is-active has-text-weight-semibold{% endif %} is-flex is-align-items-center is-gap-2">
+                        <i class="fas fa-angle-right fa-fw is-size-7" aria-hidden="true"></i>
+                        <span>{{ page_item.title }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% else %}
+    <ul class="menu-list">
+        {% for page_item in section_pages %}
+            <li>
+                <a href="{{ page_item.url }}" class="{% if request.path == page_item.url %}is-active has-text-weight-semibold{% endif %} is-flex is-align-items-center is-gap-2">
+                    <i class="fas fa-angle-right fa-fw is-size-7" aria-hidden="true"></i>
+                    <span>{{ page_item.title }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

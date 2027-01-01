@@ -1,0 +1,165 @@
+<script>
+    (function () {
+        const form = document.getElementById("{{ form_id }}");
+        if (!form) return;
+
+        const previewUrl = "{{ preview_url|escapejs }}";
+        const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+        const titleInput = document.getElementById("{{ title_input_id }}");
+        const metaTitleId = "{{ meta_title_input_id|default:''|escapejs }}";
+        const metaTitleInput = metaTitleId ? document.getElementById(metaTitleId) : null;
+        const contentInput = document.getElementById("{{ content_input_id }}");
+        const titleOut = document.getElementById("{{ title_output_id }}");
+        const contentOut = document.getElementById("{{ content_output_id }}");
+        const statusOut = document.getElementById("{{ status_id }}");
+        const emptyText = "{{ empty_text|escapejs }}";
+        const titleFallback = "{{ title_fallback|escapejs }}";
+        const allowMedia = "{{ allow_media|yesno:'1,' }}" === "1";
+
+        function updateTitle() {
+            if (!titleOut) return;
+            const meta = metaTitleInput ? metaTitleInput.value.trim() : "";
+            const title = titleInput ? titleInput.value.trim() : "";
+            titleOut.textContent = meta || title || titleFallback;
+        }
+
+        if (titleInput) titleInput.addEventListener("input", updateTitle);
+        if (metaTitleInput) metaTitleInput.addEventListener("input", updateTitle);
+
+        let timer = null;
+        // Drop stale preview responses arriving out of order while typing.
+        let reqSeq = 0;
+
+        function setEmpty() {
+            contentOut.innerHTML = "";
+            const p = document.createElement("p");
+            p.className = "ks-text-muted";
+            p.textContent = emptyText;
+            contentOut.appendChild(p);
+            statusOut.textContent = "";
+        }
+
+        async function refreshPreview() {
+            if (!contentInput) return;
+            const text = contentInput.value || "";
+            const seq = ++reqSeq;
+            if (!text.trim()) {
+                setEmpty();
+                return;
+            }
+            statusOut.textContent = "Aktualizuji…";
+            try {
+                const res = await fetch(previewUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfInput ? csrfInput.value : "",
+                    },
+                    body: JSON.stringify({ content: text }),
+                });
+                if (seq !== reqSeq) return;
+                if (!res.ok) {
+                    statusOut.textContent = "Chyba náhledu";
+                    return;
+                }
+                const data = await res.json();
+                if (seq !== reqSeq) return;
+                if (data.ok) {
+                    if (data.html) contentOut.innerHTML = data.html;
+                    else setEmpty();
+                    statusOut.textContent = "";
+                } else {
+                    statusOut.textContent = data.error || "Chyba náhledu";
+                }
+            } catch (e) {
+                if (seq === reqSeq) statusOut.textContent = "Chyba náhledu";
+            }
+        }
+
+        if (!contentInput) return;
+        const preloadPreview = "{{ preload_preview|yesno:'1,' }}" === "1";
+        if (preloadPreview && contentInput.value.trim()) refreshPreview();
+        contentInput.addEventListener("input", function () {
+            clearTimeout(timer);
+            timer = setTimeout(refreshPreview, 250);
+        });
+
+        // Prefer execCommand so browser Ctrl+Z undo history keeps working.
+        function replaceRange(start, end, replacement, selStart, selEnd) {
+            contentInput.focus();
+            contentInput.setSelectionRange(start, end);
+            if (!document.execCommand || !document.execCommand("insertText", false, replacement)) {
+                contentInput.setRangeText(replacement, start, end, "end");
+            }
+            contentInput.setSelectionRange(selStart, selEnd);
+            contentInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+
+        function wrap(before, after, placeholder) {
+            const start = contentInput.selectionStart;
+            const end = contentInput.selectionEnd;
+            const selected = contentInput.value.slice(start, end) || placeholder;
+            replaceRange(start, end, before + selected + after, start + before.length, start + before.length + selected.length);
+        }
+
+        function prefixLines(makePrefix, placeholder) {
+            const val = contentInput.value;
+            const start = contentInput.selectionStart;
+            const end = contentInput.selectionEnd;
+            const lineStart = start > 0
+                ? val.lastIndexOf("\n", start - 1) + 1
+                : 0;
+            const nextNl = start === end ? val.indexOf("\n", start) : -1;
+            const lineEnd = start === end ? (nextNl === -1 ? val.length : nextNl) : end;
+            const raw = val.slice(lineStart, lineEnd) || placeholder;
+            const out = raw.split("\n").map(function (line, i) { return makePrefix(i) + line; }).join("\n");
+            replaceRange(lineStart, lineEnd, out, lineStart, lineStart + out.length);
+        }
+
+        function applyFormat(action) {
+            if (action === "bold") wrap("**", "**", "tučný text");
+            else if (action === "italic") wrap("*", "*", "kurzíva");
+            else if (action === "quote") prefixLines(function () { return "> "; }, "citace");
+            else if (action === "ul") prefixLines(function () { return "- "; }, "položka");
+            else if (action === "ol") prefixLines(function (i) { return (i + 1) + ". "; }, "položka");
+            else if (action === "code") {
+                const sel = contentInput.value.slice(contentInput.selectionStart, contentInput.selectionEnd);
+                if (sel.indexOf("\n") !== -1) wrap("```\n", "\n```", "kód");
+                else wrap("`", "`", "kód");
+            } else if (action === "link" || (allowMedia && action === "image")) {
+                const url = window.prompt(action === "image" ? "URL obrázku:" : "URL odkazu:", "https://");
+                if (!url || !url.trim()) return;
+                const clean = url.trim();
+                if (!/^(https?:\/\/|mailto:|\/|#)/i.test(clean) || clean.startsWith("//")) {
+                    window.alert("Povolena je pouze URL začínající http://, https://, mailto: nebo /.");
+                    return;
+                }
+                if (action === "image") wrap("![", "](" + clean + ")", "popis obrázku");
+                else wrap("[", "](" + clean + ")", "text odkazu");
+            } else if (allowMedia && action === "table") {
+                const table = "| Sloupec 1 | Sloupec 2 |\n| --- | --- |\n| Hodnota 1 | Hodnota 2 |";
+                const start = contentInput.selectionStart;
+                const end = contentInput.selectionEnd;
+                const lead = start > 0 && contentInput.value[start - 1] !== "\n" ? "\n\n" : "";
+                const text = lead + table + "\n";
+                replaceRange(start, end, text, start + lead.length, start + text.length);
+            }
+        }
+
+        const toolbar = document.getElementById("{{ toolbar_id }}");
+        if (toolbar) {
+            toolbar.addEventListener("click", function (e) {
+                const btn = e.target.closest("[data-md]");
+                if (btn) applyFormat(btn.dataset.md);
+            });
+        }
+
+        contentInput.addEventListener("keydown", function (e) {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !e.key) return;
+            const action = { b: "bold", i: "italic", k: "link" }[e.key.toLowerCase()];
+            if (!action) return;
+            e.preventDefault();
+            applyFormat(action);
+        });
+    })();
+</script>

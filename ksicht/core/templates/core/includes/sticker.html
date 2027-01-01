@@ -1,5 +1,27 @@
-<div class="tags has-addons">
-    <span class="tag {% if after_publication %}is-danger{% if grayed_out %} is-light{% endif %}{% elif grayed_out %}{% if automatic and not force_link_color %}is-dark is-light{% else %}is-link is-light{% endif %}{% elif automatic and not force_link_color %}is-dark{% else %}is-link{% endif %}" title="{{ title }}{% if limit_label %} — {{ limit_label }}{% endif %}{% if after_publication %} — Přidáno po zveřejnění výsledků{% endif %}">
-        <b>{{ nr }}</b> <span class="ml-1">{{ title }}</span>
+<div class="tags has-addons mb-0">
+    <span class="tag ks-sticker {% if remove_url %}ks-sticker--removable{% endif %} {% if grayed_out %}ks-sticker--over-limit{% elif after_publication %}ks-sticker--post-publish{% elif automatic and not force_link_color %}ks-sticker--auto{% else %}ks-sticker--manual{% endif %}" title="{{ title }}{% if limit_label %} – {{ limit_label }}{% endif %}{% if after_publication %} – Přidáno po zveřejnění výsledků{% endif %}">
+        <span class="ks-sticker__nr is-tabular-nums">{{ nr }}</span>
+        <span class="ks-sticker__title">{{ title }}</span>
+        {% if remove_url and remove_assignment_id %}
+            <form method="post" action="{{ remove_url }}" class="ks-sticker__remove-form" onsubmit="return confirm('Odebrat nálepku „{{ title|escapejs }}“?');">
+                <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                <input type="hidden" name="operation" value="remove">
+                <input type="hidden" name="assignment_id" value="{{ remove_assignment_id }}">
+                <button type="submit" class="ks-sticker__remove" aria-label="Odebrat nálepku {{ nr }} – {{ title }}" title="Odebrat nálepku">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </form>
+        {% endif %}
+        <span class="is-sr-only">
+            {% if grayed_out %}
+                (porušuje limit){% if after_publication %} (po zveřejnění výsledků){% endif %}
+            {% elif after_publication %}
+                (po zveřejnění výsledků)
+            {% elif automatic and not force_link_color %}
+                (automaticky přiřazená)
+            {% else %}
+                (ručně přiřazená)
+            {% endif %}
+        </span>
     </span>
 </div>

@@ -1,0 +1,12 @@
+<nav class="breadcrumb mb-3" aria-label="Drobečková navigace">
+    <ul>
+        <li><a href="{% url 'core:organizers' %}{% if grade %}?rocnik={{ grade.pk }}{% endif %}">Organizátorská sekce</a></li>
+        {% if grade and grade != current %}
+            <li><a href="{% url 'core:organizers' %}?rocnik={{ grade.pk }}">{{ grade }}</a></li>
+        {% endif %}
+        {% if series and series != current %}
+            <li><a href="{% url 'core:organizers' %}?rocnik={{ series.grade_id }}#series-{{ series.pk }}">{{ series }}</a></li>
+        {% endif %}
+        <li class="is-active"><a href="{{ request.path }}" aria-current="page">{{ current }}</a></li>
+    </ul>
+</nav>
