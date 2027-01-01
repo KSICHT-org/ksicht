@@ -1,0 +1,272 @@
+<style>
+    .ks-chip-popover {
+        position: relative;
+        display: inline-block;
+    }
+    .ks-chip-menu {
+        position: absolute;
+        top: calc(100% + 0.25rem);
+        left: 0;
+        z-index: 45;
+        width: 21rem;
+        max-width: 90vw;
+        padding: 0.5rem;
+        border-radius: var(--ksicht-radius-md);
+        border: 1px solid var(--ksicht-border);
+        background: var(--ksicht-surface);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    }
+    .ks-chip-results {
+        max-height: 14rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .ks-chip-result {
+        justify-content: flex-start;
+        text-align: left;
+        white-space: normal;
+        height: auto;
+        min-height: 1.9rem;
+        padding: 0.3rem 0.5rem;
+    }
+    .ks-chip-result.is-active {
+        background-color: var(--ksicht-surface-accent-soft);
+        color: var(--ksicht-brand);
+    }
+</style>
+<script>
+    (function () {
+        function normText(s) {
+            return String(s || "")
+                .normalize("NFKD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+        }
+
+        document.querySelectorAll(".js-chip-picker").forEach(function (root) {
+            if (root.dataset.pickerBound === "1") return;
+            root.dataset.pickerBound = "1";
+
+            var fieldName = root.dataset.fieldName;
+            var isSticker = root.dataset.isSticker === "1";
+            var jsonEl = document.getElementById(root.dataset.jsonId);
+            var options = jsonEl ? JSON.parse(jsonEl.textContent) : [];
+            var byId = new Map();
+            options.forEach(function (opt) { byId.set(String(opt.id), opt); });
+
+            var selected = [];
+            try {
+                selected = JSON.parse(root.dataset.selected || "[]").map(String);
+            } catch (e) {
+                selected = [];
+            }
+
+            var listEl = root.querySelector(".js-chip-list");
+            var inputsEl = root.querySelector(".js-chip-inputs");
+            var emptyEl = root.querySelector(".js-chip-empty");
+            var popoverEl = root.querySelector(".js-chip-popover");
+            var openBtn = root.querySelector(".js-chip-open");
+            var menuEl = root.querySelector(".js-chip-menu");
+            var searchEl = root.querySelector(".js-chip-search");
+            var resultsEl = root.querySelector(".js-chip-results");
+
+            var activeIdx = -1;
+            var currentMatches = [];
+
+            function closeMenu(returnFocus) {
+                menuEl.hidden = true;
+                openBtn.setAttribute("aria-expanded", "false");
+                activeIdx = -1;
+                if (returnFocus) openBtn.focus();
+            }
+
+            function openMenu() {
+                menuEl.hidden = false;
+                openBtn.setAttribute("aria-expanded", "true");
+                renderResults();
+                searchEl.focus();
+            }
+
+            function renderChips() {
+                listEl.innerHTML = "";
+                inputsEl.innerHTML = "";
+                selected.forEach(function (id) {
+                    var opt = byId.get(id);
+                    if (!opt) return;
+
+                    var hidden = document.createElement("input");
+                    hidden.type = "hidden";
+                    hidden.name = fieldName;
+                    hidden.value = id;
+                    inputsEl.appendChild(hidden);
+
+                    var chip = document.createElement("span");
+                    if (isSticker) {
+                        chip.className = "tag ks-sticker ks-sticker--auto ks-sticker--removable";
+                        var nr = document.createElement("span");
+                        nr.className = "ks-sticker__nr is-tabular-nums";
+                        nr.textContent = opt.nr != null ? String(opt.nr) : "";
+                        chip.appendChild(nr);
+                        var title = document.createElement("span");
+                        title.className = "ks-sticker__title";
+                        title.textContent = opt.title || opt.label;
+                        chip.appendChild(title);
+                        var rm = document.createElement("button");
+                        rm.type = "button";
+                        rm.className = "ks-sticker__remove";
+                        rm.setAttribute("aria-label", "Odebrat " + opt.label);
+                        rm.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+                        rm.addEventListener("click", function () { removeItem(id); });
+                        chip.appendChild(rm);
+                    } else {
+                        chip.className = "tag is-light is-rounded";
+                        var span = document.createElement("span");
+                        span.textContent = opt.label;
+                        chip.appendChild(span);
+                        var del = document.createElement("button");
+                        del.type = "button";
+                        del.className = "delete is-small ml-1";
+                        del.setAttribute("aria-label", "Odebrat " + opt.label);
+                        del.addEventListener("click", function () { removeItem(id); });
+                        chip.appendChild(del);
+                    }
+                    listEl.appendChild(chip);
+                });
+                emptyEl.classList.toggle("is-hidden", selected.length > 0);
+            }
+
+            function removeItem(id) {
+                selected = selected.filter(function (v) { return v !== id; });
+                renderChips();
+                if (!menuEl.hidden) renderResults();
+            }
+
+            function addItem(id) {
+                id = String(id);
+                if (selected.indexOf(id) === -1 && byId.has(id)) {
+                    selected.push(id);
+                    renderChips();
+                }
+                // Keep dropdown open and clear only the search field.
+                searchEl.value = "";
+                activeIdx = 0;
+                renderResults();
+                searchEl.focus();
+            }
+
+            function renderResults() {
+                var qTokens = normText(searchEl.value).split(/\s+/).filter(Boolean);
+                var selectedSet = new Set(selected);
+                currentMatches = options.filter(function (opt) {
+                    if (selectedSet.has(String(opt.id))) return false;
+                    if (!qTokens.length) return true;
+                    return qTokens.every(function (t) { return opt.search.indexOf(t) !== -1; });
+                }).slice(0, 40);
+
+                resultsEl.innerHTML = "";
+                if (!currentMatches.length) {
+                    activeIdx = -1;
+                    var empty = document.createElement("p");
+                    empty.className = "is-size-7 ks-text-muted px-2 py-1 mb-0";
+                    empty.textContent = "Žádné další položky.";
+                    resultsEl.appendChild(empty);
+                    return;
+                }
+                if (activeIdx < 0 || activeIdx >= currentMatches.length) {
+                    activeIdx = 0;
+                }
+
+                currentMatches.forEach(function (opt, idx) {
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.setAttribute("role", "option");
+                    btn.className = "button is-small is-ghost ks-chip-result" + (idx === activeIdx ? " is-active" : "");
+                    btn.dataset.idx = String(idx);
+                    btn.textContent = opt.label;
+                    btn.addEventListener("mousedown", function (e) {
+                        e.preventDefault();
+                        addItem(opt.id);
+                    });
+                    btn.addEventListener("click", function () {
+                        if (menuEl.hidden) return;
+                        addItem(opt.id);
+                    });
+                    btn.addEventListener("mouseenter", function () {
+                        activeIdx = idx;
+                        updateActive();
+                    });
+                    resultsEl.appendChild(btn);
+                });
+            }
+
+            function updateActive() {
+                resultsEl.querySelectorAll(".ks-chip-result").forEach(function (el, idx) {
+                    el.classList.toggle("is-active", idx === activeIdx);
+                    if (idx === activeIdx && el.scrollIntoView) {
+                        el.scrollIntoView({ block: "nearest" });
+                    }
+                });
+            }
+
+            openBtn.addEventListener("click", function () {
+                if (menuEl.hidden) openMenu();
+                else closeMenu(false);
+            });
+
+            searchEl.addEventListener("input", function () {
+                activeIdx = 0;
+                renderResults();
+            });
+
+            searchEl.addEventListener("keydown", function (e) {
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    if (!currentMatches.length) return;
+                    activeIdx = (activeIdx + 1) % currentMatches.length;
+                    updateActive();
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (!currentMatches.length) return;
+                    activeIdx = activeIdx <= 0 ? currentMatches.length - 1 : activeIdx - 1;
+                    updateActive();
+                } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (activeIdx >= 0 && activeIdx < currentMatches.length) {
+                        addItem(currentMatches[activeIdx].id);
+                    }
+                } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    closeMenu(true);
+                }
+            });
+
+            popoverEl.addEventListener("focusout", function (e) {
+                if (!menuEl.hidden && e.relatedTarget && !popoverEl.contains(e.relatedTarget)) {
+                    closeMenu(false);
+                }
+            });
+
+            document.addEventListener("click", function (e) {
+                if (!menuEl.hidden && !popoverEl.contains(e.target)) {
+                    closeMenu(false);
+                }
+            });
+
+            renderChips();
+
+            var hideCtrlId = root.dataset.hideWhenChecked;
+            if (hideCtrlId) {
+                var hideCtrl = document.getElementById(hideCtrlId);
+                var hostCol = root.closest(".column") || root.closest(".field") || root;
+                if (hideCtrl && hostCol) {
+                    var syncVisibility = function () {
+                        hostCol.classList.toggle("is-hidden", hideCtrl.checked);
+                    };
+                    hideCtrl.addEventListener("change", syncVisibility);
+                    syncVisibility();
+                }
+            }
+        });
+    })();
+</script>

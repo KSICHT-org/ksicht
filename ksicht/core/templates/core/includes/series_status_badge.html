@@ -1,0 +1,26 @@
+{% if series.results_published %}
+    <span class="tag is-success is-light is-rounded has-text-weight-semibold">
+        <i class="fas fa-check-circle mr-1" aria-hidden="true"></i>
+        <span>Výsledky zveřejněny</span>
+    </span>
+{% elif series.is_evaluating %}
+    <span class="tag is-warning is-light is-rounded has-text-weight-semibold">
+        <i class="fas fa-hourglass-half mr-1" aria-hidden="true"></i>
+        <span>Probíhá hodnocení</span>
+    </span>
+{% elif series.is_active %}
+    <span class="tag is-primary is-rounded has-text-weight-bold">
+        <i class="fas fa-book-open mr-1" aria-hidden="true"></i>
+        <span>Otevřená</span>
+    </span>
+{% elif series.is_upcoming %}
+    <span class="tag is-light is-rounded has-text-weight-semibold">
+        <i class="fas fa-clock mr-1" aria-hidden="true"></i>
+        <span>Připravuje se</span>
+    </span>
+{% else %}
+    <span class="tag is-light is-rounded has-text-weight-semibold">
+        <i class="fas fa-lock mr-1" aria-hidden="true"></i>
+        <span>Uzavřená</span>
+    </span>
+{% endif %}

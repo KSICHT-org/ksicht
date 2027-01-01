@@ -1,0 +1,41 @@
+{{ config.options|json_script:config.json_id }}
+<div
+    class="js-chip-picker"
+    data-field-name="{{ config.field_name }}"
+    data-json-id="{{ config.json_id }}"
+    data-empty-text="{{ config.empty_text }}"
+    data-placeholder="{{ config.placeholder }}"
+    data-is-sticker="{% if config.is_sticker %}1{% else %}0{% endif %}"
+    data-hide-when-checked="{{ config.hide_when_checked_id|default:'' }}"
+    data-selected='{{ config.selected_json }}'
+>
+    <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+        <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-1 js-chip-list"></div>
+        <span class="is-size-7 ks-text-muted js-chip-empty is-hidden">{{ config.empty_text }}</span>
+
+        <div class="ks-chip-popover js-chip-popover">
+            <button
+                type="button"
+                class="button is-small is-light py-0 px-2 js-chip-open"
+                style="height: 1.7rem;"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-label="{{ config.add_label }}"
+                title="{{ config.add_label }}"
+            >
+                <i class="fas fa-plus" aria-hidden="true"></i>
+            </button>
+            <div class="ks-chip-menu js-chip-menu" hidden>
+                <input
+                    type="search"
+                    class="input is-small mb-2 js-chip-search"
+                    placeholder="{{ config.placeholder }}"
+                    aria-label="{{ config.placeholder }}"
+                    autocomplete="off"
+                >
+                <div class="ks-chip-results is-flex is-flex-direction-column is-gap-1 js-chip-results" role="listbox"></div>
+            </div>
+        </div>
+    </div>
+    <div class="js-chip-inputs"></div>
+</div>
