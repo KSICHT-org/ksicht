@@ -16,7 +16,7 @@ from ..base import has_any_staff_perm
 from ..helpers import CurrentGradeMixin
 from .schools import filter_schools_queryset
 from ...schools_dedup import get_pending_school_groups, get_similar_school_groups
-from ...models.accounts import Participant
+from ...models.accounts import Participant, User
 from ...models.audit import ActionLog
 from ...models.content import TeamMember
 from ...models.events import Event
@@ -255,9 +255,9 @@ class OrganizersView(CurrentGradeMixin, TemplateView):
         elif active_tab == "uzivatele":
             query = (self.request.GET.get("q") or "").strip()
             scope = (self.request.GET.get("scope") or "all").strip()
-            qs = Participant.objects.select_related("user", "school")
+            qs = User.objects.select_related("participant_profile", "participant_profile__school")
             if scope == "grade" and selected_grade:
-                qs = qs.filter(applications=selected_grade).distinct()
+                qs = qs.filter(participant_profile__applications=selected_grade).distinct()
                 scope = str(selected_grade.pk)
             elif scope != "all":
                 try:
@@ -265,30 +265,36 @@ class OrganizersView(CurrentGradeMixin, TemplateView):
                 except ValueError:
                     scope = "all"
                 else:
-                    qs = qs.filter(applications__pk=grade_uuid).distinct()
+                    qs = qs.filter(participant_profile__applications__pk=grade_uuid).distinct()
             if query:
                 qs = qs.filter(
-                    Q(user__first_name__icontains=query)
-                    | Q(user__last_name__icontains=query)
-                    | Q(user__email__icontains=query)
-                    | Q(school_alt_name__icontains=query)
-                    | Q(school_alt_city__icontains=query)
-                    | Q(school__full_name__icontains=query)
-                    | Q(school__display_name__icontains=query)
-                    | Q(school__city__icontains=query)
+                    Q(first_name__icontains=query)
+                    | Q(last_name__icontains=query)
+                    | Q(email__icontains=query)
+                    | Q(participant_profile__school_alt_name__icontains=query)
+                    | Q(participant_profile__school_alt_city__icontains=query)
+                    | Q(participant_profile__school__full_name__icontains=query)
+                    | Q(participant_profile__school__display_name__icontains=query)
+                    | Q(participant_profile__school__city__icontains=query)
                 )
 
             sort_map = {
-                "name": ("user__last_name", "user__first_name", "user__email"),
-                "email": ("user__email",),
-                "school": ("school__city", "school__full_name", "school_alt_city", "school_alt_name", "user__last_name"),
-                "grade": ("school_year_int", "user__last_name"),
+                "name": ("last_name", "first_name", "email"),
+                "email": ("email",),
+                "school": (
+                    "participant_profile__school__city",
+                    "participant_profile__school__full_name",
+                    "participant_profile__school_alt_city",
+                    "participant_profile__school_alt_name",
+                    "last_name",
+                ),
+                "grade": ("school_year_int", "last_name"),
             }
             sort_key, sort_dir, sort_links = _build_sort_meta(
                 self.request.GET, tuple(sort_map.keys()), "name", "asc"
             )
             if sort_key == "grade":
-                qs = qs.annotate(school_year_int=Cast("school_year", IntegerField()))
+                qs = qs.annotate(school_year_int=Cast("participant_profile__school_year", IntegerField()))
             prefix = "-" if sort_dir == "desc" else ""
             qs = qs.order_by(*(f"{prefix}{f}" for f in sort_map[sort_key]))
 
