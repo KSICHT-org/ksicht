@@ -3,17 +3,21 @@ import csv
 from datetime import date
 from urllib.parse import quote
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse
 from django.utils import formats
 from django.utils.decorators import method_decorator
-from django.views.generic import DetailView, ListView, TemplateView
+from django.views.generic import DetailView, ListView
 from django.views.generic.detail import BaseDetailView
 
 from ksicht.forms import normalize_phone
 
 from .decorators import is_participant
-from .. import models
+from .helpers import escape_csv_cell
+from ..models.accounts import Participant
+from ..models.audit import ActionLog
+from ..models.events import Event, EventAttendee
+from ..audit import log_action
 
 
 def is_enlisted(user, event):
@@ -25,7 +29,7 @@ class MyEventsView(ListView):
     template_name = "core/my_events.html"
 
     def get_queryset(self):
-        return models.Event.objects.filter(attendees=self.request.user).order_by("-start_date")
+        return Event.objects.filter(attendees=self.request.user).order_by("-start_date")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -40,7 +44,7 @@ class EventListView(ListView):
     template_name = "core/event_listing.html"
 
     def get_queryset(self):
-        return models.Event.objects.visible_to(self.request.user).prefetch_related(
+        return Event.objects.visible_to(self.request.user).prefetch_related(
             "attendees"
         )
 
@@ -66,7 +70,7 @@ class EventDetailView(DetailView):
     template_name = "core/event_detail.html"
 
     def get_queryset(self):
-        return models.Event.objects.visible_to(self.request.user).prefetch_related(
+        return Event.objects.visible_to(self.request.user).prefetch_related(
             "attendees"
         )
 
@@ -78,28 +82,28 @@ class EventDetailView(DetailView):
             and self.request.user.is_authenticated
             and not context["is_enlisted"]
         )
-        context["attendee_count"] = self.object.attendees.count()
+        context["attendee_count"] = len(self.object.attendees.all())
         context["free_places"] = max(
             0, self.object.capacity - context["attendee_count"]
         )
         return context
 
 
-@method_decorator([login_required], name="dispatch")
+@method_decorator([login_required, is_participant], name="dispatch")
 class EventEnlistView(DetailView):
     template_name = "core/event_enlist.html"
 
     def get_queryset(self):
         return (
-            models.Event.objects.visible_to(self.request.user)
-            .accepting_enlistments(self.request.user)
+            Event.objects.visible_to(self.request.user)
+            .accepting_enlistments()
             .prefetch_related("attendees")
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context["attendee_count"] = self.object.attendees.count()
+        context["attendee_count"] = len(self.object.attendees.all())
         context["free_places"] = max(
             0, self.object.capacity - context["attendee_count"]
         )
@@ -131,12 +135,15 @@ class EventEnlistView(DetailView):
         if not context["can_enlist"]:
             raise Http404()
 
-        models.EventAttendee.objects.create(
-            user=self.request.user,
-            event=self.object,
-            user_birth_date=self.request.user.participant_profile.birth_date,
-            user_phone=self.request.user.participant_profile.phone,
-        )
+        try:
+            EventAttendee.objects.create(
+                user=self.request.user,
+                event=self.object,
+                user_birth_date=self.request.user.participant_profile.birth_date,
+                user_phone=self.request.user.participant_profile.phone,
+            )
+        except IntegrityError:
+            raise Http404()
 
         context["has_enlisted"] = True
         context["is_substitute"] = context["attendee_count"] >= self.object.capacity
@@ -145,18 +152,19 @@ class EventEnlistView(DetailView):
 
 
 class EventAttendeesExportView(BaseDetailView):
-    queryset = models.Event.objects.all()
+    queryset = Event.objects.all()
 
     def render_to_response(self, context):
         event = context["object"]
-        attendees = models.EventAttendee.objects.filter(event=event).select_related(
-            "user"
-        )
-        participants = models.Participant.objects.filter(
-            user__eventattendee__in=attendees
-        )
+        attendees = list(EventAttendee.objects.filter(event=event).select_related("user"))
+        participants_by_user = {
+            p.user_id: p
+            for p in Participant.objects.filter(
+                user_id__in=[a.user_id for a in attendees]
+            ).select_related("school")
+        }
 
-        response = HttpResponse(content_type="text/csv")
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
         filename = quote(f"{event} - účastníci.csv")
         response["Content-Disposition"] = f"attachment; filename*=utf-8''{filename}"
 
@@ -179,9 +187,7 @@ class EventAttendeesExportView(BaseDetailView):
         for idx, attendee in enumerate(attendees):
             rank = idx + 1
             is_substitute = rank > event.capacity
-            participant = next(
-                (p for p in participants if p.user_id == attendee.user.pk), None
-            )
+            participant = participants_by_user.get(attendee.user_id)
             birth_date = (
                 participant.birth_date if participant else None
             ) or attendee.user_birth_date
@@ -198,16 +204,25 @@ class EventAttendeesExportView(BaseDetailView):
                 (
                     formats.date_format(birth_date, "SHORT_DATE_FORMAT")
                     if birth_date
-                    else None
+                    else ""
                 ),
             ]
 
             if participant:
                 row += [participant.school_name, participant.city]
 
-            writer.writerow(row)
+            writer.writerow([escape_csv_cell(v) for v in row])
 
             if rank == event.capacity:
                 writer.writerow([])
+
+        log_action(
+            self.request.user,
+            ActionLog.Action.EXPORT,
+            "Event",
+            str(event),
+            f"Export účastníků akce {event} (CSV).",
+            target_id=event.pk,
+        )
 
         return response

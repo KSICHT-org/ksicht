@@ -6,8 +6,11 @@ from django.views.generic import View
 from django.views.generic.detail import BaseDetailView
 
 from ksicht import pdf
-from .. import models
-from ..constants import SCHOOLS
+from ..models.accounts import Participant
+from ..models.audit import ActionLog
+from ..models.grades import Grade, GradeSeries
+from ..models.schools import School
+from ..audit import log_action
 
 
 __all__ = (
@@ -24,26 +27,42 @@ class SeriesTaskEnvelopesPrintout(View):
         filename = quote("obalky_pro_skoly")
         response["Content-Disposition"] = f"attachment; filename*=UTF-8''{filename}.pdf"
 
-        def _build_lines(s):
-            # If street exists
-            if s[9]:
+        def _build_lines(school):
+            if school.street:
                 return {
                     "lines": (
                         "K rukám učitelů chemie",
-                        s[6],
-                        s[8],
-                        f"{s[13]} {s[14]}",
+                        school.envelope_display,
+                        school.street,
+                        f"{school.zip_code} {school.city}",
                     ),
                     "note": None,
                 }
             return {
-                "lines": ("K rukám učitelů chemie", s[6], s[14], s[13]),
+                "lines": (
+                    "K rukám učitelů chemie",
+                    school.envelope_display,
+                    school.city,
+                    school.zip_code,
+                ),
                 "note": None,
             }
 
-        lines = [_build_lines(s) for s in SCHOOLS]
+        schools = School.objects.filter(receive_envelopes=True, is_listed=True).order_by(
+            "country", "city", "full_name"
+        )
+        lines = [_build_lines(s) for s in schools]
 
         pdf.envelopes(lines, settings.KSICHT_CONTACT_ADDRESS_LINES, response)
+
+        log_action(
+            request.user,
+            ActionLog.Action.EXPORT,
+            "GradeSeries",
+            "Obálky pro školy",
+            f"Export obálek pro školy ({len(lines)} škol).",
+            target_id=kwargs.get("pk", ""),
+        )
 
         return response
 
@@ -52,6 +71,7 @@ class ParticipantEnvelopesPrintout:
     def render_to_response(self, context):
         participants = (
             self.get_participants(context)
+            .select_related("user")
             .order_by("user__last_name", "user__first_name", "user__email")
             .distinct()
         )
@@ -76,6 +96,16 @@ class ParticipantEnvelopesPrintout:
 
         pdf.envelopes(lines, settings.KSICHT_CONTACT_ADDRESS_LINES, response)
 
+        obj = context.get("object")
+        log_action(
+            self.request.user,
+            ActionLog.Action.EXPORT,
+            type(obj).__name__ if obj else "Envelopes",
+            title,
+            f"Export obálek: {title} ({len(lines)} řešitelů).",
+            target_id=obj.pk if obj else "",
+        )
+
         return response
 
     def get_participants(self, context):
@@ -84,30 +114,35 @@ class ParticipantEnvelopesPrintout:
     def get_title(self, context):
         raise NotImplementedError()
 
-    def get_recipient_note(self, participant: models.Participant):
+    def get_recipient_note(self, participant: Participant):
         return None
 
 
 class ActiveParticipantsEnvelopesPrintout(BaseDetailView, ParticipantEnvelopesPrintout):
-    queryset = models.GradeSeries.objects.all()
+    queryset = GradeSeries.objects.all()
+
+    def get_object(self, queryset=None):
+        grade_id = self.kwargs.get("grade_id")
+        qs = GradeSeries.objects.filter(grade_id=grade_id) if grade_id else GradeSeries.objects.all()
+        return super().get_object(queryset=qs)
 
     def get_participants(self, context):
-        return models.Participant.objects.active_in_series(context["object"])
+        return Participant.objects.active_in_series(context["object"])
 
     def get_title(self, context):
         return str(context["object"]) + " - obálky pro řešitele"
 
-    def get_recipient_note(self, participant: models.Participant):
+    def get_recipient_note(self, participant: Participant):
         if participant.brochures_by_mail:
             return "Brožura"
         return None
 
 
 class AllParticipantsEnvelopesPrintout(BaseDetailView, ParticipantEnvelopesPrintout):
-    queryset = models.Grade.objects.all()
+    queryset = Grade.objects.all()
 
     def get_participants(self, context):
-        return models.Participant.objects.filter(applications=context["object"])
+        return Participant.objects.filter(applications=context["object"])
 
     def get_title(self, context):
         return "Ročník " + str(context["object"]) + " - obálky pro přihlášené"
