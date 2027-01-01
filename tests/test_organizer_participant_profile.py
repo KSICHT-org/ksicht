@@ -241,7 +241,7 @@ def test_late_upload_score_sticker_and_pdf_download_logged(client: Client, setti
 
     called = []
     monkeypatch.setattr(
-        "ksicht.core.views.organizers.participants.grant_stickers_for_series",
+        "ksicht.core.organizers.mutations.participant_batch.grant_stickers_for_series",
         lambda s: called.append(s.pk),
     )
 
