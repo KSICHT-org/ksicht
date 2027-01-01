@@ -1,3 +1,5 @@
+@use "bulma/sass/utilities/mixins";
+
 .input,
 .textarea,
 .control .select,
@@ -7,6 +9,48 @@
     width: 100%;
 }
 
+.input,
+.textarea,
+.select select {
+    border-radius: var(--ksicht-radius-md);
+    border-color: var(--ksicht-border-input);
+}
+
+input[type="date"].input,
+input[type="datetime-local"].input {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+
+    &::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+    }
+}
+
+// Keep all form controls >= 16px on mobile and tablet (iOS/iPadOS zoom guard)
+@include mixins.touch {
+    .input,
+    .textarea,
+    .select select,
+    .input.is-small,
+    .textarea.is-small,
+    .select.is-small,
+    .select.is-small select {
+        font-size: 1rem;
+    }
+}
+
+.field {
+    margin-bottom: 1rem;
+}
+
 .help {
-    margin-top: 0.25rem;
+    display: block;
+    margin-top: 0.35rem;
+    margin-bottom: 0.25rem;
+    line-height: 1.4;
+}
+
+.ks-zip-col {
+    min-width: 7.5rem;
 }

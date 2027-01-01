@@ -1,39 +1,108 @@
 @use "bulma/sass/utilities/mixins";
 
 .series-timeline-card {
-    background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    border-radius: 0.75rem;
-    margin-bottom: 1.75rem;
+    background: var(--ksicht-surface);
+    border: 1px solid var(--ksicht-border);
+    border-radius: var(--ksicht-radius-lg);
+    margin-bottom: 1rem;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    transition: box-shadow 150ms ease-out, border-color 150ms ease-out;
     overflow: hidden;
-
-    &:hover {
-        box-shadow: 0 8px 20px rgba(1, 87, 192, 0.08);
-    }
 
     &.is-active-series {
         border: 2px solid var(--bulma-link);
-        box-shadow: 0 4px 16px rgba(1, 87, 192, 0.14);
+        box-shadow: 0 4px 16px rgba(1, 87, 192, 0.12);
 
         .series-timeline-header {
-            background: linear-gradient(to right, rgba(1, 87, 192, 0.06), transparent);
+            background: var(--ksicht-surface-accent-tint);
         }
     }
 
     .series-timeline-header {
-        padding: 1rem 1.5rem;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        padding: 0.75rem 1rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.75rem 1rem;
+        position: relative;
+
+        .series-header-main {
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+
+        .series-header-trigger {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            min-width: 0;
+            padding: 0.25rem;
+            border: none;
+            border-radius: var(--ksicht-radius-md);
+            background: transparent;
+            color: inherit;
+            text-align: start;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 150ms ease-out;
+
+            @media (hover: hover) {
+                &:hover {
+                    background: var(--ksicht-surface-tint);
+                }
+            }
+        }
+
+        .series-header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .series-chevron-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            border: none;
+            border-radius: var(--ksicht-radius-md);
+            background: transparent;
+            color: var(--ksicht-text-muted);
+            cursor: pointer;
+            flex-shrink: 0;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 150ms ease-out, color 150ms ease-out;
+
+            @media (hover: hover) {
+                &:hover {
+                    background: var(--ksicht-surface-tint);
+                    color: var(--ksicht-text-primary);
+                }
+            }
+        }
+
+        @include mixins.mobile {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.65rem;
+
+            .series-header-main {
+                flex: none;
+            }
+
+            .series-header-right {
+                width: 100%;
+            }
+        }
     }
 
     .series-timeline-body {
-        padding: 1.5rem;
+        padding: 1.25rem 1.5rem 1.5rem;
+        border-top: 1px solid var(--ksicht-border);
     }
 
     .timeline-track {
@@ -54,37 +123,41 @@
         .milestone-point {
             position: relative;
             z-index: 2;
-            background: #ffffff;
+            background: var(--ksicht-surface);
             padding: 0.55rem 0.85rem;
-            border-radius: 0.5rem;
-            border: 1px solid #e1e7f0;
+            border-radius: var(--ksicht-radius-md);
+            border: 1px solid var(--ksicht-border);
             display: flex;
             align-items: center;
             gap: 0.75rem;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
             flex-shrink: 0;
-            transition: all 0.25s ease;
+            min-width: 0;
+
+            > div {
+                min-width: 0;
+            }
 
             .point-icon {
                 width: 2rem;
                 height: 2rem;
-                border-radius: 50%;
+                border-radius: var(--ksicht-radius-pill);
+                flex-shrink: 0;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                background: #f1f5f9;
-                color: #94a3b8;
+                background: var(--ksicht-surface-muted);
+                color: var(--ksicht-text-muted);
                 font-size: 0.85rem;
-                transition: all 0.25s ease;
             }
 
             &.is-passed {
                 border-color: var(--bulma-link);
-                background: #f0f6ff;
+                background: var(--ksicht-surface-accent-tint);
 
                 .point-icon {
                     background: var(--bulma-link);
-                    color: #ffffff;
+                    color: var(--ksicht-on-brand);
                 }
             }
         }
@@ -92,11 +165,10 @@
         .timeline-segment {
             flex-grow: 1;
             height: 3px;
-            background: #e1e7f0;
+            background: var(--ksicht-border);
             margin: 0 0.5rem;
             position: relative;
             z-index: 1;
-            transition: background 0.3s ease;
 
             &.is-passed {
                 background: var(--bulma-link);
@@ -112,35 +184,37 @@
     }
 
     .timeline-tasks {
-        background: #f9fbfd;
-        border-radius: 0.5rem;
+        background: var(--ksicht-surface-tint);
+        border-radius: var(--ksicht-radius-md);
         padding: 1rem 1.25rem;
         margin-bottom: 1.25rem;
 
         .task-badge-item {
             display: inline-flex;
             align-items: center;
-            background: #ffffff;
-            border: 1px solid #e1e7f0;
-            border-radius: 2rem;
+            background: var(--ksicht-surface);
+            border: 1px solid var(--ksicht-border);
+            border-radius: var(--ksicht-radius-pill);
             padding: 0.35rem 0.85rem;
             margin: 0.25rem 0.35rem 0.25rem 0;
             font-size: 0.875rem;
             font-weight: 500;
-            transition: border-color 0.2s ease;
+            transition: border-color 150ms ease-out;
 
             .task-points {
-                margin-left: 0.5rem;
-                background: #e8f0fe;
-                color: #0157c0;
+                margin-inline-start: 0.5rem;
+                background: var(--ksicht-surface-accent-soft);
+                color: var(--ksicht-brand);
                 padding: 0.1rem 0.5rem;
-                border-radius: 1rem;
+                border-radius: var(--ksicht-radius-pill);
                 font-size: 0.75rem;
                 font-weight: 700;
             }
 
-            &:hover {
-                border-color: var(--bulma-link);
+            @media (hover: hover) {
+                &:hover {
+                    border-color: var(--bulma-link);
+                }
             }
         }
     }
