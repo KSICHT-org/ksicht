@@ -1,0 +1,151 @@
+<style>
+#ui-spark{position:fixed;z-index:40;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;font-size:28px;line-height:1;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.22));transition:opacity .25s ease,transform .15s ease;visibility:hidden}
+#ui-spark:active{cursor:grabbing}
+#ui-spark:hover{transform:scale(1.12)}
+#ui-spark.is-bursting{animation:ui-spark-spin .55s cubic-bezier(.34,1.56,.64,1) forwards;pointer-events:none}
+#ui-spark-pop{position:fixed;z-index:41;max-width:240px;padding:.45rem .7rem;border-radius:10px;background:var(--bulma-scheme-main,#fff);color:var(--bulma-text,#1f2937);border:1px solid var(--bulma-border,#d1d5db);box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:.82rem;line-height:1.35;pointer-events:none;word-wrap:break-word}
+.ui-spark-dot{position:fixed;z-index:42;width:7px;height:7px;border-radius:2px;pointer-events:none;transition:transform .65s cubic-bezier(.16,1,.3,1),opacity .65s ease}
+@keyframes ui-spark-spin{0%{transform:scale(1) rotate(0)}45%{transform:scale(1.45) rotate(220deg)}100%{transform:scale(0) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){#ui-spark.is-bursting{animation:none;opacity:0;transition:opacity .3s ease}}
+</style>
+{{ ui_spark.messages|json_script:"ui-spark-msgs" }}
+<button type="button" id="ui-spark" data-sid="{{ ui_spark.pk }}" aria-label="{{ ui_spark.emoji }}">{{ ui_spark.emoji }}</button>
+<script>
+(function(){
+var el=document.getElementById('ui-spark');
+if(!el)return;
+var key='ks_spark_'+(el.dataset.sid||'');
+var msgs=[];
+try{var msgEl=document.getElementById('ui-spark-msgs');if(msgEl){var arr=JSON.parse(msgEl.textContent);if(Array.isArray(arr))msgs=arr.filter(Boolean);}}catch(e){}
+var lastIdx=-1;
+function pickMsg(){
+if(!msgs.length)return '';
+if(msgs.length===1)return msgs[0];
+var i=Math.floor(Math.random()*msgs.length);
+if(i===lastIdx)i=(i+1)%msgs.length;
+lastIdx=i;
+return msgs[i];
+}
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var pad=8,size=44;
+function clamp(x,y){
+return{x:Math.max(pad,Math.min(x,window.innerWidth-size-pad)),y:Math.max(pad,Math.min(y,window.innerHeight-size-pad))};
+}
+function place(x,y){
+var p=clamp(x,y);
+el.style.left=p.x+'px';
+el.style.top=p.y+'px';
+return p;
+}
+var pos=null;
+try{
+var raw=sessionStorage.getItem(key);
+if(raw){var parsed=JSON.parse(raw);if(typeof parsed.x==='number'&&typeof parsed.y==='number')pos=parsed;}
+}catch(e){}
+if(!pos){
+pos={x:window.innerWidth*(0.08+Math.random()*0.78),y:window.innerHeight*(0.12+Math.random()*0.70)};
+}
+pos=place(pos.x,pos.y);
+el.style.visibility='visible';
+
+window.addEventListener('resize',function(){pos=place(pos.x,pos.y);hidePop();});
+
+var pop=null,popTimer=null;
+function hidePop(){
+if(popTimer){clearTimeout(popTimer);popTimer=null;}
+if(pop&&pop.parentNode){pop.parentNode.removeChild(pop);}
+pop=null;
+}
+function showPop(){
+var text=pickMsg();
+if(!text)return;
+hidePop();
+pop=document.createElement('div');
+pop.id='ui-spark-pop';
+pop.setAttribute('role','status');
+pop.textContent=text;
+pop.style.visibility='hidden';
+document.body.appendChild(pop);
+var r=el.getBoundingClientRect();
+var pw=pop.offsetWidth,ph=pop.offsetHeight;
+var left=r.left+r.width/2-pw/2;
+left=Math.max(pad,Math.min(left,window.innerWidth-pw-pad));
+var top=r.top-ph-8;
+if(top<pad)top=r.bottom+8;
+pop.style.left=left+'px';
+pop.style.top=top+'px';
+pop.style.visibility='visible';
+popTimer=setTimeout(hidePop,4000);
+}
+
+var dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0;
+el.addEventListener('pointerdown',function(e){
+if(e.button!==0&&e.pointerType==='mouse')return;
+dragging=true;moved=false;
+sx=e.clientX;sy=e.clientY;
+ox=pos.x;oy=pos.y;
+if(el.setPointerCapture)try{el.setPointerCapture(e.pointerId);}catch(err){}
+});
+el.addEventListener('pointermove',function(e){
+if(!dragging)return;
+var dx=e.clientX-sx,dy=e.clientY-sy;
+if(!moved&&Math.hypot(dx,dy)>5){moved=true;hidePop();}
+if(moved){pos=place(ox+dx,oy+dy);}
+});
+el.addEventListener('pointerup',function(e){
+if(!dragging)return;
+dragging=false;
+if(el.releasePointerCapture)try{el.releasePointerCapture(e.pointerId);}catch(err){}
+if(moved){
+try{sessionStorage.setItem(key,JSON.stringify(pos));}catch(err){}
+}
+});
+
+function burst(){
+hidePop();
+var r=el.getBoundingClientRect();
+var cx=r.left+r.width/2,cy=r.top+r.height/2;
+el.classList.add('is-bursting');
+if(reduced){
+setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},320);
+return;
+}
+var colors=['#f59e0b','#3b82f6','#10b981','#ef4444','#a855f7','#ec4899'];
+var dots=[];
+for(var i=0;i<18;i++){
+var d=document.createElement('span');
+d.className='ui-spark-dot';
+d.style.left=(cx-3.5)+'px';
+d.style.top=(cy-3.5)+'px';
+d.style.background=colors[i%colors.length];
+document.body.appendChild(d);
+dots.push(d);
+}
+requestAnimationFrame(function(){
+dots.forEach(function(d,i){
+var a=(Math.PI*2*i)/dots.length+(Math.random()-0.5)*0.35;
+var dist=42+Math.random()*58;
+d.style.transform='translate('+(Math.cos(a)*dist)+'px,'+(Math.sin(a)*dist)+'px) rotate('+(Math.random()*360)+'deg)';
+d.style.opacity='0';
+});
+});
+setTimeout(function(){
+dots.forEach(function(d){if(d.parentNode)d.parentNode.removeChild(d);});
+if(el.parentNode)el.parentNode.removeChild(el);
+},700);
+}
+
+var clicks=0,clickTimer=null;
+el.addEventListener('click',function(){
+if(moved){moved=false;return;}
+clicks+=1;
+if(clickTimer)clearTimeout(clickTimer);
+if(clicks>=5){clicks=0;burst();return;}
+showPop();
+clickTimer=setTimeout(function(){clicks=0;},1800);
+});
+document.addEventListener('click',function(e){
+if(pop&&e.target!==el&&!el.contains(e.target))hidePop();
+});
+})();
+</script>
