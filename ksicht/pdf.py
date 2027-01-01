@@ -26,7 +26,7 @@ __all__ = (
     "MAX_PDF_PAGES",
 )
 
-MAX_PDF_PAGES = 20
+MAX_PDF_PAGES = 40
 
 reportlab.rl_config.TTFSearchPath.append(str(settings.BASE_DIR) + "/fonts")
 pdfmetrics.registerFont(TTFont("Helvetica", "Helvetica.ttf"))
