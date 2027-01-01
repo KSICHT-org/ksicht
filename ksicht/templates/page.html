@@ -1,7 +1,5 @@
 {% extends "base.html" %}
 
-{% block wrapper_classes %}page{% endblock %}
-
 {% block content %}
     <header class="hero">
         <div class="hero-body">
@@ -16,11 +14,11 @@
     </header>
 
     <div class="page-content {% block content_wrapper_classes %}{% endblock %}">
-        <article class="page-article {% block article_classes %}section{% endblock %}">
+        <div class="page-article {% block article_classes %}section{% endblock %}">
             <div class="container">
                 {% block article %}{% endblock %}
             </div>
-        </article>
+        </div>
 
         {% block after_article %}{% endblock %}
     </div>

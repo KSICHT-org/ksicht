@@ -1,20 +1,26 @@
+{% load grades %}
 {% if is_paginated %}
-<nav class="pagination mt-6 is-right">
+{% elided_pages paginator page_obj.number as page_range %}
+<nav class="pagination is-small is-centered mt-5" role="navigation" aria-label="Stránkování">
     {% if page_obj.has_previous %}
         <a class="pagination-previous" href="?page={{ page_obj.previous_page_number|stringformat:"d" }}{{ getvars }}{{ hashtag }}">Předchozí</a>
     {% else %}
-        <a class="pagination-previous" disabled>Předchozí</a>
+        <span class="pagination-previous is-disabled" aria-disabled="true">Předchozí</span>
     {% endif %}
 
     {% if page_obj.has_next %}
         <a class="pagination-next" href="?page={{ page_obj.next_page_number|stringformat:"d" }}{{ getvars }}{{ hashtag }}">Další</a>
     {% else %}
-        <a class="pagination-next" disabled>Další</a>
+        <span class="pagination-next is-disabled" aria-disabled="true">Další</span>
     {% endif %}
 
     <ul class="pagination-list">
-        {% for page in paginator.page_range %}
-            <li><a class="pagination-link{% if page == page_obj.number %} is-current{% endif %}" href="?page={{ page|stringformat:"d" }}{{ getvars }}{{ hashtag }}">{{ page|stringformat:"d" }}</a></li>
+        {% for page in page_range %}
+            {% if page == paginator.ELLIPSIS %}
+                <li><span class="pagination-ellipsis">&hellip;</span></li>
+            {% else %}
+                <li><a class="pagination-link{% if page == page_obj.number %} is-current{% endif %}"{% if page == page_obj.number %} aria-current="page"{% endif %} href="?page={{ page|stringformat:"d" }}{{ getvars }}{{ hashtag }}">{{ page|stringformat:"d" }}</a></li>
+            {% endif %}
         {% endfor %}
     </ul>
 </nav>

@@ -1,0 +1,7 @@
+{% load webpack_static from webpack_loader %}
+{% if force_inverted %}
+<img src="{% webpack_static "img/brand/logo-round-inverted.svg" %}" alt="{{ alt|default:"KSICHT" }}" width="{{ height|default:40 }}" height="{{ height|default:40 }}" style="height: {{ height|default:40 }}px; width: auto;" />
+{% else %}
+<img src="{% webpack_static "img/brand/logo-round.svg" %}" alt="{{ alt|default:"KSICHT" }}" width="{{ height|default:40 }}" height="{{ height|default:40 }}" style="height: {{ height|default:40 }}px; width: auto;" class="logo-light-only" />
+<img src="{% webpack_static "img/brand/logo-round-inverted.svg" %}" alt="{{ alt|default:"KSICHT" }}" width="{{ height|default:40 }}" height="{{ height|default:40 }}" style="height: {{ height|default:40 }}px; width: auto;" class="logo-dark-only" />
+{% endif %}

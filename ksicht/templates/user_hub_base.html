@@ -1,0 +1,13 @@
+{% extends "page.html" %}
+
+{% block article %}
+<div class="columns is-desktop is-variable is-5">
+    <div class="column is-4-desktop is-12-tablet mb-4">
+        {% include "includes/user_hub_sidebar.html" %}
+    </div>
+
+    <div class="column is-8-desktop is-12-tablet">
+        {% block hub_content %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

@@ -1,22 +1,28 @@
-{% load webpack_static from webpack_loader %}
 {% load pages %}
 
-<nav class="navbar {% if request.path == "/" %}is-link{% endif %}" role="navigation" aria-label="main navigation">
+<nav class="navbar {% if request.path == "/" %}is-link{% endif %}" role="navigation" aria-label="Hlavní navigace">
     <div class="container">
         <div class="navbar-brand">
-            <a href="/" class="navbar-item">
+            <a href="{% url "core:home" %}" class="navbar-item">
                 {% if request.path == "/" %}
-                    <img src="{% webpack_static "img/brand/logo-round-inverted.svg" %}" alt="KSICHT" height="50" />
+                    {% include "includes/brand_logo.html" with height=36 force_inverted=True %}
                 {% else %}
-                    <img src="{% webpack_static "img/brand/logo-round.svg" %}" alt="KSICHT" height="50" />
+                    {% include "includes/brand_logo.html" with height=36 %}
                 {% endif %}
             </a>
 
-            <a role="button" class="navbar-burger burger" aria-label="menu" aria-expanded="false" data-target="navbar">
-                <span aria-hidden="true"></span>
-                <span aria-hidden="true"></span>
-                <span aria-hidden="true"></span>
-            </a>
+            <div class="navbar-brand-controls is-hidden-desktop">
+                {% include "includes/navbar_controls.html" with item_class="py-0 px-1" %}
+                <div class="navbar-item py-0 px-1">
+                    {% include "includes/theme_switcher.html" %}
+                </div>
+                <button type="button" class="navbar-burger burger" aria-label="Otevřít menu" aria-expanded="false" aria-controls="navbar" data-target="navbar">
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                </button>
+            </div>
         </div>
 
         <div id="navbar" class="navbar-menu">
@@ -27,28 +33,28 @@
                 {% url "core:event_listing" as event_listing_url %}
                 {% url "core:people" as people_url %}
 
-                <a class="navbar-item {% if request.get_full_path == grades_hub_url or request.get_full_path == grade_archive_url or '/rocniky' in request.path or '/aktualni-rocnik' in request.path or '/archiv-rocniku' in request.path %}is-selected{% endif %}" href="{{ grades_hub_url }}">
+                <a class="navbar-item {% if request.path|slice:':8' == '/rocniky' or request.path|slice:':17' == '/aktualni-rocnik/' or request.path|slice:':16' == '/archiv-rocniku/' %}is-selected{% endif %}" href="{{ grades_hub_url }}">
                     Ročníky
                 </a>
 
-                <a class="navbar-item {% if request.get_full_path == event_listing_url or '/akce' in request.path %}is-selected{% endif %}" href="{{ event_listing_url }}">
+                <a class="navbar-item {% if request.path == '/akce/' or request.path|slice:':6' == '/akce/' %}is-selected{% endif %}" href="{{ event_listing_url }}">
                     Akce
                 </a>
 
-                <a class="navbar-item {% if request.get_full_path == people_url or '/lide' in request.path %}is-selected{% endif %}" href="{{ people_url }}">
+                <a class="navbar-item {% if request.path == '/lide/' or request.path|slice:':6' == '/lide/' %}is-selected{% endif %}" href="{{ people_url }}">
                     Organizátoři
                 </a>
 
-                <a class="navbar-item {% if '/navody' in request.path %}is-selected{% endif %}" href="/navody/">
+                <a class="navbar-item {% if request.path|slice:':8' == '/navody/' %}is-selected{% endif %}" href="/navody/">
                     Návody
                 </a>
 
                 {% pages_by_prefix "/info/" as infopages %}
                 <div class="navbar-item has-dropdown is-hoverable">
-                    <a class="navbar-link {% if '/info/' in request.path %}is-selected{% endif %}">
+                    <button type="button" class="navbar-link {% if request.path|slice:':6' == '/info/' %}is-selected{% endif %}" aria-expanded="false" aria-controls="navbar-dropdown-info">
                         O KSICHTu
-                    </a>
-                    <div class="navbar-dropdown">
+                    </button>
+                    <div id="navbar-dropdown-info" class="navbar-dropdown">
                         {% for infopage in infopages %}
                         <a class="navbar-item {% if request.get_full_path == infopage.url %}is-selected{% endif %}" href="{{ infopage.url }}">
                             {{ infopage.title }}
@@ -60,55 +66,75 @@
             </div>
 
             <div class="navbar-end">
+                {% include "includes/navbar_controls.html" with item_class="is-hidden-touch pr-1" %}
+                <div class="navbar-item is-hidden-touch">
+                    {% include "includes/theme_switcher.html" %}
+                </div>
                 {% if user.is_authenticated %}
                 <div class="navbar-item has-dropdown is-hoverable">
-                    <a class="navbar-link">
-                        <span class="icon"><i class="fas fa-user-circle"></i></span>
-                        <span class="is-size-6 pl-2 has-text-weight-bold">{{ user.get_full_name|default:user.email }}</span>
-                    </a>
-                    <div class="navbar-dropdown is-right">
+                    <button type="button" class="navbar-link" aria-expanded="false" aria-controls="navbar-dropdown-user">
+                        <i class="fas fa-user-circle" aria-hidden="true"></i>
+                        <span class="is-size-6 has-text-weight-semibold navbar-user-label">{{ user.get_full_name|default:user.email }}</span>
+                    </button>
+                    <div id="navbar-dropdown-user" class="navbar-dropdown is-right">
                         <div class="navbar-item is-flex-direction-column is-align-items-flex-start">
                             <p class="has-text-weight-bold">{{ user.get_full_name }}</p>
-                            <p class="has-text-grey is-size-7">{{ user.email }}</p>
+                            <p class="ks-text-muted is-size-7">{{ user.email }}</p>
                         </div>
                         <hr class="navbar-divider" />
-                        <a href="{% url "edit_profile" %}" class="navbar-item">
-                            <i class="fas fa-id-card pr-2 has-text-link"></i> Profil
+                        <a href="{% url "edit_profile" %}" class="navbar-item navbar-dropdown-link">
+                            <i class="fas fa-id-card fa-fw has-text-link" aria-hidden="true"></i>
+                            <span>Profil</span>
                         </a>
                         {% if user.is_participant %}
-                            <a href="{% url "core:my_submissions" %}" class="navbar-item">
-                                <i class="fas fa-tasks pr-2 has-text-link"></i> Moje řešení
+                            <a href="{% url "core:my_submissions" %}" class="navbar-item navbar-dropdown-link">
+                                <i class="fas fa-tasks fa-fw has-text-link" aria-hidden="true"></i>
+                                <span>Moje řešení</span>
                             </a>
-                            <a href="{% url "core:my_events" %}" class="navbar-item">
-                                <i class="fas fa-calendar-check pr-2 has-text-link"></i> Moje akce
+                            <a href="{% url "core:my_events" %}" class="navbar-item navbar-dropdown-link">
+                                <i class="fas fa-calendar-check fa-fw has-text-link" aria-hidden="true"></i>
+                                <span>Moje akce</span>
                             </a>
                         {% endif %}
+                        <a href="{% url "account_management" %}" class="navbar-item navbar-dropdown-link">
+                            <i class="fas fa-user-cog fa-fw has-text-link" aria-hidden="true"></i>
+                            <span>Správa účtu</span>
+                        </a>
                         {% if user.is_staff %}
                             <hr class="navbar-divider">
-                            <a href="{% url "core:organizers" %}" class="navbar-item has-text-weight-semibold">
-                                <i class="fas fa-tools pr-2 has-text-warning"></i> Organizátorská sekce
+                            <a href="{% url "core:organizers" %}" class="navbar-item navbar-dropdown-link has-text-weight-semibold">
+                                <i class="fas fa-tools fa-fw" style="color: var(--ksicht-award-gold);" aria-hidden="true"></i>
+                                <span>Organizátorská sekce</span>
                             </a>
-                            <a href="{% url "admin:index" %}" class="navbar-item">
-                                <i class="fas fa-cog pr-2 has-text-grey"></i> Administrace
+                            <a href="{% url "admin:index" %}" class="navbar-item navbar-dropdown-link">
+                                <i class="fas fa-cog fa-fw ks-text-muted" aria-hidden="true"></i>
+                                <span>Administrace</span>
+                            </a>
+                        {% endif %}
+                        {% if perms.core.can_hijack and not user.is_hijacked %}
+                            {% if not user.is_staff %}<hr class="navbar-divider">{% endif %}
+                            <a href="{% url 'core:hijack_picker' %}" class="navbar-item navbar-dropdown-link">
+                                <i class="fas fa-user-secret fa-fw has-text-link" aria-hidden="true"></i>
+                                <span>Zobrazit jako jiný uživatel</span>
                             </a>
                         {% endif %}
                         <hr class="navbar-divider" />
                         <div class="navbar-item">
                             <form method="post" action="{% url "logout" %}" class="is-flex is-flex-grow-1">
                                 {% csrf_token %}
-                                <button class="button is-danger is-outlined is-small is-fullwidth"><strong>Odhlásit se</strong></button>
+                                <button class="button is-light is-small is-fullwidth"><strong>Odhlásit se</strong></button>
                             </form>
                         </div>
                     </div>
                 </div>
                 {% else %}
                 <div class="navbar-item">
-                    <div class="buttons">
-                        <a class="button is-primary" href="{% url "django_registration_register" %}">
-                            <strong>Registrace</strong>
-                        </a>
+                    <div class="buttons are-small mb-0">
                         <a class="button is-light" href="{% url "login" %}">
                             Přihlášení
+                        </a>
+                        <a class="button is-primary has-text-weight-semibold" href="{% url "django_registration_register" %}">
+                            Registrace
                         </a>
                     </div>
                 </div>

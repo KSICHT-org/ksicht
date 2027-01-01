@@ -1,11 +1,19 @@
 {% extends "focused.html" %}
 
-{% block headline %}Stránka nebyla nalezena{% endblock %}
+{% block headline %}{% block page_title %}Stránka nenalezena{% endblock %}{% endblock %}
 
 {% block header_sub %}
-<p class="subtitle">Vámi požadovaná stránka se tu bohužel nevyskytuje.</p>
+<p class="subtitle">Tahle stránka neexistuje nebo se přesunula jinam.</p>
 {% endblock %}
 
 {% block container %}
-<p>Přejít na <a href="{% url "core:home" %}">hlavní stránku</a>.</p>
+<div class="box p-5">
+    <p class="mb-3">Zkus se vrátit na úvod nebo pokračovat sem:</p>
+    <div class="buttons mb-0">
+        <a href="{% url "core:home" %}" class="button is-link">Úvod</a>
+        <a href="{% url "core:grades_hub" %}" class="button is-light">Ročníky</a>
+        <a href="{% url "core:event_listing" %}" class="button is-light">Akce</a>
+        <a href="/info/faq/" class="button is-light">Časté otázky</a>
+    </div>
+</div>
 {% endblock %}

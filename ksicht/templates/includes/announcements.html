@@ -1,69 +1,120 @@
-{% load markdown_deux_tags %}
+{% load markdown_tags %}
 
 {% if announcements %}
     <div class="announcements-container">
         {% for a in announcements %}
-            <div id="announcement-{{ a.id }}" class="announcement-banner is-{{ a.style }} {% if not a.dismissible %}is-fixed{% endif %}" data-announcement-id="{{ a.id }}">
+            {% if forloop.counter == 2 %}
+                <details class="announcements-more" id="announcements-more">
+                    <summary class="is-hidden-tablet">
+                        <span id="announcements-more-label">Další oznámení (+{{ announcements|length|add:"-1" }})</span>
+                        <i class="fas fa-chevron-down announcements-more__chevron" aria-hidden="true"></i>
+                    </summary>
+            {% endif %}
+
+            <div id="announcement-{{ a.id }}" class="ks-banner is-{{ a.style }}{% if not a.dismissible %} is-fixed{% endif %}" data-announcement-id="{{ a.id }}" role="{% if a.style == 'danger' %}alert{% else %}status{% endif %}">
                 <div class="container">
-                    <div class="announcement-inner">
-                        <div class="announcement-icon">
+                    <div class="ks-banner__inner">
+                        <div class="ks-banner__icon">
                             {% if a.style == "warning" or a.style == "danger" %}
-                                <i class="fas fa-exclamation-triangle"></i>
+                                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                             {% elif a.style == "success" %}
-                                <i class="fas fa-check-circle"></i>
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
                             {% elif a.style == "neutral" %}
-                                <i class="fas fa-bell"></i>
+                                <i class="fas fa-bell" aria-hidden="true"></i>
                             {% else %}
-                                <i class="fas fa-info-circle"></i>
+                                <i class="fas fa-info-circle" aria-hidden="true"></i>
                             {% endif %}
                         </div>
 
-                        <div class="announcement-content content mb-0">
-                            {{ a.message|markdown }}
+                        <div class="ks-banner__body">
+                            <div class="announcement-content content mb-0">
+                                {{ a.message|markdown }}
+                            </div>
+
+                            {% if a.link_url %}
+                                <div class="announcement-action">
+                                    <a href="{{ a.link_url }}" class="button is-small ks-banner__cta">
+                                        {{ a.link_text|default:"Více informací" }} <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            {% endif %}
                         </div>
 
-                        {% if a.link_url %}
-                            <div class="announcement-action">
-                                <a href="{{ a.link_url }}" class="button is-small announcement-btn">
-                                    {{ a.link_text|default:"Více informací" }} <i class="fas fa-arrow-right ml-1"></i>
-                                </a>
-                            </div>
-                        {% endif %}
-
                         {% if a.dismissible %}
-                            <button type="button" class="announcement-dismiss" aria-label="Zavřít oznámení" onclick="dismissAnnouncement({{ a.id }})">
-                                <i class="fas fa-times"></i>
+                            <button type="button" class="ks-banner__dismiss" aria-label="Zavřít oznámení" onclick="dismissAnnouncement({{ a.id }})">
+                                <i class="fas fa-times" aria-hidden="true"></i>
                             </button>
                         {% endif %}
                     </div>
                 </div>
             </div>
+
+            {% if forloop.last and not forloop.first %}
+                </details>
+            {% endif %}
         {% endfor %}
     </div>
 
     <script>
         (function() {
-            var banners = document.querySelectorAll('.announcement-banner[data-announcement-id]');
+            var banners = document.querySelectorAll('.announcements-container .ks-banner[data-announcement-id]');
             banners.forEach(function(banner) {
-                var id = banner.getAttribute('data-announcement-id');
-                if (localStorage.getItem('dismissed_announcement_' + id) === '1') {
-                    banner.style.display = 'none';
-                }
+                try {
+                    var id = banner.getAttribute('data-announcement-id');
+                    if (localStorage.getItem('dismissed_announcement_' + id) === '1') {
+                        banner.style.display = 'none';
+                    }
+                } catch (e) {}
             });
+
+            var more = document.getElementById('announcements-more');
+            if (!more) return;
+
+            var mql = window.matchMedia ? window.matchMedia('(min-width: 769px)') : null;
+            function syncMoreState() {
+                var hidden = more.querySelectorAll('.ks-banner[style*="display: none"]').length;
+                var visible = more.querySelectorAll('.ks-banner').length - hidden;
+                if (visible <= 0) {
+                    more.style.display = 'none';
+                    return;
+                }
+                var label = document.getElementById('announcements-more-label');
+                if (label) label.textContent = 'Další oznámení (+' + visible + ')';
+                if (mql && mql.matches) {
+                    more.open = true;
+                } else {
+                    var first = document.querySelector('.announcements-container > .ks-banner');
+                    if (first && first.style.display === 'none') {
+                        more.open = true;
+                    }
+                }
+            }
+
+            syncMoreState();
+            if (mql && typeof mql.addEventListener === 'function') {
+                mql.addEventListener('change', function(e) {
+                    more.open = e.matches;
+                });
+            }
+            window._syncAnnouncementsMore = syncMoreState;
         })();
 
         function dismissAnnouncement(id) {
             var el = document.getElementById('announcement-' + id);
-            if (el) {
-                el.style.transition = 'opacity 0.25s ease, max-height 0.25s ease';
-                el.style.opacity = '0';
-                setTimeout(function() {
-                    el.style.display = 'none';
-                }, 250);
+            if (!el) return;
+            var finish = function() {
+                el.style.display = 'none';
                 try {
                     localStorage.setItem('dismissed_announcement_' + id, '1');
-                } catch(e) {}
+                } catch (e) {}
+                if (window._syncAnnouncementsMore) window._syncAnnouncementsMore();
+            };
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                finish();
+                return;
             }
+            el.style.opacity = '0';
+            setTimeout(finish, 150);
         }
     </script>
 {% endif %}
