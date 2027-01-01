@@ -20,14 +20,9 @@ from django.contrib.auth.models import Permission
 from django.test import Client
 from django.urls import reverse
 
-from ksicht.core.models import (
-    Grade,
-    GradeApplication,
-    GradeSeries,
-    Participant,
-    Task,
-    TaskSolutionSubmission,
-)
+from ksicht.core.models.accounts import Participant
+from ksicht.core.models.grades import Grade, GradeSeries, Task
+from ksicht.core.models.submissions import GradeApplication, TaskSolutionSubmission
 
 
 pytestmark = [pytest.mark.django_db]
@@ -285,3 +280,11 @@ def test_form_valid_guards_digital_and_scored_paper_submissions(
 
     assert TaskSolutionSubmission.objects.filter(pk=digital_sub.pk).exists()
     assert TaskSolutionSubmission.objects.filter(pk=scored_paper_sub.pk).exists()
+
+
+def test_non_numeric_total_forms_handled_safely(overview_setup: OverviewSetup):
+    response = overview_setup.client.post(
+        overview_setup.url,
+        {"form-TOTAL_FORMS": "abc", "form-INITIAL_FORMS": "0"},
+    )
+    assert response.status_code in (200, 302, 400)

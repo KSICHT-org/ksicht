@@ -4,7 +4,9 @@ from uuid import uuid4
 
 import pytest
 
-from ksicht.core import models
+from ksicht.core.models.accounts import Participant
+from ksicht.core.models.grades import GradeSeries, Task
+from ksicht.core.models.submissions import GradeApplication, TaskSolutionSubmission
 from ksicht.core.stickers import resolvers
 
 
@@ -15,34 +17,34 @@ tid2 = str(uuid4())
 tid3 = str(uuid4())
 tid4 = str(uuid4())
 
-s1 = models.GradeSeries(
+s1 = GradeSeries(
     id=1, series="1", submission_deadline=datetime(2020, 1, 1, 0, 0)
 )
-s2 = models.GradeSeries(
+s2 = GradeSeries(
     id=2, series="2", submission_deadline=datetime(2020, 3, 1, 0, 0)
 )
 
-p1 = models.Participant(user_id="1")
-p2 = models.Participant(user_id="2")
-p3 = models.Participant(user_id="3")
-p4 = models.Participant(user_id="4")
-p5 = models.Participant(user_id="5")
+p1 = Participant(user_id="1")
+p2 = Participant(user_id="2")
+p3 = Participant(user_id="3")
+p4 = Participant(user_id="4")
+p5 = Participant(user_id="5")
 
-a1 = models.GradeApplication(id="1", participant_id="1")
-a2 = models.GradeApplication(id="2", participant_id="2")
-a3 = models.GradeApplication(id="3", participant_id="3")
-a4 = models.GradeApplication(id="4", participant_id="4")
-a5 = models.GradeApplication(id="5", participant_id="5")
+a1 = GradeApplication(id="1", participant_id="1")
+a2 = GradeApplication(id="2", participant_id="2")
+a3 = GradeApplication(id="3", participant_id="3")
+a4 = GradeApplication(id="4", participant_id="4")
+a5 = GradeApplication(id="5", participant_id="5")
 
-t1 = models.Task(id=tid1, points=Decimal("10.00"))
-t2 = models.Task(id=tid2, points=Decimal("10.00"))
-t3 = models.Task(id=tid3, points=Decimal("10.00"))
-t4 = models.Task(id=tid4, points=Decimal("10.00"))
+t1 = Task(id=tid1, points=Decimal("10.00"))
+t2 = Task(id=tid2, points=Decimal("10.00"))
+t3 = Task(id=tid3, points=Decimal("10.00"))
+t4 = Task(id=tid4, points=Decimal("10.00"))
 
-sub1 = models.TaskSolutionSubmission(task_id=tid1)
-sub2 = models.TaskSolutionSubmission(task_id=tid2)
-sub3 = models.TaskSolutionSubmission(task_id=tid3)
-sub4 = models.TaskSolutionSubmission(task_id=tid4)
+sub1 = TaskSolutionSubmission(task_id=tid1)
+sub2 = TaskSolutionSubmission(task_id=tid2)
+sub3 = TaskSolutionSubmission(task_id=tid3)
+sub4 = TaskSolutionSubmission(task_id=tid4)
 
 
 @pytest.mark.parametrize(
@@ -274,11 +276,11 @@ def test_solved_all_tasks(context, result):
                             "by_series": {
                                 s1: (),
                                 s2: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         score=Decimal("10.0")
                                     ),
-                                    models.TaskSolutionSubmission(score=Decimal("5.0")),
-                                    models.TaskSolutionSubmission(score=Decimal("0.1")),
+                                    TaskSolutionSubmission(score=Decimal("5.0")),
+                                    TaskSolutionSubmission(score=Decimal("0.1")),
                                 ),
                             }
                         },
@@ -296,11 +298,11 @@ def test_solved_all_tasks(context, result):
                             "by_series": {
                                 s1: (),
                                 s2: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         score=Decimal("10.0")
                                     ),
-                                    models.TaskSolutionSubmission(score=Decimal("5.0")),
-                                    models.TaskSolutionSubmission(score=Decimal("0.1")),
+                                    TaskSolutionSubmission(score=Decimal("5.0")),
+                                    TaskSolutionSubmission(score=Decimal("0.1")),
                                 ),
                             }
                         },
@@ -317,8 +319,8 @@ def test_solved_all_tasks(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(score=Decimal("0.0")),
-                                    models.TaskSolutionSubmission(score=Decimal("0.1")),
+                                    TaskSolutionSubmission(score=Decimal("0.0")),
+                                    TaskSolutionSubmission(score=Decimal("0.1")),
                                 ),
                                 s2: (),
                             }
@@ -336,8 +338,8 @@ def test_solved_all_tasks(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(score=Decimal("0.0")),
-                                    models.TaskSolutionSubmission(score=Decimal("0.1")),
+                                    TaskSolutionSubmission(score=Decimal("0.0")),
+                                    TaskSolutionSubmission(score=Decimal("0.1")),
                                 ),
                                 s2: (),
                             }
@@ -372,9 +374,9 @@ def test_zero_points(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("10.0")),
-                                models.TaskSolutionSubmission(score=Decimal("5.0")),
-                                models.TaskSolutionSubmission(score=Decimal("0.1")),
+                                TaskSolutionSubmission(score=Decimal("10.0")),
+                                TaskSolutionSubmission(score=Decimal("5.0")),
+                                TaskSolutionSubmission(score=Decimal("0.1")),
                             ),
                         },
                     },
@@ -388,9 +390,9 @@ def test_zero_points(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("10.0")),
-                                models.TaskSolutionSubmission(score=Decimal("5.0")),
-                                models.TaskSolutionSubmission(score=None),
+                                TaskSolutionSubmission(score=Decimal("10.0")),
+                                TaskSolutionSubmission(score=Decimal("5.0")),
+                                TaskSolutionSubmission(score=None),
                             ),
                         },
                     },
@@ -404,8 +406,8 @@ def test_zero_points(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("90.0")),
-                                models.TaskSolutionSubmission(score=Decimal("50.0")),
+                                TaskSolutionSubmission(score=Decimal("90.0")),
+                                TaskSolutionSubmission(score=Decimal("50.0")),
                             ),
                         },
                     },
@@ -438,9 +440,9 @@ def test_reached_100(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("10.0")),
-                                models.TaskSolutionSubmission(score=Decimal("5.0")),
-                                models.TaskSolutionSubmission(score=Decimal("0.1")),
+                                TaskSolutionSubmission(score=Decimal("10.0")),
+                                TaskSolutionSubmission(score=Decimal("5.0")),
+                                TaskSolutionSubmission(score=Decimal("0.1")),
                             ),
                         },
                     },
@@ -454,8 +456,8 @@ def test_reached_100(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("90.0")),
-                                models.TaskSolutionSubmission(score=Decimal("50.0")),
+                                TaskSolutionSubmission(score=Decimal("90.0")),
+                                TaskSolutionSubmission(score=Decimal("50.0")),
                             ),
                         },
                     },
@@ -469,8 +471,8 @@ def test_reached_100(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("90.0")),
-                                models.TaskSolutionSubmission(score=None),
+                                TaskSolutionSubmission(score=Decimal("90.0")),
+                                TaskSolutionSubmission(score=None),
                             ),
                         },
                     },
@@ -484,8 +486,8 @@ def test_reached_100(context, result):
                     "participant": {
                         "submissions": {
                             "all": (
-                                models.TaskSolutionSubmission(score=Decimal("90.0")),
-                                models.TaskSolutionSubmission(score=Decimal("60.0")),
+                                TaskSolutionSubmission(score=Decimal("90.0")),
+                                TaskSolutionSubmission(score=Decimal("60.0")),
                             ),
                         },
                     },
@@ -509,10 +511,10 @@ def test_reached_150(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         task=t1, score=Decimal("5.0")
                                     ),
-                                    models.TaskSolutionSubmission(task=t2, score=None),
+                                    TaskSolutionSubmission(task=t2, score=None),
                                 )
                             }
                         },
@@ -534,10 +536,10 @@ def test_reached_150(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         task=t1, score=Decimal("10.0")
                                     ),
-                                    models.TaskSolutionSubmission(task=t2, score=None),
+                                    TaskSolutionSubmission(task=t2, score=None),
                                 ),
                                 s2: (),
                             }
@@ -561,10 +563,10 @@ def test_reached_150(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         task=t1, score=Decimal("10.0")
                                     ),
-                                    models.TaskSolutionSubmission(task=t2, score=None),
+                                    TaskSolutionSubmission(task=t2, score=None),
                                 )
                             }
                         },
@@ -586,8 +588,8 @@ def test_reached_150(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(task=t1, score=None),
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(task=t1, score=None),
+                                    TaskSolutionSubmission(
                                         task=t2, score=Decimal("10.0")
                                     ),
                                 )
@@ -611,10 +613,10 @@ def test_reached_150(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         task=t1, score=Decimal("10.0")
                                     ),
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         task=t2, score=Decimal("10.0")
                                     ),
                                 )
@@ -643,182 +645,16 @@ def test_full_score(context, result):
         (
             {
                 "participant": p1,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
+                "current": {"random_2_percent_pks": {p1.pk}},
             },
             True,
         ),
         (
             {
                 "participant": p2,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
+                "current": {"random_2_percent_pks": {p1.pk}},
             },
             False,
-        ),
-        (
-            {
-                "participant": p3,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p4,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p5,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p1,
-                "current": {
-                    "series": s2,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p2,
-                "current": {
-                    "series": s2,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p3,
-                "current": {
-                    "series": s2,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p4,
-                "current": {
-                    "series": s2,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            False,
-        ),
-        (
-            {
-                "participant": p5,
-                "current": {
-                    "series": s2,
-                    "grade": {
-                        "by_participant": {
-                            p1: {},
-                            p2: {},
-                            p3: {},
-                            p4: {},
-                            p5: {},
-                        }
-                    },
-                },
-            },
-            True,
         ),
     ),
 )
@@ -829,130 +665,17 @@ def test_random_2_percent(context, result):
 @pytest.mark.parametrize(
     "context, result",
     (
-        # p1 submitted digitally within 30 minutes of deadline → eligible
         (
             {
                 "participant": p1,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {
-                                "submissions": {
-                                    "by_series": {
-                                        s1: (
-                                            models.TaskSolutionSubmission(
-                                                submitted_at=datetime(2019, 12, 10),
-                                                file="foo.pdf",
-                                            ),
-                                            models.TaskSolutionSubmission(
-                                                submitted_at=datetime(2019, 12, 31, 23, 45),
-                                                file="foo.pdf",
-                                            ),
-                                        ),
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
+                "current": {"late_submission_pks": {p1.pk}},
             },
             True,
         ),
-        # p1 submitted but file=None → not eligible
         (
             {
-                "participant": p1,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {
-                                "submissions": {
-                                    "by_series": {
-                                        s1: (
-                                            models.TaskSolutionSubmission(
-                                                submitted_at=datetime(2019, 12, 31, 23, 45),
-                                                file=None,
-                                            ),
-                                        ),
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-            False,
-        ),
-        # p1 submitted more than 30 min before deadline → not eligible
-        (
-            {
-                "participant": p1,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            p1: {
-                                "submissions": {
-                                    "by_series": {
-                                        s1: (
-                                            models.TaskSolutionSubmission(
-                                                submitted_at=datetime(2019, 12, 31, 19, 59),
-                                                file="foo.pdf",
-                                            ),
-                                        ),
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-            False,
-        ),
-        # p1 is NOT among top 10 latest (11 other participants submitted later)
-        (
-            {
-                "participant": p1,
-                "current": {
-                    "series": s1,
-                    "grade": {
-                        "by_participant": {
-                            **{
-                                models.Participant(user_id=str(i)): {
-                                    "submissions": {
-                                        "by_series": {
-                                            s1: (
-                                                models.TaskSolutionSubmission(
-                                                    submitted_at=datetime(
-                                                        2019, 12, 31, 23, 50
-                                                    ),
-                                                    file="bar.pdf",
-                                                ),
-                                            ),
-                                        },
-                                    },
-                                }
-                                for i in range(100, 111)
-                            },
-                            p1: {
-                                "submissions": {
-                                    "by_series": {
-                                        s1: (
-                                            models.TaskSolutionSubmission(
-                                                submitted_at=datetime(
-                                                    2019, 12, 31, 23, 35
-                                                ),
-                                                file="foo.pdf",
-                                            ),
-                                        ),
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
+                "participant": p2,
+                "current": {"late_submission_pks": {p1.pk}},
             },
             False,
         ),
@@ -960,6 +683,32 @@ def test_random_2_percent(context, result):
 )
 def test_late_submission(context, result):
     assert resolvers.late_submission(context) is result
+
+
+def test_engine_late_submission_excludes_post_deadline():
+    from datetime import date, timedelta, timezone as tz
+    from ksicht.core.models.accounts import User
+    from ksicht.core.models.grades import Grade
+    from ksicht.core.stickers.engine import get_eligibility
+
+    g = Grade.objects.create(school_year="2050/2051", start_date=date(2050, 8, 1), end_date=date(2051, 7, 31))
+    deadline = datetime(2050, 10, 1, 20, 0, tzinfo=tz.utc)
+    s = GradeSeries.objects.create(grade=g, series="1", submission_deadline=deadline)
+    t = Task.objects.create(series=s, nr="1", title="T", points=10)
+    u_on = User.objects.create_user(email="ontime@example.com", password="x")
+    u_late = User.objects.create_user(email="afterdl@example.com", password="x")
+    p_on = Participant.objects.create(user=u_on)
+    p_late = Participant.objects.create(user=u_late)
+    app_on = GradeApplication.objects.create(grade=g, participant=p_on, participant_current_grade="1")
+    app_late = GradeApplication.objects.create(grade=g, participant=p_late, participant_current_grade="1")
+    sub_on = TaskSolutionSubmission.objects.create(application=app_on, task=t, file="a.pdf")
+    sub_late = TaskSolutionSubmission.objects.create(application=app_late, task=t, file="b.pdf")
+    TaskSolutionSubmission.objects.filter(pk=sub_on.pk).update(submitted_at=deadline - timedelta(minutes=15))
+    TaskSolutionSubmission.objects.filter(pk=sub_late.pk).update(submitted_at=deadline + timedelta(minutes=5))
+
+    elig = {app.pk: nrs for app, nrs in get_eligibility(s)}
+    assert 14 in elig[app_on.pk]
+    assert 14 not in elig[app_late.pk]
 
 
 @pytest.mark.parametrize(
@@ -973,10 +722,10 @@ def test_late_submission(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         submitted_at=datetime(2019, 12, 1)
                                     ),
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         submitted_at=datetime(2019, 12, 13, 23)
                                     ),
                                 )
@@ -1006,10 +755,10 @@ def test_late_submission(context, result):
                         "submissions": {
                             "by_series": {
                                 s1: (
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         submitted_at=datetime(2019, 12, 10)
                                     ),
-                                    models.TaskSolutionSubmission(
+                                    TaskSolutionSubmission(
                                         submitted_at=datetime(2019, 12, 31, 19, 59)
                                     ),
                                 )
@@ -1263,6 +1012,7 @@ def test_submitted_solution_in_last_series(context, result):
         (
             {
                 "current": {
+                    "is_last_series": True,
                     "series": s1,
                     "participant": {
                         "series": {
@@ -1276,6 +1026,21 @@ def test_submitted_solution_in_last_series(context, result):
         (
             {
                 "current": {
+                    "is_last_series": False,
+                    "series": s1,
+                    "participant": {
+                        "series": {
+                            s1: {"rank": 6},
+                        },
+                    },
+                },
+            },
+            False,
+        ),
+        (
+            {
+                "current": {
+                    "is_last_series": True,
                     "series": s1,
                     "participant": {
                         "series": {
