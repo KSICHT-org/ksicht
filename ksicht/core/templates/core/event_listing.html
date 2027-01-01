@@ -5,28 +5,30 @@
 {% block article %}
 {% if year_list %}
     {% for year, events in year_list %}
-        <div class="mb-6">
-            <div class="is-flex is-align-items-center mb-4">
-                <span class="tag is-link is-medium is-rounded mr-3 has-text-weight-bold">{{ year }}</span>
-                <div style="flex-grow: 1; height: 1px; background-color: #e2e8f0;"></div>
+        <section class="mb-6">
+            <div class="is-flex is-align-items-center is-gap-3 mb-4">
+                <h2 class="tag is-link is-medium is-rounded has-text-weight-bold is-tabular-nums mb-0">{{ year }}</h2>
+                <div style="flex-grow: 1; height: 1px; background-color: var(--ksicht-border);"></div>
             </div>
 
             <div class="columns is-multiline">
                 {% for event, is_enlisted, can_enlist in events %}
-                    <div class="column is-12-mobile is-6-tablet is-4-desktop mb-4">
+                    <div class="column is-12-mobile is-6-tablet is-4-desktop">
                         {% include "core/includes/event_card.html" with object=event can_enlist=can_enlist is_enlisted=is_enlisted %}
                     </div>
                 {% endfor %}
             </div>
-        </div>
+        </section>
     {% endfor %}
 
     {% include "includes/pagination.html" %}
 {% else %}
-    <article class="message is-info is-light is-size-5">
-        <div class="message-body">
-            <i class="fas fa-calendar-times pr-2"></i> Žádné akce zatím nebyly vypsány.
+    <div class="ks-empty-state">
+        <div class="ks-empty-state__icon" aria-hidden="true">
+            <i class="fas fa-calendar-times fa-2x"></i>
         </div>
-    </article>
+        <p class="is-size-5 has-text-weight-semibold mb-1">Žádné akce zatím nebyly vypsány</p>
+        <p class="is-size-6 ks-text-muted mb-0">Jakmile vypíšeme další výlet nebo soustředění, najdeš je tady.</p>
+    </div>
 {% endif %}
 {% endblock %}

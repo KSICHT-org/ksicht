@@ -1,22 +1,42 @@
 {% extends "page.html" %}
-{% load markdown_deux_tags %}
+{% load markdown_tags %}
 
-{% block headline %}{{ object }} - přihláška{% endblock %}
+{% block headline %}{{ object }} – přihláška{% endblock %}
 
 {% block article %}
-
 {% if has_enlisted %}
-<div class="content content-readable">
-    <div class="message is-success is-light" style="border-radius: 0.75rem;">
-        <div class="message-body is-size-5">
-            <strong class="is-size-4"><i class="fas fa-check-circle pr-2 has-text-success"></i> Přihlášení na akci proběhlo úspěšně.</strong>
-            {% if is_substitute %}
-            <p class="mt-2"><i class="fas fa-exclamation-triangle pr-1 has-text-warning-dark"></i> Základní kapacita byla bohužel již překročena, proto jsme tě přihlásili jako náhradníka.</p>
-            {% endif %}
-            {% if object.enlistment_message %}
-            <div class="mt-4">{{ object.enlistment_message|markdown }}</div>
-            {% endif %}
+<div class="columns is-desktop is-variable is-5">
+    <div class="column is-8-desktop">
+        <div class="content content-readable">
+            <div class="message is-success is-light">
+                <div class="message-body is-size-5">
+                    <h2 class="is-size-4 has-text-weight-bold mb-2">
+                        <i class="fas fa-check-circle mr-2 has-text-success" aria-hidden="true"></i>
+                        Přihlášení na akci proběhlo úspěšně.
+                    </h2>
+                    {% if is_substitute %}
+                    <p class="mt-2">
+                        <i class="fas fa-exclamation-triangle mr-1 has-text-warning-dark" aria-hidden="true"></i>
+                        Základní kapacita byla bohužel již překročena, proto jsme tě přihlásili jako náhradníka.
+                    </p>
+                    {% endif %}
+                    {% if object.enlistment_message %}
+                    <div class="mt-4">{{ object.enlistment_message|markdown }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <a href="{{ object.get_absolute_url }}" class="button is-light">
+                    <span class="icon is-small"><i class="fas fa-arrow-left" aria-hidden="true"></i></span>
+                    <span>Zpět na detail akce</span>
+                </a>
+            </div>
         </div>
+    </div>
+
+    <div class="column is-4-desktop">
+        {% include "core/includes/event_meta_card.html" with show_actions=False %}
     </div>
 </div>
 {% else %}
@@ -24,62 +44,45 @@
         <form action="." method="post">
             {% csrf_token %}
 
-            <div class="columns is-reversed-mobile">
-                <div class="column is-8-tablet is-6-widescreen">
-                    <p class="is-size-4 mb-4">
-                        <strong>Skutečně se chcete přihlásit na tuto akci?</strong>
-                    </p>
+            <div class="columns is-desktop is-variable is-5">
+                <div class="column is-8-desktop">
+                    <h2 class="title is-4 mb-4">Opravdu se chceš přihlásit na tuto akci?</h2>
 
                     <div class="content content-readable">
-                        <div class="message is-warning is-light" style="border-radius: 0.75rem;">
+                        <div class="message is-warning is-light">
                             <div class="message-body is-size-5">
                                 <p>
-                                    <i class="fas fa-exclamation-triangle pr-1 has-text-warning-dark"></i>
+                                    <i class="fas fa-exclamation-triangle mr-1 has-text-warning-dark" aria-hidden="true"></i>
                                     Přihlášení na akci je <strong>závazné</strong>. KSICHT si vyhrazuje právo akci <strong>změnit, upravit termín, nebo akci zcela zrušit</strong>.
                                 </p>
                                 {% if free_places == 0 %}
-                                    <p class="mt-2">Vyhrazená kapacita je již naplněna, <strong>přihlásíte se pouze jako náhradník</strong>.</p>
+                                    <p class="mt-2">Vyhrazená kapacita je již naplněna, <strong>přihlásíš se pouze jako náhradník</strong>.</p>
                                 {% endif %}
                             </div>
                         </div>
 
-                        <div class="mt-5">
+                        <div class="buttons mt-5">
                             <button type="submit" class="button is-primary is-medium">Ano, chci se přihlásit</button>
+                            <a href="{{ object.get_absolute_url }}" class="button is-light is-medium">Zpět na detail akce</a>
                         </div>
                     </div>
                 </div>
-                <div class="column is-4-tablet is-offset-1-widescreen">
-                    <div class="mb-4">
-                        <p class="subsubtitle">Začátek</p>
-                        <p class="title is-5"><i class="fas fa-calendar-alt pr-1"></i> {{ object.start_date | date }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <p class="subsubtitle">Konec</p>
-                        <p class="title is-5"><i class="fas fa-calendar-alt pr-1"></i> {{ object.end_date | date }}</p>
-                    </div>
-                    <div class="mb-4">
-                        <p class="subsubtitle">Místo konání</p>
-                        <p class="title is-5"><i class="fas fa-map-marker-alt pr-1"></i> {{ object.place }}</p>
-                    </div>
-                    {% if object.publish_occupancy %}
-                    <div class="mb-4">
-                        <p class="subsubtitle">Volná místa</p>
-                        <p class="title is-5"><i class="fas fa-chair pr-1"></i> {{ free_places }}/{{ object.capacity }}</p>
-                    </div>
-                    {% endif %}
+
+                <div class="column is-4-desktop">
+                    {% include "core/includes/event_meta_card.html" with show_actions=False %}
                 </div>
             </div>
-
-
-
         </form>
     {% else %}
-        <div class="columns is-reversed-mobile">
-            <div class="column is-8-tablet is-6-widescreen">
+        <div class="columns is-desktop is-variable is-5">
+            <div class="column is-8-desktop">
                 <div class="content content-readable">
-                    <div class="message is-danger is-light" style="border-radius: 0.75rem;">
+                    <div class="message is-danger is-light">
                         <div class="message-body is-size-5">
-                            <p><i class="fas fa-exclamation-circle pr-1 has-text-danger"></i> Přihlášení na akci je <strong>podmíněno doplněním následujících údajů</strong> na vašem profilu:</p>
+                            <p>
+                                <i class="fas fa-exclamation-circle mr-1 has-text-danger" aria-hidden="true"></i>
+                                Přihlášení na akci je <strong>podmíněno doplněním následujících údajů</strong> na tvém profilu:
+                            </p>
                             <ul class="mt-2">
                                 {% if not phone_check_passed %}<li><strong>Telefonní číslo</strong></li>{% endif %}
                                 {% if not birth_date_check_passed %}<li><strong>Datum narození</strong></li>{% endif %}
@@ -87,30 +90,15 @@
                         </div>
                     </div>
 
-                    <div class="mt-5">
+                    <div class="buttons mt-5">
                         <a href="{% url "edit_profile" %}" class="button is-primary is-medium">Doplnit údaje</a>
+                        <a href="{{ object.get_absolute_url }}" class="button is-light is-medium">Zpět na detail akce</a>
                     </div>
                 </div>
             </div>
-            <div class="column is-4-tablet is-offset-1-widescreen">
-                <div class="mb-4">
-                    <p class="subsubtitle">Začátek</p>
-                    <p class="title is-5"><i class="fas fa-calendar-alt pr-1"></i> {{ object.start_date | date }}</p>
-                </div>
-                <div class="mb-4">
-                    <p class="subsubtitle">Konec</p>
-                    <p class="title is-5"><i class="fas fa-calendar-alt pr-1"></i> {{ object.end_date | date }}</p>
-                </div>
-                <div class="mb-4">
-                    <p class="subsubtitle">Místo konání</p>
-                    <p class="title is-5"><i class="fas fa-map-marker-alt pr-1"></i> {{ object.place }}</p>
-                </div>
-                {% if object.publish_occupancy %}
-                <div class="mb-4">
-                    <p class="subsubtitle">Volná místa</p>
-                    <p class="title is-5"><i class="fas fa-chair pr-1"></i> {{ free_places }}/{{ object.capacity }}</p>
-                </div>
-                {% endif %}
+
+            <div class="column is-4-desktop">
+                {% include "core/includes/event_meta_card.html" with show_actions=False %}
             </div>
         </div>
     {% endif %}

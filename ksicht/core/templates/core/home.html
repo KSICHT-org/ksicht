@@ -3,58 +3,116 @@
 
 {% block navbar %}{% endblock %}
 
-{% block page_title_full %}KSICHT - Korespondenční Seminář Inspirovaný Chemickou Tématikou{% endblock %}
+{% block page_title_full %}KSICHT – Korespondenční Seminář Inspirovaný Chemickou Tematikou{% endblock %}
 {% block body_class %}view-home{% endblock %}
 
-{% block content %}
-<section class="tabs-wrapper">
-  <div class="hero is-link is-medium">
-    <div class="hero-head">
-      {% include "includes/navbar.html" %}
-    </div>
+{% block main %}
+<header class="hero is-link is-medium">
+  <div class="hero-head">
+    {% include "includes/navbar.html" %}
+  </div>
 
-    <div class="hero-body">
-      <div class="container has-text-centered">
-        <div class="view-home-brand-wrapper">
-          <img class="view-home-brand" src="{% webpack_static "img/brand/logo-round-inverted.svg" %}" alt="Logo KSICHTu" height="180" />
+  <div class="hero-body">
+    <div class="container has-text-centered">
+      <div class="view-home-brand-wrapper">
+        <img class="view-home-brand" src="{% webpack_static "img/brand/logo-round-inverted.svg" %}" alt="Logo KSICHTu" height="180" />
 
-          <div>
-            <h1 class="title is-size-3 is-size-4-mobile has-text-weight-bold">
-              <span class="has-text-warning">K</span>orespondenční <span class="has-text-warning">S</span>eminář<br>
-              <span class="has-text-warning">I</span>nspirovaný <span class="has-text-warning">Ch</span>emickou <span class="has-text-warning">T</span>ematikou
-            </h1>
-            <p class="subtitle pt-4 pb-2">Celoroční soutěž pro české a slovenské studenty základních a středních škol se zájmem o chemii.</p>
-            <div class="buttons is-justify-content-center-mobile">
-              {% if not user.is_authenticated %}
-                <a href="{% url "django_registration_register" %}" class="button is-warning is-medium has-text-weight-bold">
-                  <i class="fas fa-user-plus pr-2"></i><span class="pl-2">Chci se přihlásit</span>
-                </a>
-              {% endif %}
-              <a href="{% url "core:current_grade" %}" class="button is-white is-outlined is-medium has-text-weight-bold">
-                <i class="fas fa-flask pr-2"></i><span class="pl-2">Aktuální ročník</span>
+        <div>
+          <h1 class="title is-size-3 is-size-4-mobile has-text-weight-bold">
+            <span class="view-home-hero-accent">K</span>orespondenční <span class="view-home-hero-accent">S</span>eminář<br>
+            <span class="view-home-hero-accent">I</span>nspirovaný <span class="view-home-hero-accent">Ch</span>emickou <span class="view-home-hero-accent">T</span>ematikou
+          </h1>
+          <p class="subtitle pt-4 pb-2">Celoroční soutěž pro české a slovenské studenty základních a středních škol se zájmem o chemii.</p>
+          <div class="buttons is-justify-content-center-mobile">
+            {% if not user.is_authenticated %}
+              <a href="{% url "django_registration_register" %}" class="button is-warning is-medium has-text-weight-bold">
+                <span class="icon"><i class="fas fa-user-plus" aria-hidden="true"></i></span>
+                <span>Chci se přidat</span>
               </a>
-            </div>
+              <a href="{% url "core:grades_hub" %}" class="button is-white is-outlined is-medium has-text-weight-bold">
+                <span class="icon"><i class="fas fa-flask" aria-hidden="true"></i></span>
+                <span>Aktuální ročník</span>
+              </a>
+            {% else %}
+              <a href="{% url "core:grades_hub" %}" class="button is-warning is-medium has-text-weight-bold">
+                <span class="icon"><i class="fas fa-flask" aria-hidden="true"></i></span>
+                <span>Aktuální ročník</span>
+              </a>
+            {% endif %}
           </div>
         </div>
       </div>
     </div>
   </div>
+</header>
 
-  <div class="section py-6 has-background-white-bis">
+<main role="main" class="layout-main" id="main-content">
+  {% if active_series or next_event %}
+  <section class="section py-4" style="background: var(--ksicht-surface);">
+    <div class="container">
+      <div class="columns is-variable is-4 {% if not next_event or not active_series %}is-centered{% endif %}">
+        {% if active_series %}
+        <div class="column {% if not next_event %}is-8-tablet is-6-desktop{% endif %}">
+          <div class="view-home-pulse-card">
+            <div style="min-width: 0;">
+              <p class="is-size-7 has-text-weight-bold is-uppercase has-text-link mb-1">Právě probíhá</p>
+              <p class="has-text-weight-semibold mb-0">
+                {{ active_series }}
+                <span class="ks-text-muted has-text-weight-normal is-tabular-nums">· uzávěrka {{ active_series.submission_deadline|date:"d.m.Y (H:i)" }}</span>
+              </p>
+            </div>
+            {% if is_current_grade_participant %}
+              <a href="{% url "core:solution_submit" %}" class="button is-small is-primary has-text-weight-semibold">
+                <span class="icon is-small"><i class="fas fa-upload" aria-hidden="true"></i></span>
+                <span>Odevzdat řešení</span>
+              </a>
+            {% else %}
+              <a href="{% url "core:grades_hub" %}" class="button is-small is-link is-outlined has-text-weight-semibold">
+                <span>Zobrazit zadání</span>
+                <span class="icon is-small"><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if next_event %}
+        <div class="column {% if not active_series %}is-8-tablet is-6-desktop{% endif %}">
+          <div class="view-home-pulse-card">
+            <div style="min-width: 0;">
+              <p class="is-size-7 has-text-weight-bold is-uppercase has-text-link mb-1">Otevřené přihlašování</p>
+              <p class="has-text-weight-semibold mb-0">
+                {{ next_event }}
+                <span class="ks-text-muted has-text-weight-normal is-tabular-nums">· {{ next_event.start_date|date:"d.m.Y" }}</span>
+              </p>
+            </div>
+            <a href="{{ next_event.get_absolute_url }}" class="button is-small is-link is-outlined has-text-weight-semibold">
+              <span>Detail akce</span>
+              <span class="icon is-small"><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section py-6" style="background: var(--ksicht-surface-subtle);">
     <div class="container">
       <div class="has-text-centered mb-6">
         <p class="subsubtitle has-text-link">Tři důvody</p>
-        <h3 class="title is-3 is-size-4-mobile">Proč řešit KSICHT</h3>
+        <h2 class="title is-3 is-size-4-mobile">Proč řešit KSICHT</h2>
       </div>
 
       <div class="columns is-multiline">
         <div class="column is-4">
           <div class="view-home-feature-card">
-            <div class="feature-icon">
+            <div class="feature-icon" aria-hidden="true">
               <i class="fas fa-flask"></i>
             </div>
-            <h4 class="title is-5 mb-2">Neobvyklé úlohy</h4>
-            <p class="has-text-grey">
+            <h3 class="title is-5 mb-2">Neobvyklé úlohy</h3>
+            <p class="ks-text-muted">
               Každý rok připravujeme čtyři série originálních a zábavných úloh z nejrůznějších koutů chemie. K jejich řešení můžeš využít i internet a literaturu a prohloubit si tak své dosavadní znalosti i zájem o chemii. Jako bonus najdeš v každé sérii i krátký seriál o zajímavých tématech.
             </p>
           </div>
@@ -62,11 +120,11 @@
 
         <div class="column is-4">
           <div class="view-home-feature-card">
-            <div class="feature-icon">
+            <div class="feature-icon" aria-hidden="true">
               <i class="fas fa-campground"></i>
             </div>
-            <h4 class="title is-5 mb-2">Akce</h4>
-            <p class="has-text-grey">
+            <h3 class="title is-5 mb-2">Akce</h3>
+            <p class="ks-text-muted">
               Během roku pořádáme několik akcí, kde máš možnost se seznámit s ostatními řešiteli a také s organizátory. Na podzim a na jaře to jsou víkendové výlety na různá místa. Pro nejlepší řešitele je na konci školního roku také připraveno týdenní soustředění v Praze.
             </p>
           </div>
@@ -74,86 +132,112 @@
 
         <div class="column is-4">
           <div class="view-home-feature-card">
-            <div class="feature-icon">
+            <div class="feature-icon" aria-hidden="true">
               <i class="fas fa-graduation-cap"></i>
             </div>
-            <h4 class="title is-5 mb-2">Vysoká škola</h4>
-            <p class="has-text-grey">
+            <h3 class="title is-5 mb-2">Vysoká škola</h3>
+            <p class="ks-text-muted">
               Za úspěšné řešení semináře můžeš získat cenné body navíc, nebo dokonce prominutí přijímacích zkoušek na vybraných vysokých školách. Mimo to lze na některých školách po nástupu ke studiu dostat i stipendium.
             </p>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="section py-6">
+  <section class="section py-6">
     <div class="container">
       <div class="has-text-centered mb-6">
         <p class="subsubtitle has-text-link">Průběh soutěže</p>
-        <h3 class="title is-3 is-size-4-mobile">Jak to funguje?</h3>
+        <h2 class="title is-3 is-size-4-mobile">Jak to funguje?</h2>
       </div>
 
       <div class="columns is-multiline">
         <div class="column is-4-desktop is-6-tablet">
           <div class="view-home-step-card">
-            <div class="step-number">1</div>
-            <h4 class="title is-6 mb-2">Přihlaš se do ročníku</h4>
-            <p class="is-size-6 has-text-grey">Po přihlášení (popř. registraci) získáš možnost se přihlásit do aktuálního ročníku. Přidat se můžeš i v průběhu ročníku, ale body za již uzavřené série zpětně získat nemůžeš.</p>
+            <div class="step-number" aria-hidden="true">1</div>
+            <h3 class="title is-6 mb-2">Přihlas se do ročníku</h3>
+            <p class="is-size-6 ks-text-muted">Po přihlášení (popř. registraci) získáš možnost se přihlásit do aktuálního ročníku. Přidat se můžeš i v průběhu ročníku, ale body za již uzavřené série zpětně získat nemůžeš.</p>
           </div>
         </div>
 
         <div class="column is-4-desktop is-6-tablet">
           <div class="view-home-step-card">
-            <div class="step-number">2</div>
-            <h4 class="title is-6 mb-2">Získej zadání</h4>
-            <p class="is-size-6 has-text-grey">Pro každou sérii najdeš v zadání pět úloh a krátký seriál z chemické chemie. Zadání je dostupné online, nebo si můžeš zvolit i zasílání poštou na tvoji adresu.</p>
+            <div class="step-number" aria-hidden="true">2</div>
+            <h3 class="title is-6 mb-2">Získej zadání</h3>
+            <p class="is-size-6 ks-text-muted">Pro každou sérii najdeš v zadání pět úloh a krátký seriál ze zajímavých témat chemie. Zadání je dostupné online, nebo si můžeš zvolit i zasílání poštou na tvoji adresu.</p>
           </div>
         </div>
 
         <div class="column is-4-desktop is-6-tablet">
           <div class="view-home-step-card">
-            <div class="step-number">3</div>
-            <h4 class="title is-6 mb-2">Vyřeš úlohy</h4>
-            <p class="is-size-6 has-text-grey">S využitím svých znalostí, internetu i literatury se pokus vyřešit co nejvíc úloh. O pomoc nebo radu můžeš také zkusit požádat svého vyučujícího ve škole.</p>
+            <div class="step-number" aria-hidden="true">3</div>
+            <h3 class="title is-6 mb-2">Vyřeš úlohy</h3>
+            <p class="is-size-6 ks-text-muted">S využitím svých znalostí, internetu i literatury se pokus vyřešit co nejvíc úloh. O pomoc nebo radu můžeš také zkusit požádat svého vyučujícího ve škole.</p>
           </div>
         </div>
 
         <div class="column is-4-desktop is-6-tablet">
           <div class="view-home-step-card">
-            <div class="step-number">4</div>
-            <h4 class="title is-6 mb-2">Odevzdej řešení</h4>
-            <p class="is-size-6 has-text-grey">Svá řešení můžeš odevzdat digitálně, nebo, pokud jsi je vypracovával ručně na papír, nám je pošli na adresu, kterou najdeš v zadání.</p>
+            <div class="step-number" aria-hidden="true">4</div>
+            <h3 class="title is-6 mb-2">Odevzdej řešení</h3>
+            <p class="is-size-6 ks-text-muted">Svá řešení můžeš odevzdat digitálně, nebo, pokud jsi je vypracovával ručně na papír, nám je pošli na adresu, kterou najdeš v zadání.</p>
           </div>
         </div>
 
         <div class="column is-4-desktop is-6-tablet">
           <div class="view-home-step-card">
-            <div class="step-number">5</div>
-            <h4 class="title is-6 mb-2">Obdrž body a nálepky</h4>
-            <p class="is-size-6 has-text-grey">Autoři tvé řešení opraví a zapíšou získané body do systému. Společně s okomentovanými řešeními ti pak poštou dorazí i získané nálepky.</p>
+            <div class="step-number" aria-hidden="true">5</div>
+            <h3 class="title is-6 mb-2">Obdrž body a nálepky</h3>
+            <p class="is-size-6 ks-text-muted">Autoři tvé řešení opraví a zapíšou získané body do systému. Společně s okomentovanými řešeními ti pak poštou dorazí i získané nálepky.</p>
           </div>
         </div>
 
         <div class="column is-4-desktop is-6-tablet">
           <div class="view-home-step-card">
-            <div class="step-number">6</div>
-            <h4 class="title is-6 mb-2">Zúčastni se soustředění</h4>
-            <p class="is-size-6 has-text-grey">Nejlepší řešitelé dostanou pozvánku na týdenní soustředění v Praze, konané v červnu na Přírodovědecké fakultě UK.</p>
+            <div class="step-number" aria-hidden="true">6</div>
+            <h3 class="title is-6 mb-2">Zúčastni se soustředění</h3>
+            <p class="is-size-6 ks-text-muted">Nejlepší řešitelé dostanou pozvánku na týdenní soustředění v Praze, konané v červnu na Přírodovědecké fakultě UK.</p>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="section py-6">
+  {% if not is_current_grade_participant %}
+  <section class="section py-6" style="background: var(--ksicht-surface-subtle);">
+    <div class="container has-text-centered">
+      <h2 class="title is-3 is-size-4-mobile mb-3">Zaujal tě KSICHT?</h2>
+      {% if not user.is_authenticated %}
+        <p class="subtitle is-6 ks-text-muted mb-5">Zapoj se kdykoli během roku – stačí si založit účet.</p>
+        <div class="buttons is-centered">
+          <a href="{% url "django_registration_register" %}" class="button is-warning is-medium has-text-weight-bold">
+            <span class="icon"><i class="fas fa-user-plus" aria-hidden="true"></i></span>
+            <span>Chci se přidat</span>
+          </a>
+        </div>
+      {% else %}
+        <p class="subtitle is-6 ks-text-muted mb-5">Zapoj se kdykoli během roku – stačí se přihlásit do ročníku.</p>
+        <div class="buttons is-centered">
+          <a href="{% url "core:grades_hub" %}" class="button is-primary is-medium has-text-weight-bold">
+            <span class="icon"><i class="fas fa-flask" aria-hidden="true"></i></span>
+            <span>Aktuální ročník</span>
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section py-6">
     <div class="container">
+      <h2 class="is-sr-only">Záštita a finanční podpora</h2>
       <div class="columns is-multiline">
         <div class="column is-12-tablet is-6-widescreen mb-4">
           <div class="view-home-logos-group has-text-centered">
-            <h4 class="title is-6 is-uppercase has-text-grey mb-4">
-              <i class="fas fa-university pr-1"></i> Organizátoři
-            </h4>
+            <h3 class="title is-6 is-uppercase ks-text-muted mb-4">
+              <i class="fas fa-university mr-1" aria-hidden="true"></i> Pod záštitou
+            </h3>
             <div class="view-home-logos">
               <a href="https://www.natur.cuni.cz/" target="_blank" rel="noopener" title="Přírodovědecká fakulta Univerzity Karlovy">
                 <img src="{% webpack_static "img/prfuk/prfuk.png" %}" alt="Přírodovědecká fakulta Univerzity Karlovy" />
@@ -167,22 +251,21 @@
 
         <div class="column is-12-tablet is-6-widescreen mb-4">
           <div class="view-home-logos-group has-text-centered">
-            <h4 class="title is-6 is-uppercase has-text-grey mb-4">
-              <i class="fas fa-hand-holding-usd pr-1"></i> Finanční podpora
-            </h4>
+            <h3 class="title is-6 is-uppercase ks-text-muted mb-4">
+              <i class="fas fa-hand-holding-usd mr-1" aria-hidden="true"></i> Finanční podpora
+            </h3>
             <div class="view-home-logos">
+              <a href="https://www.natur.cuni.cz/" target="_blank" rel="noopener" title="Přírodovědecká fakulta Univerzity Karlovy">
+                <img src="{% webpack_static "img/prfuk/prfuk.png" %}" alt="Přírodovědecká fakulta Univerzity Karlovy" />
+              </a>
               <a href="https://www.msmt.cz/" target="_blank" rel="noopener" title="Ministerstvo školství, mládeže a tělovýchovy">
                 <img src="{% webpack_static "img/msmt/logo_msmt_barevne-pozitivni_rgb_fullhd.png" %}" alt="Ministerstvo školství, mládeže a tělovýchovy" />
-              </a>
-              <a href="https://www.natur.cuni.cz/" target="_blank" rel="noopener" title="Přírodovědecká fakulta Univerzity Karlovy">
-                <img src="{% webpack_static "img/prfuk/prfuk_chemie.svg" %}" alt="Chemická sekce Přírodovědecké fakulty Univerzity Karlovy" />
               </a>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
-
-</section>
+  </section>
+</main>
 {% endblock %}
