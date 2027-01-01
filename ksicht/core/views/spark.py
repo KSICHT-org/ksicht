@@ -5,6 +5,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views import View
 
+from .base import build_chip_picker_config, format_user_label
 from ..models.accounts import User, UserSpark
 from ..models.schools import normalize_search_text
 
@@ -14,15 +15,11 @@ def _is_spark_admin(user) -> bool:
         return False
     if getattr(user, "is_hijacked", False):
         return False
-    admins = getattr(settings, "UI_SPARK_ADMINS", frozenset())
+    admins = getattr(settings, "UI_SPARK_ADMINS", ())
     if not admins:
         return False
-    return (getattr(user, "email", "") or "").strip().lower() in admins
-
-
-def _user_label(user: User) -> str:
-    full_name = user.get_full_name()
-    return f"{full_name} <{user.email}>" if full_name else user.email
+    allowed_emails = {e.strip().lower() for e in admins if e}
+    return (getattr(user, "email", "") or "").strip().lower() in allowed_emails
 
 
 class UserSparkAdminView(View):
@@ -42,7 +39,7 @@ class UserSparkAdminView(View):
         user_opts = [
             {
                 "id": str(u.pk),
-                "label": (lbl := _user_label(u)),
+                "label": (lbl := format_user_label(u)),
                 "search": normalize_search_text(lbl),
             }
             for u in users
@@ -67,16 +64,15 @@ class UserSparkAdminView(View):
                     "is_enabled": True,
                 }
 
-        chip_picker = {
-            "field_name": "users",
-            "json_id": "spark-users-options",
-            "empty_text": "Zatím nikdo nevybrán",
-            "placeholder": "Hledat jméno nebo e-mail…",
-            "add_label": "Přidat uživatele",
-            "is_sticker": False,
-            "options": user_opts,
-            "selected_json": json.dumps(form_data["user_ids"]),
-        }
+        chip_picker = build_chip_picker_config(
+            field_name="users",
+            json_id="spark-users-options",
+            empty_text="Zatím nikdo nevybrán",
+            placeholder="Hledat jméno nebo e-mail…",
+            add_label="Přidat uživatele",
+            options=user_opts,
+            selected_json=json.dumps(form_data["user_ids"]),
+        )
         return render(
             request,
             self.template_name,

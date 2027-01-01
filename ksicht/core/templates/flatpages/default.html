@@ -11,72 +11,10 @@
     {% if flatpage.url|slice:":8" == "/navody/" %}
         {% pages_by_prefix "/navody/" as section_pages %}
         {% group_pages_by_visibility section_pages as grouped_pages %}
-        <div class="columns is-desktop is-variable is-5">
-            <div class="column is-3-desktop is-12-tablet mb-4">
-                <details class="ks-mobile-nav is-hidden-desktop">
-                    <summary>
-                        <span class="is-flex is-align-items-center is-gap-2">
-                            <i class="fas fa-book-reader has-text-link" aria-hidden="true"></i>
-                            <span>Další návody</span>
-                        </span>
-                        <i class="fas fa-angle-down ks-mobile-nav__chevron ks-text-muted" aria-hidden="true"></i>
-                    </summary>
-                    <aside class="menu px-3 pb-3 pt-2" style="border-top: 1px solid var(--ksicht-border);" aria-label="Navigace sekce">
-                        {% include "flatpages/includes/sidebar_nav.html" with is_guides=True %}
-                    </aside>
-                </details>
-                <div class="card is-hidden-touch" style="position: sticky; top: 1.5rem; box-shadow: none;">
-                    <div class="card-header p-4 is-flex is-align-items-center is-gap-2" style="background: var(--ksicht-surface-tint); border-bottom: 1px solid var(--ksicht-border); box-shadow: none;">
-                        <i class="fas fa-book-reader has-text-link" aria-hidden="true"></i>
-                        <h2 class="title is-6 mb-0">Návody</h2>
-                    </div>
-                    <div class="card-content p-3">
-                        <aside class="menu" aria-label="Navigace sekce">
-                            {% include "flatpages/includes/sidebar_nav.html" with is_guides=True %}
-                        </aside>
-                    </div>
-                </div>
-            </div>
-            <div class="column is-9-desktop is-12-tablet">
-                <div class="box p-5 content">
-                    {{ flatpage.content | markdown }}
-                </div>
-            </div>
-        </div>
+        {% include "flatpages/includes/section_layout.html" with is_guides=True mobile_label="Další návody" section_title="Návody" section_icon="fa-book-reader" %}
     {% else %}
         {% pages_by_prefix "/info/" as section_pages %}
-        <div class="columns is-desktop is-variable is-5">
-            <div class="column is-3-desktop is-12-tablet mb-4">
-                <details class="ks-mobile-nav is-hidden-desktop">
-                    <summary>
-                        <span class="is-flex is-align-items-center is-gap-2">
-                            <i class="fas fa-info-circle has-text-link" aria-hidden="true"></i>
-                            <span>O KSICHTu</span>
-                        </span>
-                        <i class="fas fa-angle-down ks-mobile-nav__chevron ks-text-muted" aria-hidden="true"></i>
-                    </summary>
-                    <aside class="menu px-3 pb-3 pt-2" style="border-top: 1px solid var(--ksicht-border);" aria-label="Navigace sekce">
-                        {% include "flatpages/includes/sidebar_nav.html" with is_guides=False %}
-                    </aside>
-                </details>
-                <div class="card is-hidden-touch" style="position: sticky; top: 1.5rem; box-shadow: none;">
-                    <div class="card-header p-4 is-flex is-align-items-center is-gap-2" style="background: var(--ksicht-surface-tint); border-bottom: 1px solid var(--ksicht-border); box-shadow: none;">
-                        <i class="fas fa-info-circle has-text-link" aria-hidden="true"></i>
-                        <h2 class="title is-6 mb-0">O KSICHTu</h2>
-                    </div>
-                    <div class="card-content p-3">
-                        <aside class="menu" aria-label="Navigace sekce">
-                            {% include "flatpages/includes/sidebar_nav.html" with is_guides=False %}
-                        </aside>
-                    </div>
-                </div>
-            </div>
-            <div class="column is-9-desktop is-12-tablet">
-                <div class="box p-5 content">
-                    {{ flatpage.content | markdown }}
-                </div>
-            </div>
-        </div>
+        {% include "flatpages/includes/section_layout.html" with is_guides=False mobile_label="O KSICHTu" section_title="O KSICHTu" section_icon="fa-info-circle" %}
     {% endif %}
 {% else %}
     <div class="columns is-desktop">

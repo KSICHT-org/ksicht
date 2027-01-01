@@ -1,0 +1,33 @@
+{% load markdown_tags %}
+<div class="columns is-desktop is-variable is-5">
+    <div class="column is-3-desktop is-12-tablet mb-4">
+        <details class="ks-mobile-nav is-hidden-desktop">
+            <summary>
+                <span class="is-flex is-align-items-center is-gap-2">
+                    <i class="fa-solid {{ section_icon }} has-text-link" aria-hidden="true"></i>
+                    <span>{{ mobile_label }}</span>
+                </span>
+                <i class="fa-solid fa-angle-down ks-mobile-nav__chevron ks-text-muted" aria-hidden="true"></i>
+            </summary>
+            <aside class="menu px-3 pb-3 pt-2 ks-border-top" aria-label="Navigace sekce">
+                {% include "flatpages/includes/sidebar_nav.html" with is_guides=is_guides %}
+            </aside>
+        </details>
+        <div class="card is-hidden-touch ks-card-sticky">
+            <div class="card-header p-4 is-flex is-align-items-center is-gap-2 ks-card-header-tinted">
+                <i class="fa-solid {{ section_icon }} has-text-link" aria-hidden="true"></i>
+                <h2 class="title is-6 mb-0">{{ section_title }}</h2>
+            </div>
+            <div class="card-content p-3">
+                <aside class="menu" aria-label="Navigace sekce">
+                    {% include "flatpages/includes/sidebar_nav.html" with is_guides=is_guides %}
+                </aside>
+            </div>
+        </div>
+    </div>
+    <div class="column is-9-desktop is-12-tablet">
+        <div class="box p-5 content">
+            {{ flatpage.content | markdown }}
+        </div>
+    </div>
+</div>

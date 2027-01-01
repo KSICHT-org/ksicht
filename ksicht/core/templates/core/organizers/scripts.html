@@ -1,0 +1,722 @@
+<script>
+    function autoGrowTextarea(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        if (el.scrollHeight > 0) {
+            el.style.height = el.scrollHeight + 'px';
+        }
+    }
+
+    function setSeriesCardState(card, expanded) {
+        var content = card.querySelector('.card-content');
+        var btn = card.querySelector('.series-toggle-btn');
+        if (!content || !btn) return;
+        content.classList.toggle('is-hidden', !expanded);
+        btn.setAttribute('aria-expanded', String(expanded));
+        if (expanded) {
+            content.querySelectorAll('.js-autogrow').forEach(autoGrowTextarea);
+        }
+    }
+
+    document.querySelectorAll('.js-autogrow').forEach(function(el) {
+        autoGrowTextarea(el);
+        el.addEventListener('input', function() { autoGrowTextarea(el); });
+    });
+
+    function toggleSeriesCard(card) {
+        var content = card.querySelector('.card-content');
+        if (!content) return;
+        setSeriesCardState(card, content.classList.contains('is-hidden'));
+    }
+
+    function toggleAllSeries(expanded) {
+        document.querySelectorAll('.org-series-card').forEach(function(card) {
+            setSeriesCardState(card, expanded);
+        });
+    }
+
+    function closeOrgDropdowns(returnFocus) {
+        document.querySelectorAll('.org-print-dropdown.is-active').forEach(function(d) {
+            d.classList.remove('is-active');
+            var b = d.querySelector('.dropdown-trigger button');
+            if (b) {
+                b.setAttribute('aria-expanded', 'false');
+                if (returnFocus) b.focus();
+            }
+        });
+    }
+
+    function toggleOrgDropdown(triggerBtn, event) {
+        event.stopPropagation();
+        var dropdown = triggerBtn.closest('.org-print-dropdown');
+        var willOpen = !dropdown.classList.contains('is-active');
+        closeOrgDropdowns(false);
+        if (willOpen) {
+            dropdown.classList.add('is-active');
+            triggerBtn.setAttribute('aria-expanded', 'true');
+        }
+    }
+
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.org-print-dropdown')) {
+            closeOrgDropdowns(false);
+        }
+    });
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            closeOrgDropdowns(true);
+        }
+    });
+
+    // Collapsible action log filters on mobile
+    (function() {
+        var btn = document.getElementById('log-filters-toggle');
+        var form = document.getElementById('log-filters-form');
+        if (!btn || !form) return;
+        btn.addEventListener('click', function() {
+            var isOpen = form.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    })();
+
+    function parseJsonResponse(r) {
+        return r.text().then(function(text) {
+            var data = {};
+            try { data = text ? JSON.parse(text) : {}; } catch (e) {
+                if (!r.ok) throw new Error('Chyba serveru (HTTP ' + r.status + ').');
+                throw new Error('Neplatná odpověď serveru.');
+            }
+            return { ok: r.ok, data: data };
+        });
+    }
+
+    // Staged inline editing for Ročníky a série (with diff confirm dialog)
+    (function() {
+        var root = document.getElementById('grade-batch-root');
+        if (!root) return;
+
+        var saveUrl = root.getAttribute('data-save-url');
+        var csrfToken = root.getAttribute('data-csrf');
+        var gradeLabel = root.getAttribute('data-grade-label');
+        var stickyBar = document.getElementById('grade-sticky-bar');
+        var countEl = document.getElementById('grade-staged-count');
+        var errorEl = document.getElementById('grade-save-error');
+        var discardBtn = document.getElementById('grade-discard-btn');
+        var saveBtn = document.getElementById('grade-save-btn');
+
+        var brochureFiles = new Map();   // seriesId -> { file, seriesLabel }
+        var attRemoves = new Map();      // attId -> { title, seriesLabel }
+        var attAdds = [];                // [{ tempId, seriesId, seriesLabel, title, file, el }]
+        var taskDeletes = new Map();     // taskId -> { label, seriesId, seriesLabel }
+        var taskCreates = [];            // [{ tempId, seriesId, seriesLabel, colEl }]
+        var nextTemp = 1;
+        var isSubmitting = false;
+
+        function buildOps() {
+            var ops = [];
+            var labels = [];
+            var files = [];
+
+            // Grade metadata
+            var gradeData = {};
+            var gradeChanged = [];
+            root.querySelectorAll('.js-grade-field').forEach(function(el) {
+                var f = el.getAttribute('data-field');
+                var init = el.getAttribute('data-initial') || '';
+                var val = el.value.trim();
+                gradeData[f] = val;
+                if (val !== init) {
+                    gradeChanged.push(el.getAttribute('data-label') + ': ' + (init || '–') + ' → ' + (val || '–'));
+                }
+            });
+            if (gradeChanged.length) {
+                gradeData.type = 'grade_update';
+                ops.push(gradeData);
+                gradeChanged.forEach(function(c) { labels.push('Ročník ' + gradeLabel + ' – ' + c); });
+            }
+
+            // Series metadata & brochure PDF
+            root.querySelectorAll('.js-manage-series').forEach(function(card) {
+                var sId = card.getAttribute('data-series-id');
+                var sLabel = card.getAttribute('data-series-label');
+                var sData = { type: 'series_update', series_id: sId };
+                var sChanged = [];
+                card.querySelectorAll('.js-series-field').forEach(function(el) {
+                    var f = el.getAttribute('data-field');
+                    var init = el.getAttribute('data-initial') || '';
+                    var val = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+                    sData[f] = el.type === 'checkbox' ? el.checked : el.value;
+                    if (val !== init) {
+                        var fmtInit = el.type === 'checkbox' ? (init === '1' ? 'Ano' : 'Ne') : (init || '–');
+                        var fmtVal = el.type === 'checkbox' ? (el.checked ? 'Ano' : 'Ne') : (el.value || '–');
+                        sChanged.push(el.getAttribute('data-label') + ': ' + fmtInit + ' → ' + fmtVal);
+                    }
+                });
+                var b = brochureFiles.get(sId);
+                if (b) {
+                    var bKey = 'brochure_' + sId;
+                    sData.file_key = bKey;
+                    files.push([bKey, b.file]);
+                    sChanged.push('brožura PDF: ' + b.file.name);
+                }
+                if (sChanged.length) {
+                    ops.push(sData);
+                    sChanged.forEach(function(c) { labels.push(sLabel + ' – ' + c); });
+                }
+            });
+
+            // Attachments
+            attRemoves.forEach(function(v, attId) {
+                ops.push({ type: 'attachment_remove', attachment_id: attId });
+                labels.push(v.seriesLabel + ' – odebrat přílohu „' + v.title + '“');
+            });
+            attAdds.forEach(function(a) {
+                var aKey = 'att_' + a.tempId;
+                ops.push({ type: 'attachment_add', series_id: a.seriesId, title: a.title, file_key: aKey });
+                files.push([aKey, a.file]);
+                labels.push(a.seriesLabel + ' – přidat přílohu „' + a.title + '“ (' + a.file.name + ')');
+            });
+
+            // Task deletes
+            taskDeletes.forEach(function(v, taskId) {
+                ops.push({ type: 'task_delete', task_id: taskId });
+                labels.push(v.seriesLabel + ' – smazat úlohu ' + v.label);
+            });
+
+            // Existing task updates
+            root.querySelectorAll('.js-task-card-col[data-task-id]').forEach(function(col) {
+                var tId = col.getAttribute('data-task-id');
+                if (taskDeletes.has(tId)) return;
+                var grid = col.closest('.js-task-cards-grid');
+                var sLabel = grid ? grid.getAttribute('data-series-label') : '';
+                var initNr = col.getAttribute('data-initial-nr');
+                var initTitle = col.getAttribute('data-initial-title');
+                var initPoints = col.getAttribute('data-initial-points');
+                var nr = col.querySelector('[data-field="nr"]').value;
+                var title = col.querySelector('[data-field="title"]').value.trim();
+                var points = col.querySelector('[data-field="points"]').value.trim();
+                var diffs = [];
+                if (nr !== initNr) diffs.push('číslo ' + initNr + ' → ' + nr);
+                if (title !== initTitle) diffs.push('název „' + initTitle + '“ → „' + title + '“');
+                if (points !== initPoints) diffs.push('body ' + initPoints + ' → ' + points);
+                if (diffs.length) {
+                    ops.push({ type: 'task_update', task_id: tId, nr: nr, title: title, points: points });
+                    labels.push(sLabel + ' – úloha ' + nr + ': ' + diffs.join(', '));
+                }
+            });
+
+            // New tasks
+            taskCreates.forEach(function(tc) {
+                var nr = tc.colEl.querySelector('[data-field="nr"]').value;
+                var title = tc.colEl.querySelector('[data-field="title"]').value.trim();
+                var points = tc.colEl.querySelector('[data-field="points"]').value.trim();
+                ops.push({ type: 'task_create', series_id: tc.seriesId, nr: nr, title: title, points: points });
+                labels.push(tc.seriesLabel + ' – přidat úlohu ' + nr + '. ' + (title || '(bez názvu)') + ' (' + (points || '?') + ' b.)');
+            });
+
+            return { ops: ops, labels: labels, files: files };
+        }
+
+        function updateSeriesCounts(sId) {
+            var grid = root.querySelector('.js-task-cards-grid[data-series-id="' + sId + '"]');
+            if (!grid) return;
+            var existingCount = 0;
+            grid.querySelectorAll('.js-task-card-col[data-task-id]').forEach(function(c) {
+                if (!taskDeletes.has(c.getAttribute('data-task-id'))) existingCount += 1;
+            });
+            var newCount = taskCreates.filter(function(tc) { return tc.seriesId === sId; }).length;
+            var total = existingCount + newCount;
+            var countSpan = root.querySelector('.js-series-count[data-series-id="' + sId + '"] .js-series-task-count');
+            if (countSpan) countSpan.textContent = String(total);
+            var slot = grid.querySelector('.js-add-task-slot');
+            if (slot) slot.classList.toggle('is-hidden', total >= 5);
+        }
+
+        function refreshBar() {
+            var built = buildOps();
+            var n = built.labels.length;
+            countEl.textContent = 'Neuložené změny: ' + n;
+            stickyBar.classList.toggle('is-hidden', n === 0);
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (!isSubmitting && buildOps().ops.length > 0) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        root.addEventListener('input', function(e) {
+            if (e.target.matches('.js-grade-field, .js-series-field, .js-task-field')) refreshBar();
+        });
+        root.addEventListener('change', function(e) {
+            if (e.target.matches('.js-grade-field, .js-series-field, .js-task-field')) refreshBar();
+        });
+
+        // Brochure PDF selection
+        root.querySelectorAll('.js-series-brochure').forEach(function(inp) {
+            inp.addEventListener('change', function() {
+                var sId = inp.getAttribute('data-series-id');
+                var card = inp.closest('.js-manage-series');
+                var note = root.querySelector('.js-brochure-note[data-series-id="' + sId + '"]');
+                if (inp.files && inp.files[0]) {
+                    brochureFiles.set(sId, { file: inp.files[0], seriesLabel: card.getAttribute('data-series-label') });
+                    if (note) note.textContent = 'Vybráno: ' + inp.files[0].name;
+                } else {
+                    brochureFiles.delete(sId);
+                    if (note) note.textContent = '';
+                }
+                refreshBar();
+            });
+        });
+
+        // Attachment remove toggle
+        root.querySelectorAll('.js-att-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var attId = btn.getAttribute('data-attachment-id');
+                if (attRemoves.has(attId)) {
+                    attRemoves.delete(attId);
+                    btn.classList.add('is-outlined');
+                    btn.setAttribute('aria-pressed', 'false');
+                } else {
+                    attRemoves.set(attId, {
+                        title: btn.getAttribute('data-title'),
+                        seriesLabel: btn.getAttribute('data-series-label')
+                    });
+                    btn.classList.remove('is-outlined');
+                    btn.setAttribute('aria-pressed', 'true');
+                }
+                refreshBar();
+            });
+        });
+
+        // Attachment new file label
+        root.querySelectorAll('.js-att-new-file').forEach(function(inp) {
+            inp.addEventListener('change', function() {
+                var span = inp.closest('label').querySelector('.js-att-new-filename');
+                if (span) span.textContent = (inp.files && inp.files[0]) ? inp.files[0].name : 'Vybrat soubor';
+            });
+        });
+
+        // Stage new attachment
+        root.querySelectorAll('.js-att-add-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var sId = btn.getAttribute('data-series-id');
+                var sLabel = btn.getAttribute('data-series-label');
+                var titleInp = root.querySelector('.js-att-new-title[data-series-id="' + sId + '"]');
+                var fileInp = root.querySelector('.js-att-new-file[data-series-id="' + sId + '"]');
+                var title = titleInp ? titleInp.value.trim() : '';
+                var file = (fileInp && fileInp.files && fileInp.files[0]) ? fileInp.files[0] : null;
+                if (!title || !file) {
+                    window.alert('Vyplňte název přílohy a vyberte soubor.');
+                    return;
+                }
+                var tempId = nextTemp++;
+                var list = root.querySelector('.js-attachments-list[data-series-id="' + sId + '"]');
+                var empty = list.querySelector('.js-att-empty');
+                if (empty) empty.classList.add('is-hidden');
+                var tag = document.createElement('span');
+                tag.className = 'tag is-link is-light is-rounded is-small';
+                var txt = document.createElement('span');
+                txt.textContent = title + ' (' + file.name + ') ';
+                var rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'delete is-small ml-1';
+                rm.setAttribute('aria-label', 'Zrušit přidání přílohy ' + title);
+                var rec = { tempId: tempId, seriesId: sId, seriesLabel: sLabel, title: title, file: file, el: tag };
+                rm.addEventListener('click', function() {
+                    attAdds = attAdds.filter(function(item) { return item.tempId !== tempId; });
+                    tag.remove();
+                    if (empty) {
+                        var hasExisting = list.querySelectorAll('.js-att-item').length > 0;
+                        var hasNew = attAdds.some(function(item) { return item.seriesId === sId; });
+                        empty.classList.toggle('is-hidden', hasExisting || hasNew);
+                    }
+                    refreshBar();
+                });
+                tag.appendChild(txt);
+                tag.appendChild(rm);
+                list.appendChild(tag);
+                attAdds.push(rec);
+                titleInp.value = '';
+                fileInp.value = '';
+                var fn = fileInp.closest('label').querySelector('.js-att-new-filename');
+                if (fn) fn.textContent = 'Vybrat soubor';
+                refreshBar();
+            });
+        });
+
+        // Skip cards staged for deletion so remaining tasks preview contiguous 1..N numbering.
+        function syncTaskGrid(grid, renumber) {
+            if (!grid) return;
+            var activeCols = Array.from(grid.querySelectorAll('.js-task-card-col')).filter(function(c) {
+                var tId = c.getAttribute('data-task-id');
+                return !tId || !taskDeletes.has(tId);
+            });
+            activeCols.forEach(function(col, idx) {
+                if (renumber) {
+                    var n = String(idx + 1);
+                    var nrInp = col.querySelector('[data-field="nr"]');
+                    if (nrInp) nrInp.value = n;
+                    var badge = col.querySelector('.js-task-nr-badge');
+                    if (badge) badge.textContent = n + '. úloha';
+                }
+                var prevBtn = col.querySelector('.js-task-move-prev');
+                var nextBtn = col.querySelector('.js-task-move-next');
+                if (prevBtn) prevBtn.disabled = (idx === 0);
+                if (nextBtn) nextBtn.disabled = (idx === activeCols.length - 1);
+            });
+        }
+
+        root.querySelectorAll('.js-task-cards-grid').forEach(function(grid) {
+            syncTaskGrid(grid, false);
+        });
+
+        // Move task left/right via keyboard/click buttons
+        root.addEventListener('click', function(e) {
+            var prevBtn = e.target.closest('.js-task-move-prev');
+            var nextBtn = e.target.closest('.js-task-move-next');
+            if (!prevBtn && !nextBtn) return;
+            var col = e.target.closest('.js-task-card-col');
+            var grid = col && col.closest('.js-task-cards-grid');
+            if (!col || !grid) return;
+            var activeCols = Array.from(grid.querySelectorAll('.js-task-card-col')).filter(function(c) {
+                var tId = c.getAttribute('data-task-id');
+                return !tId || !taskDeletes.has(tId);
+            });
+            var idx = activeCols.indexOf(col);
+            if (idx === -1) return;
+            if (prevBtn && idx > 0) {
+                grid.insertBefore(col, activeCols[idx - 1]);
+                prevBtn.focus();
+            } else if (nextBtn && idx < activeCols.length - 1) {
+                grid.insertBefore(col, activeCols[idx + 1].nextSibling);
+                nextBtn.focus();
+            } else {
+                return;
+            }
+            syncTaskGrid(grid, true);
+            refreshBar();
+        });
+
+        // Drag-and-drop reorder within the same series grid
+        var draggedTask = null;
+        var draggedGrid = null;
+        var taskOrderBeforeDrag = [];
+        var taskDropped = false;
+        root.addEventListener('dragstart', function(e) {
+            var col = e.target.closest('.js-task-card-col[draggable="true"]');
+            if (!col) return;
+            if (e.target.closest('input, textarea, button')) {
+                e.preventDefault();
+                return;
+            }
+            var tId = col.getAttribute('data-task-id');
+            if (tId && taskDeletes.has(tId)) {
+                e.preventDefault();
+                return;
+            }
+            draggedTask = col;
+            draggedGrid = col.closest('.js-task-cards-grid');
+            taskOrderBeforeDrag = Array.from(draggedGrid.querySelectorAll('.js-task-card-col'));
+            taskDropped = false;
+            col.style.opacity = '0.5';
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', tId || 'new');
+            }
+        });
+        root.addEventListener('dragover', function(e) {
+            if (!draggedTask || !draggedGrid) return;
+            var target = e.target.closest('.js-task-card-col');
+            if (!target || target === draggedTask || target.closest('.js-task-cards-grid') !== draggedGrid) return;
+            e.preventDefault();
+            var rect = target.getBoundingClientRect();
+            var after = e.clientY > rect.bottom ? true : (e.clientY < rect.top ? false : e.clientX > rect.left + rect.width / 2);
+            draggedGrid.insertBefore(draggedTask, after ? target.nextSibling : target);
+        });
+        root.addEventListener('drop', function(e) {
+            if (!draggedTask || !draggedGrid) return;
+            if (draggedGrid.contains(e.target)) {
+                e.preventDefault();
+                taskDropped = true;
+            }
+        });
+        root.addEventListener('dragend', function() {
+            if (!draggedTask) return;
+            draggedTask.style.opacity = '';
+            var g = draggedGrid;
+            var addSlot = g.querySelector('.js-add-task-slot');
+            if (!taskDropped) {
+                taskOrderBeforeDrag.forEach(function(el) {
+                    g.insertBefore(el, addSlot || null);
+                });
+            }
+            draggedTask = null;
+            draggedGrid = null;
+            taskOrderBeforeDrag = [];
+            if (taskDropped) {
+                syncTaskGrid(g, true);
+                refreshBar();
+            }
+        });
+
+        // Existing task delete toggle
+        root.querySelectorAll('.js-task-delete').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var tId = btn.getAttribute('data-task-id');
+                var sId = btn.getAttribute('data-series-id');
+                var col = btn.closest('.js-task-card-col');
+                var grid = col && col.closest('.js-task-cards-grid');
+                if (taskDeletes.has(tId)) {
+                    taskDeletes.delete(tId);
+                    btn.classList.add('is-outlined');
+                    btn.setAttribute('aria-pressed', 'false');
+                    if (col) col.style.opacity = '';
+                } else {
+                    taskDeletes.set(tId, {
+                        label: btn.getAttribute('data-label'),
+                        seriesId: sId,
+                        seriesLabel: btn.getAttribute('data-series-label')
+                    });
+                    btn.classList.remove('is-outlined');
+                    btn.setAttribute('aria-pressed', 'true');
+                    if (col) col.style.opacity = '0.5';
+                }
+                syncTaskGrid(grid, true);
+                updateSeriesCounts(sId);
+                refreshBar();
+            });
+        });
+
+        // Add task card (up to 5 per series)
+        var newTaskTpl = document.getElementById('new-task-card-template');
+        root.querySelectorAll('.js-add-task-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (!newTaskTpl) return;
+                var slot = btn.closest('.js-add-task-slot');
+                var sId = slot.getAttribute('data-series-id');
+                var sLabel = slot.getAttribute('data-series-label');
+                var grid = slot.closest('.js-task-cards-grid');
+
+                var used = new Set();
+                grid.querySelectorAll('.js-task-card-col[data-task-id]').forEach(function(c) {
+                    if (!taskDeletes.has(c.getAttribute('data-task-id'))) {
+                        used.add(c.querySelector('[data-field="nr"]').value);
+                    }
+                });
+                taskCreates.forEach(function(tc) {
+                    if (tc.seriesId === sId) used.add(tc.colEl.querySelector('[data-field="nr"]').value);
+                });
+                var nextNr = ['1', '2', '3', '4', '5'].find(function(n) { return !used.has(n); }) || '1';
+                var tempId = nextTemp++;
+
+                var col = newTaskTpl.content.firstElementChild.cloneNode(true);
+                col.querySelector('.js-task-nr-badge').textContent = nextNr + '. úloha';
+                col.querySelector('[data-field="nr"]').value = nextNr;
+                var titleLbl = col.querySelector('.js-new-task-title-label');
+                var titleInp = col.querySelector('.js-new-task-title');
+                titleLbl.htmlFor = 'new-task-title-' + tempId;
+                titleInp.id = 'new-task-title-' + tempId;
+                var ptsLbl = col.querySelector('.js-new-task-points-label');
+                var ptsInp = col.querySelector('.js-new-task-points');
+                ptsLbl.htmlFor = 'new-task-points-' + tempId;
+                ptsInp.id = 'new-task-points-' + tempId;
+                col.querySelector('.js-new-task-cancel').addEventListener('click', function() {
+                    taskCreates = taskCreates.filter(function(item) { return item.tempId !== tempId; });
+                    col.remove();
+                    syncTaskGrid(grid, true);
+                    updateSeriesCounts(sId);
+                    refreshBar();
+                });
+
+                grid.insertBefore(col, slot);
+                taskCreates.push({ tempId: tempId, seriesId: sId, seriesLabel: sLabel, colEl: col });
+                syncTaskGrid(grid, true);
+                updateSeriesCounts(sId);
+                refreshBar();
+                titleInp.focus();
+            });
+        });
+
+        discardBtn.addEventListener('click', function() {
+            if (!window.confirm('Zahodit všechny neuložené změny?')) return;
+            isSubmitting = true;
+            window.location.reload();
+        });
+
+        saveBtn.addEventListener('click', function() {
+            var built = buildOps();
+            if (!built.ops.length) return;
+            var msg = 'Uložit následující změny?\n\n' + built.labels.map(function(l) { return '• ' + l; }).join('\n');
+            if (!window.confirm(msg)) return;
+
+            var formData = new FormData();
+            formData.append('csrfmiddlewaretoken', csrfToken);
+            formData.append('operations', JSON.stringify(built.ops));
+            built.files.forEach(function(pair) { formData.append(pair[0], pair[1]); });
+
+            errorEl.classList.add('is-hidden');
+            errorEl.textContent = '';
+            saveBtn.classList.add('is-loading');
+            saveBtn.disabled = true;
+
+            fetch(saveUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRFToken': csrfToken },
+                body: formData
+            })
+                .then(parseJsonResponse)
+                .then(function(res) {
+                    if (!res.ok || !res.data.ok) throw new Error((res.data && res.data.error) || 'Uložení selhalo.');
+                    isSubmitting = true;
+                    window.location.reload();
+                })
+                .catch(function(err) {
+                    errorEl.textContent = err.message || 'Uložení selhalo.';
+                    errorEl.classList.remove('is-hidden');
+                    saveBtn.classList.remove('is-loading');
+                    saveBtn.disabled = false;
+                });
+        });
+    })();
+
+    // Drag-and-drop + arrow-button team member reordering with Save / Cancel
+    (function() {
+        var tbody = document.getElementById('team-sortable-body');
+        if (!tbody) return;
+        var reorderUrl = tbody.getAttribute('data-reorder-url');
+        var csrfToken = tbody.getAttribute('data-csrf');
+        var statusEl = document.getElementById('team-reorder-status');
+        var actionsBar = document.getElementById('team-order-actions');
+        var saveBtn = document.getElementById('team-order-save');
+        var cancelBtn = document.getElementById('team-order-cancel');
+        if (!reorderUrl) return;
+
+        function getRows() {
+            return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-member-id]'));
+        }
+        function getOrder() {
+            return getRows().map(function(r) { return Number(r.getAttribute('data-member-id')); });
+        }
+        var initialOrder = getOrder();
+        var isDirty = false;
+
+        function syncOrderUI() {
+            var current = getOrder();
+            getRows().forEach(function(r, idx) {
+                var cell = r.querySelector('.js-member-order');
+                if (cell) cell.textContent = String(idx);
+            });
+            isDirty = current.length !== initialOrder.length || current.some(function(id, i) { return id !== initialOrder[i]; });
+            if (actionsBar) actionsBar.classList.toggle('is-hidden', !isDirty);
+            if (statusEl && isDirty) statusEl.textContent = 'Pořadí bylo změněno – nezapomeňte změny uložit.';
+            if (statusEl && !isDirty) statusEl.textContent = 'Pořadí lze měnit přetažením řádků nebo tlačítky šipek.';
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        tbody.addEventListener('click', function(e) {
+            var upBtn = e.target.closest('.js-move-up');
+            var downBtn = e.target.closest('.js-move-down');
+            if (!upBtn && !downBtn) return;
+            var row = e.target.closest('tr[data-member-id]');
+            if (!row) return;
+            if (upBtn && row.previousElementSibling) {
+                tbody.insertBefore(row, row.previousElementSibling);
+                upBtn.focus();
+                syncOrderUI();
+            } else if (downBtn && row.nextElementSibling) {
+                tbody.insertBefore(row.nextElementSibling, row);
+                downBtn.focus();
+                syncOrderUI();
+            }
+        });
+
+        var dragged = null;
+        var rowsBeforeDrag = [];
+        var dropped = false;
+        tbody.addEventListener('dragstart', function(e) {
+            var row = e.target.closest('tr[draggable="true"]');
+            if (!row) return;
+            dragged = row;
+            rowsBeforeDrag = getRows();
+            dropped = false;
+            row.style.opacity = '0.5';
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        tbody.addEventListener('dragover', function(e) {
+            if (!dragged) return;
+            e.preventDefault();
+            var target = e.target.closest('tr[draggable="true"]');
+            if (!target || target === dragged) return;
+            var rect = target.getBoundingClientRect();
+            var after = (e.clientY - rect.top) > (rect.height / 2);
+            tbody.insertBefore(dragged, after ? target.nextSibling : target);
+        });
+        tbody.addEventListener('drop', function(e) {
+            if (!dragged) return;
+            e.preventDefault();
+            dropped = true;
+        });
+        tbody.addEventListener('dragend', function() {
+            if (!dragged) return;
+            dragged.style.opacity = '';
+            if (!dropped) {
+                rowsBeforeDrag.forEach(function(r) { tbody.appendChild(r); });
+            }
+            dragged = null;
+            rowsBeforeDrag = [];
+            if (dropped) syncOrderUI();
+        });
+
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', function() {
+                var byId = {};
+                getRows().forEach(function(r) { byId[Number(r.getAttribute('data-member-id'))] = r; });
+                initialOrder.forEach(function(id) {
+                    if (byId[id]) tbody.appendChild(byId[id]);
+                });
+                syncOrderUI();
+            });
+        }
+
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function() {
+                var orderIds = getOrder();
+                saveBtn.classList.add('is-loading');
+                saveBtn.disabled = true;
+                fetch(reorderUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ order: orderIds })
+                })
+                    .then(parseJsonResponse)
+                    .then(function(res) {
+                        if (!res.ok || !res.data.ok) throw new Error((res.data && res.data.error) || 'Uložení selhalo.');
+                        initialOrder = orderIds;
+                        syncOrderUI();
+                        if (statusEl) statusEl.textContent = 'Pořadí členů týmu bylo uloženo.';
+                    })
+                    .catch(function(err) {
+                        if (statusEl) statusEl.textContent = 'Chyba při ukládání pořadí: ' + err.message;
+                    })
+                    .finally(function() {
+                        saveBtn.classList.remove('is-loading');
+                        saveBtn.disabled = false;
+                    });
+            });
+        }
+    })();
+</script>

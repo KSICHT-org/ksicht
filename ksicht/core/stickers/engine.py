@@ -38,7 +38,7 @@ def _grade_details(grade: Grade) -> types.GradeDetails:
     rankings_by_series = {}
     for s in series:
         r = ranking_data["by_series"][s.pk]
-        r_map = {row[0].pk: (row[1], row[3]) for row in r["listing"]}
+        r_map = {app.pk: (rank, total) for app, rank, _task_scores, total in r["listing"]}
         rankings_by_series[s.pk] = {
             "max_score": r["max_score"],
             "map": r_map,

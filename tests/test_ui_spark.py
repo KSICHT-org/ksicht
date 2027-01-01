@@ -27,8 +27,8 @@ def test_spark_admin_multi_user_and_messages_hidden_unless_in_env(client: Client
     url = reverse("core:ui_spark_admin")
     assert url == "/_/spark/"
 
-    # Empty env var blocks even superusers with 404
-    settings.UI_SPARK_ADMINS = frozenset()
+    # Empty list blocks even superusers with 404
+    settings.UI_SPARK_ADMINS = []
     su = _user("su@example.com", is_staff=True, is_superuser=True)
     assert client.get(url).status_code == 404
     client.force_login(su)
@@ -38,7 +38,7 @@ def test_spark_admin_multi_user_and_messages_hidden_unless_in_env(client: Client
     owner = _user("owner@example.com", is_staff=False, is_superuser=False)
     t1 = _user("target1@example.com")
     t2 = _user("target2@example.com")
-    settings.UI_SPARK_ADMINS = frozenset({"owner@example.com"})
+    settings.UI_SPARK_ADMINS = ["owner@example.com"]
     assert client.get(url).status_code == 404  # su still gets 404
 
     client.force_login(owner)

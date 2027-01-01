@@ -1,7 +1,18 @@
+from dataclasses import dataclass
 from datetime import datetime
 
 from ksicht.core.models.grades import Grade, GradeSeries
 from ksicht.core.models.stickers import Sticker
+
+
+@dataclass
+class AssignmentLimitContext:
+    """Shared series context passed when evaluating Sticker Assignment limits."""
+
+    current_series: GradeSeries
+    assignment_cache_map: dict
+    all_grades: list
+    series_event_ids: set
 
 
 def _as_date(value):
@@ -64,33 +75,31 @@ def resolve_assignment_grade_id(assignment, all_grades=None):
 def is_assignment_limit_reached(
     participant_id,
     sticker,
-    current_series,
-    assignment_cache_map,
-    all_grades,
-    series_event_ids,
+    ctx: AssignmentLimitContext,
 ) -> bool:
-    """Return True if granting sticker in current_series would violate its AssignmentLimit.
+    """Return True if assigning sticker in current_series would violate its AssignmentLimit.
 
-    Awarding checks any other series (not just earlier ones) so re-running an older
-    series cannot create duplicate grants.
+    Assignment checks any other series (not just earlier ones) so re-running an older
+    series cannot create duplicate Sticker Assignments.
     """
     limit = sticker.assignment_limit
     if limit == Sticker.AssignmentLimit.UNLIMITED:
         return False
 
-    assignments = assignment_cache_map.get((participant_id, sticker.id), [])
+    assignments = ctx.assignment_cache_map.get((participant_id, sticker.id), [])
     if not assignments:
         return False
 
+    current_series = ctx.current_series
     for a in assignments:
         if a.awarded_in_series_id == current_series.id:
             continue
-        if a.awarded_for_event_id and a.awarded_for_event_id in series_event_ids:
+        if a.awarded_for_event_id and a.awarded_for_event_id in ctx.series_event_ids:
             continue
         if limit == Sticker.AssignmentLimit.ONCE_IN_LIFETIME:
             return True
         if limit == Sticker.AssignmentLimit.ONCE_PER_GRADE and current_series:
-            if resolve_assignment_grade_id(a, all_grades) == current_series.grade_id:
+            if resolve_assignment_grade_id(a, ctx.all_grades) == current_series.grade_id:
                 return True
 
     return False

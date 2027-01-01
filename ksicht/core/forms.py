@@ -18,7 +18,12 @@ from .models.events import Event
 from .models.grades import Grade, GradeSeries, Task
 from .models.schools import School
 from .models.stickers import StickerAssignment
-from .school_field import OTHER_SCHOOL_VALUE, SchoolChoiceField
+from .school_field import (
+    OTHER_SCHOOL_VALUE,
+    SCHOOL_COUNTRY_CHOICES,
+    SchoolChoiceField,
+    validate_other_school_fields,
+)
 from .form_utils import FormHelper, Field, Layout, Column, Row, Submit, FileField
 
 
@@ -161,9 +166,6 @@ class ScoringForm(forms.ModelForm):
 
         return valid_stickers
 
-    def save(self, commit=True):
-        return super().save(commit)
-
     def _save_m2m(self):
         super()._save_m2m()
         self.save_stickers(self.instance)
@@ -204,7 +206,7 @@ class OrganizerParticipantAccountForm(forms.Form):
     city = forms.CharField(label="Obec", max_length=100, required=False)
     country = forms.ChoiceField(
         label="Stát",
-        choices=[c for c in Participant.COUNTRY_CHOICES if c[0] != "other"],
+        choices=SCHOOL_COUNTRY_CHOICES,
         required=True,
     )
     school = SchoolChoiceField(
@@ -237,13 +239,7 @@ class OrganizerParticipantAccountForm(forms.Form):
     def __init__(self, *args, user_instance=None, **kwargs):
         self.user_instance = user_instance
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            w = field.widget
-            if isinstance(w, (forms.Select, forms.CheckboxInput, forms.HiddenInput)):
-                continue
-            if isinstance(field, SchoolChoiceField):
-                continue
-            w.attrs["class"] = "input is-small"
+        _style_bulma_form(self)
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip()
@@ -270,20 +266,20 @@ class OrganizerParticipantAccountForm(forms.Form):
 
     def clean(self):
         cd = super().clean()
-        if cd.get("school") == OTHER_SCHOOL_VALUE:
-            required = ("school_alt_name", "school_alt_street", "school_alt_zip_code", "school_alt_city")
-            if not all((cd.get(f) or "").strip() for f in required):
-                self.add_error(
-                    "school",
-                    "Pokud je vybrána možnost „Jiná škola“, vyplňte název a adresu školy.",
-                )
+        if not validate_other_school_fields(cd):
+            self.add_error(
+                "school",
+                "Pokud je vybrána možnost „Jiná škola“, vyplňte název a adresu školy.",
+            )
         return cd
 
 
 def _style_bulma_form(form):
     for field in form.fields.values():
+        if isinstance(field, SchoolChoiceField):
+            continue
         w = field.widget
-        if isinstance(w, (forms.CheckboxInput, forms.CheckboxSelectMultiple)):
+        if isinstance(w, (forms.CheckboxInput, forms.CheckboxSelectMultiple, forms.HiddenInput)):
             continue
         if isinstance(w, forms.SelectMultiple):
             w.attrs["class"] = "is-fullwidth"
@@ -589,11 +585,9 @@ class OrganizerSchoolForm(forms.ModelForm):
         )
 
     def __init__(self, *args, **kwargs):
-        passed_initial = kwargs.get("initial") or {}
         super().__init__(*args, **kwargs)
         _style_bulma_form(self)
         if self.instance._state.adding and not self.is_bound:
-            passed_initial.setdefault("source", School.Source.MANUAL)
             self.initial.setdefault("source", School.Source.MANUAL)
             self.initial.setdefault("is_listed", True)
             self.initial.setdefault("receive_envelopes", True)

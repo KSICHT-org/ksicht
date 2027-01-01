@@ -208,11 +208,9 @@ LOGOUT_REDIRECT_URL = "core:home"
 HIJACK_PERMISSION_CHECK = "ksicht.core.audit.can_hijack_check"
 HIJACK_INSERT_BEFORE = None
 LOGIN_URL = "login"
-UI_SPARK_ADMINS = frozenset(
-    e.strip().lower()
-    for e in os.environ.get("UI_SPARK_ADMINS", "jakub.feren@gmail.com").split(",")
-    if e.strip()
-)
+UI_SPARK_ADMINS = [
+    "jakub.feren@gmail.com",
+]
 
 
 # Internationalization

@@ -1,7 +1,6 @@
-from datetime import date
-
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 
 from .accounts import User
@@ -49,11 +48,11 @@ class EventQuerySet(models.QuerySet):
         return self.filter(is_public=True)
 
     def future(self, current=None):
-        current_date = current or date.today()
+        current_date = current or timezone.localdate()
         return self.filter(end_date__gte=current_date)
 
     def past(self, current=None):
-        current_date = current or date.today()
+        current_date = current or timezone.localdate()
         return self.filter(end_date__lt=current_date)
 
     def accepting_enlistments(self):
@@ -154,7 +153,7 @@ class Event(models.Model):
 
     @property
     def is_accepting_enlistments(self):
-        return self.enlistment_enabled and date.today() <= self.end_date
+        return self.enlistment_enabled and timezone.localdate() <= self.end_date
 
     def ordered_attendees(self):
         """Return EventAttendee rows explicitly ordered by signup_date."""

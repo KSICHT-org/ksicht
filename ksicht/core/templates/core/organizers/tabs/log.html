@@ -1,0 +1,181 @@
+            <form method="get" class="box p-4 mb-4 is-shadowless ks-log-filters" id="log-filters-form">
+                <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                <input type="hidden" name="tab" value="log">
+                <input type="hidden" name="sort" value="{{ sort_key }}">
+                <input type="hidden" name="dir" value="{{ sort_dir }}">
+                {% if log_filters.batch %}
+                    <input type="hidden" name="batch" value="{{ log_filters.batch }}">
+                {% endif %}
+
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-2 ks-log-filters__header">
+                    <button
+                        type="button"
+                        class="ks-log-filters__toggle is-hidden-tablet"
+                        id="log-filters-toggle"
+                        aria-expanded="false"
+                        aria-controls="log-filters-body"
+                    >
+                        <span class="is-flex is-align-items-center is-gap-2">
+                            <span class="has-text-weight-semibold is-size-6">Filtrování</span>
+                            {% if log_active_filter_count %}
+                                <span class="tag is-link is-light is-rounded is-small is-tabular-nums">Aktivní: {{ log_active_filter_count }}</span>
+                            {% endif %}
+                        </span>
+                        <i class="fas fa-chevron-down ks-log-filters__chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="is-hidden-mobile is-flex is-align-items-center is-gap-2">
+                        <span class="has-text-weight-semibold is-size-6">Filtrování</span>
+                        {% if log_active_filter_count %}
+                            <span class="tag is-link is-light is-rounded is-small is-tabular-nums">Aktivní: {{ log_active_filter_count }}</span>
+                        {% endif %}
+                    </div>
+                    {% if log_active_filter_count %}
+                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=log" class="button is-small is-light">
+                            <span class="icon is-small"><i class="fas fa-times" aria-hidden="true"></i></span>
+                            <span>Vymazat filtry</span>
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div id="log-filters-body" class="ks-log-filters__body">
+                    {% if log_filters.batch %}
+                        <div class="notification is-info is-light py-2 px-3 mb-3 is-size-7">
+                            Filtrováno na dávku změn <code>{{ log_filters.batch }}</code>.
+                        </div>
+                    {% endif %}
+
+                    <div class="columns is-multiline is-variable is-2 mb-0">
+                        <div class="column is-4-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-q">Hledat</label>
+                            <input id="log-q" type="search" name="q" value="{{ log_filters.q }}" class="input is-small" placeholder="Shrnutí, cíl nebo účastník…">
+                        </div>
+                        <div class="column is-3-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-actor">Uživatel</label>
+                            <input id="log-actor" type="text" name="actor" value="{{ log_filters.actor }}" class="input is-small" placeholder="Jméno nebo e-mail…">
+                        </div>
+                        <div class="column is-2-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-action">Akce</label>
+                            <div class="select is-small is-fullwidth">
+                                <select id="log-action" name="action">
+                                    <option value="">Všechny</option>
+                                    {% for val, label in log_action_choices %}
+                                        <option value="{{ val }}" {% if log_filters.action == val %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="column is-3-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-type">Typ záznamu</label>
+                            <div class="select is-small is-fullwidth">
+                                <select id="log-type" name="target_type">
+                                    <option value="">Všechny</option>
+                                    {% for ttype in log_target_types %}
+                                        <option value="{{ ttype }}" {% if log_filters.target_type == ttype %}selected{% endif %}>{{ ttype }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-from">Od data</label>
+                            <input id="log-from" type="date" name="date_from" value="{{ log_filters.date_from }}" class="input is-small">
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="log-to">Do data</label>
+                            <input id="log-to" type="date" name="date_to" value="{{ log_filters.date_to }}" class="input is-small">
+                        </div>
+                        <div class="column is-12-mobile is-flex is-align-items-flex-end is-justify-content-flex-end">
+                            <button type="submit" class="button is-small is-link">
+                                <span class="icon is-small"><i class="fas fa-filter" aria-hidden="true"></i></span>
+                                <span>Použít filtry</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-size-7 is-tabular-nums ks-log-table">
+                    <colgroup>
+                        <col style="width: 14%;">
+                        <col style="width: 18%;">
+                        <col style="width: 14%;">
+                        <col style="width: 21%;">
+                        <col style="width: 26%;">
+                        <col style="width: 7%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <a href="{{ sort_links.created_at.query }}" class="ks-sort-link">
+                                    <span>Čas</span>
+                                    <i class="fas {{ sort_links.created_at.icon }} is-size-7 {% if not sort_links.created_at.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.actor_label.query }}" class="ks-sort-link">
+                                    <span>Uživatel</span>
+                                    <i class="fas {{ sort_links.actor_label.icon }} is-size-7 {% if not sort_links.actor_label.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.action.query }}" class="ks-sort-link">
+                                    <span>Akce</span>
+                                    <i class="fas {{ sort_links.action.icon }} is-size-7 {% if not sort_links.action.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">
+                                <a href="{{ sort_links.target_type.query }}" class="ks-sort-link">
+                                    <span>Typ / Cíl</span>
+                                    <i class="fas {{ sort_links.target_type.icon }} is-size-7 {% if not sort_links.target_type.active %}ks-text-muted{% endif %}" aria-hidden="true"></i>
+                                </a>
+                            </th>
+                            <th scope="col">Shrnutí</th>
+                            <th scope="col" class="has-text-right">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in page_obj %}
+                            <tr>
+                                <td>{{ entry.created_at|date:"d.m.Y H:i:s" }}</td>
+                                <td>
+                                    <div>{{ entry.actor_label }}</div>
+                                    {% if entry.hijacked_as_label %}
+                                        <span class="tag is-warning is-light is-small is-rounded mt-1" title="V zastoupení za {{ entry.hijacked_as_label }}">jako {{ entry.hijacked_as_label }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="tag is-light is-small">{{ entry.get_action_display }}</span>
+                                    {% if entry.batch_id %}
+                                        <a href="{% url 'core:organizers' %}?rocnik={{ selected_grade.pk }}&amp;tab=log&amp;batch={{ entry.batch_id }}" class="tag is-link is-light is-small mt-1" title="Filtrovat celou dávku">dávka</a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ entry.target_type }}</strong>:
+                                    {% if entry.subject_participant_id %}
+                                        <a href="{% url 'core:organizer_participant_detail' pk=entry.subject_participant_id %}">{{ entry.target_label }}</a>
+                                    {% else %}
+                                        {{ entry.target_label }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>{{ entry.summary }}</div>
+                                    {% if entry.changes_pretty %}
+                                        <details class="mt-1">
+                                            <summary class="ks-text-muted" style="cursor: pointer;">Změny</summary>
+                                            <pre class="ks-log-diff">{{ entry.changes_pretty }}</pre>
+                                        </details>
+                                    {% endif %}
+                                </td>
+                                <td class="has-text-right">
+                                    <a href="{% url 'core:organizer_audit_log_detail' pk=entry.pk %}">Otevřít</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="has-text-centered ks-text-muted py-5">Žádné záznamy neodpovídají filtru.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}

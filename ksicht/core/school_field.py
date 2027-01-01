@@ -5,9 +5,19 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.html import format_html
 
+from .models.accounts import Participant
 from .models.schools import School
 
 OTHER_SCHOOL_VALUE = "--jiná--"
+SCHOOL_COUNTRY_CHOICES = [c for c in Participant.COUNTRY_CHOICES if c[0] != "other"]
+
+
+def validate_other_school_fields(cleaned_data) -> bool:
+    """Return False when OTHER_SCHOOL_VALUE is selected but required alt fields are missing."""
+    if cleaned_data.get("school") != OTHER_SCHOOL_VALUE:
+        return True
+    required = ("school_alt_name", "school_alt_street", "school_alt_zip_code", "school_alt_city")
+    return all((cleaned_data.get(f) or "").strip() for f in required)
 
 
 def _resolve_school_instance(value):
@@ -96,11 +106,7 @@ class SchoolChoiceField(forms.Field):
             return None
         if raw == OTHER_SCHOOL_VALUE:
             return OTHER_SCHOOL_VALUE
-        try:
-            parsed = uuid.UUID(raw)
-        except ValueError:
-            raise ValidationError("Vybraná škola nebyla nalezena.")
-        school = School.objects.filter(pk=parsed).first()
+        school = _resolve_school_instance(raw)
         if school is None:
             raise ValidationError("Vybraná škola nebyla nalezena.")
         return school

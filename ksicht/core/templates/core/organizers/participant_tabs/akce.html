@@ -1,0 +1,45 @@
+        <div id="tab-panel-akce" role="tabpanel" class="js-profile-tab-panel is-hidden" data-tab="akce">
+        <div class="box mb-5">
+            <div class="table-container mb-4 {% if not attendees %}is-hidden{% endif %}" id="events-table-wrap">
+                <table class="table is-fullwidth is-striped is-hoverable is-narrow">
+                    <thead>
+                        <tr>
+                            <th scope="col">Akce</th>
+                            <th scope="col">Termín</th>
+                            <th scope="col">Přihláška</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="events-table-body">
+                        {% for att in attendees %}
+                            <tr data-event-id="{{ att.event.pk }}" data-event-title="{{ att.event.title }}">
+                                <td><a href="{{ att.event.get_absolute_url }}">{{ att.event.title }}</a></td>
+                                <td class="is-tabular-nums">{{ att.event.start_date|date:"d.m.Y" }}–{{ att.event.end_date|date:"d.m.Y" }}</td>
+                                <td class="is-tabular-nums">{{ att.signup_date|date:"d.m.Y H:i" }}</td>
+                                <td class="has-text-right">
+                                    <button type="button" class="button is-small is-danger is-outlined js-stage-event-remove" data-event-id="{{ att.event.pk }}" data-event-title="{{ att.event.title }}">Odebrat</button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if not attendees %}
+                <p class="ks-text-muted mb-3" id="events-empty-note">Účastník není přihlášen na žádnou akci.</p>
+            {% endif %}
+
+            {% if available_events %}
+                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+                    <label for="add-event-select" class="has-text-weight-semibold is-size-7">Přidat na akci:</label>
+                    <div class="select is-small">
+                        <select id="add-event-select">
+                            {% for ev in available_events %}
+                                <option value="{{ ev.pk }}" data-title="{{ ev.title }}" data-dates="{{ ev.start_date|date:'d.m.Y' }}–{{ ev.end_date|date:'d.m.Y' }}">{{ ev.title }} ({{ ev.start_date|date:"d.m.Y" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="button" id="stage-event-add-btn" class="button is-small is-link is-light">Přidat</button>
+                </div>
+            {% endif %}
+        </div>
+        </div>

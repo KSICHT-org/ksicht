@@ -2,29 +2,29 @@
     <p class="menu-label is-size-7 ks-text-muted mb-2">Můj účet</p>
     <ul class="menu-list">
         <li>
-            <a href="{% url 'edit_profile' %}" class="{% if request.resolver_match.url_name == 'edit_profile' %}is-active has-background-link has-text-white has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'edit_profile' %} aria-current="page"{% endif %}>
+            <a href="{% url 'edit_profile' %}" class="{% if request.resolver_match.url_name == 'edit_profile' %}is-active has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'edit_profile' %} aria-current="page"{% endif %}>
                 <i class="fas fa-id-card fa-fw mr-1" aria-hidden="true"></i> Profil
             </a>
         </li>
         {% if user.is_participant %}
         <li>
-            <a href="{% url 'core:my_submissions' %}" class="{% if request.resolver_match.url_name == 'my_submissions' %}is-active has-background-link has-text-white has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'my_submissions' %} aria-current="page"{% endif %}>
+            <a href="{% url 'core:my_submissions' %}" class="{% if request.resolver_match.url_name == 'my_submissions' %}is-active has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'my_submissions' %} aria-current="page"{% endif %}>
                 <i class="fas fa-tasks fa-fw mr-1" aria-hidden="true"></i> Moje řešení
             </a>
         </li>
         <li>
-            <a href="{% url 'core:my_events' %}" class="{% if request.resolver_match.url_name == 'my_events' %}is-active has-background-link has-text-white has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'my_events' %} aria-current="page"{% endif %}>
+            <a href="{% url 'core:my_events' %}" class="{% if request.resolver_match.url_name == 'my_events' %}is-active has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'my_events' %} aria-current="page"{% endif %}>
                 <i class="fas fa-calendar-check fa-fw mr-1" aria-hidden="true"></i> Moje akce
             </a>
         </li>
         {% endif %}
         <li>
-            <a href="{% url 'password_change' %}" class="{% if request.resolver_match.url_name == 'password_change' %}is-active has-background-link has-text-white has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>
+            <a href="{% url 'password_change' %}" class="{% if request.resolver_match.url_name == 'password_change' %}is-active has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'password_change' %} aria-current="page"{% endif %}>
                 <i class="fas fa-key fa-fw mr-1" aria-hidden="true"></i> Změna hesla
             </a>
         </li>
         <li>
-            <a href="{% url 'account_management' %}" class="{% if request.resolver_match.url_name == 'account_management' %}is-active has-background-link has-text-white has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'account_management' %} aria-current="page"{% endif %}>
+            <a href="{% url 'account_management' %}" class="{% if request.resolver_match.url_name == 'account_management' %}is-active has-text-weight-semibold{% endif %}"{% if request.resolver_match.url_name == 'account_management' %} aria-current="page"{% endif %}>
                 <i class="fas fa-user-cog fa-fw mr-1" aria-hidden="true"></i> Správa účtu
             </a>
         </li>

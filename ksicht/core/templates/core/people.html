@@ -38,7 +38,7 @@
                     </div>
 
                     {% if person.url_fb|length > 0 or person.url_ig|length > 0 or person.url_other|length > 0 %}
-                        <div class="card-footer" style="background: var(--ksicht-surface-tint); border-top: 1px solid var(--ksicht-border);">
+                        <div class="card-footer ks-surface-tint ks-border-top">
                             {% if person.url_fb|length > 0 %}
                                 <a class="card-footer-item ks-text-muted people-social-link" title="Facebook" aria-label="{{ person.name }} – Facebook" href="{{ person.url_fb }}"
                                    rel="noreferrer noopener"

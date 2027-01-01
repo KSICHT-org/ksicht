@@ -1,0 +1,155 @@
+            <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3 mb-4">
+                <form method="get" class="is-flex is-align-items-center is-gap-2">
+                    <input type="hidden" name="tab" value="serie">
+                    <label for="rocnik-select" class="has-text-weight-semibold is-size-6">Ročník:</label>
+                    <div class="select is-small">
+                        <select id="rocnik-select" name="rocnik" onchange="this.form.submit()">
+                            {% for g in all_grades %}
+                                <option value="{{ g.pk }}" {% if selected_grade and g.pk == selected_grade.pk %}selected{% endif %}>
+                                    {{ g }}{% if g == current_grade %} (Aktuální){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+                <div class="buttons are-small mb-0">
+                    <button type="button" class="button is-light" onclick="toggleAllSeries(true)">Rozbalit vše</button>
+                    <button type="button" class="button is-light" onclick="toggleAllSeries(false)">Sbalit vše</button>
+                </div>
+            </div>
+
+            {% for entry in series_entries %}
+                {% with series=entry.series %}
+                <div id="series-{{ series.pk }}" class="card mb-4 org-series-card ks-accordion">
+                <div class="ks-accordion__header is-flex-wrap-wrap">
+                    <button type="button" class="ks-accordion__trigger series-toggle-btn" aria-expanded="{% if series.pk == expanded_series_id %}true{% else %}false{% endif %}" aria-controls="org-series-panel-{{ series.pk }}" onclick="toggleSeriesCard(this.closest('.org-series-card'));">
+                        <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                            <span class="title is-5 mb-0">{{ series }}</span>
+                            {% include "core/includes/series_status_badge.html" with series=series %}
+                            <span class="is-size-7 ks-text-muted is-tabular-nums">
+                                Uzávěrka {{ series.submission_deadline | date:"d.m.Y H:i" }} · {{ entry.task_count }} úloh · {{ entry.submission_count }} řešení
+                            </span>
+                        </span>
+                        <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2 px-4 py-2">
+                        {% if entry.task_count > 0 %}
+                            <a href="{% url "core:series_submission_overview" grade_id=selected_grade.pk series_id=series.pk %}" class="button is-small is-link is-light">
+                                <span class="icon is-small"><i class="fas fa-inbox" aria-hidden="true"></i></span>
+                                <span>Odevzdaná řešení</span>
+                            </a>
+                        {% endif %}
+                        {% if perms.core.view_gradeseries and entry.task_count > 0 %}
+                            <a href="{% url "core:series_sticker_assignment_overview" grade_id=selected_grade.pk pk=series.pk %}" class="button is-small is-warning is-light">
+                                <span class="icon is-small"><i class="fas fa-award" aria-hidden="true"></i></span>
+                                <span>Nálepky</span>
+                            </a>
+                        {% endif %}
+                        {% if series.results_published %}
+                            <a href="{% url "core:series_results" grade_id=selected_grade.pk pk=series.pk %}" class="button is-small is-success is-light">
+                                <span class="icon is-small"><i class="fas fa-trophy" aria-hidden="true"></i></span>
+                                <span>Výsledky</span>
+                            </a>
+                        {% endif %}
+
+                        {% if not series.is_upcoming and perms.core.series_task_envelopes_printout or not series.is_upcoming and perms.core.series_solution_envelopes_printout %}
+                            <div class="dropdown is-right org-print-dropdown">
+                                <div class="dropdown-trigger">
+                                    <button type="button" class="button is-small is-light" aria-haspopup="true" aria-expanded="false" onclick="toggleOrgDropdown(this, event)">
+                                        <span class="icon is-small"><i class="fas fa-print" aria-hidden="true"></i></span>
+                                        <span>Obálky</span>
+                                        <span class="icon is-small"><i class="fas fa-angle-down" aria-hidden="true"></i></span>
+                                    </button>
+                                </div>
+                                <div class="dropdown-menu" role="menu">
+                                    <div class="dropdown-content">
+                                        {% if perms.core.series_task_envelopes_printout %}
+                                            <a href="{% url "core:series_task_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="dropdown-item" role="menuitem">
+                                                <span class="icon is-small mr-2"><i class="fas fa-school" aria-hidden="true"></i></span>
+                                                <span>Obálky pro školy</span>
+                                            </a>
+                                        {% endif %}
+                                        {% if perms.core.series_solution_envelopes_printout %}
+                                            <a href="{% url "core:series_active_participants_envelopes_printout" grade_id=selected_grade.pk pk=series.pk %}" class="dropdown-item" role="menuitem">
+                                                <span class="icon is-small mr-2"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+                                                <span>Obálky pro řešitele série</span>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div id="org-series-panel-{{ series.pk }}" class="card-content p-4 {% if series.pk != expanded_series_id %}is-hidden{% endif %}">
+                    {% if entry.tasks %}
+                        <div class="columns is-multiline">
+                            {% for task in entry.tasks %}
+                                <div class="column is-4-desktop is-6-tablet">
+                                    {% include "core/includes/admin_task_card.html" with object=task %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="ks-text-muted is-size-6">Žádné úlohy pro tuto sérii nebyly vytvořeny.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+        {% endfor %}
+
+        {% if perms.core.series_solution_envelopes_printout or perms.core.view_grade %}
+            <hr class="my-5">
+            <h2 class="title is-5 mb-3">Exporty a obálky</h2>
+            <div class="columns is-multiline">
+                {% if perms.core.series_solution_envelopes_printout %}
+                    <div class="column is-4-desktop is-12-tablet">
+                        <div class="card is-shadowless" style="height: 100%;">
+                            <div class="card-content p-4">
+                                <h3 class="title is-6 mb-1">
+                                    <i class="fas fa-envelope has-text-link pr-2" aria-hidden="true"></i>Obálky – všichni přihlášení
+                                </h3>
+                                <p class="is-size-7 ks-text-muted mb-3">PDF s adresami řešitelů ročníku {{ selected_grade }}.</p>
+                                <a href="{% url "core:series_all_participants_envelopes_printout" pk=selected_grade.pk %}" class="button is-link is-light is-small">
+                                    <span class="icon is-small"><i class="fas fa-print" aria-hidden="true"></i></span>
+                                    <span>Stáhnout PDF</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="column is-4-desktop is-12-tablet">
+                        <div class="card is-shadowless" style="height: 100%;">
+                            <div class="card-content p-4">
+                                <h3 class="title is-6 mb-1">
+                                    <i class="fas fa-book has-text-link pr-2" aria-hidden="true"></i>Obálky – jen s brožurou
+                                </h3>
+                                <p class="is-size-7 ks-text-muted mb-3">PDF jen pro řešitele s papírovou brožurou.</p>
+                                <a href="{% url "core:series_all_participants_with_brochure_preference_envelopes_printout" pk=selected_grade.pk %}" class="button is-link is-light is-small">
+                                    <span class="icon is-small"><i class="fas fa-print" aria-hidden="true"></i></span>
+                                    <span>Stáhnout PDF</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                {% if perms.core.view_grade %}
+                    <div class="column is-4-desktop is-12-tablet">
+                        <div class="card is-shadowless" style="height: 100%;">
+                            <div class="card-content p-4">
+                                <h3 class="title is-6 mb-1">
+                                    <i class="fas fa-file-csv has-text-link pr-2" aria-hidden="true"></i>Výsledky ročníku (CSV)
+                                </h3>
+                                <p class="is-size-7 ks-text-muted mb-3">Tabulka bodů a pořadí za ročník {{ selected_grade }}.</p>
+                                <a href="{% url "core:grade_results_export" pk=selected_grade.pk %}" class="button is-link is-light is-small">
+                                    <span class="icon is-small"><i class="fas fa-download" aria-hidden="true"></i></span>
+                                    <span>Stáhnout CSV</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+

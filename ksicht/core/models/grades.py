@@ -7,31 +7,32 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 class GradeManager(models.Manager):
     def get_current(self, current=None):
-        current_date = current or date.today()
+        current_date = current or timezone.localdate()
         return self.filter(
             start_date__lte=current_date, end_date__gte=current_date
         ).first()
 
     def archive(self, current=None):
-        current_date = current or date.today()
+        current_date = current or timezone.localdate()
         return self.filter(end_date__lt=current_date)
 
 
 def default_grade_school_year():
-    current_year = date.today()
+    current_year = timezone.localdate()
     return f"{current_year.year}/{current_year.year + 1}"
 
 
 def default_grade_start():
-    return date(date.today().year, 8, 1)
+    return date(timezone.localdate().year, 8, 1)
 
 
 def default_grade_end():
-    return date(date.today().year + 1, 7, 31)
+    return date(timezone.localdate().year + 1, 7, 31)
 
 
 class Grade(models.Model):
@@ -68,7 +69,7 @@ class Grade(models.Model):
 
     @property
     def is_in_progress(self):
-        return self.start_date <= date.today() <= self.end_date
+        return self.start_date <= timezone.localdate() <= self.end_date
 
     @property
     def has_task_files(self):
@@ -192,7 +193,7 @@ class GradeSeries(models.Model):
     @property
     def is_expected_publish_date_passed(self):
         if self.expected_publish_date:
-            return self.expected_publish_date <= date.today()
+            return self.expected_publish_date <= timezone.localdate()
 
         # fallback for older series where expected_publish_date is not set
         return bool(self.task_file)
@@ -201,7 +202,7 @@ class GradeSeries(models.Model):
     def is_submission_deadline_passed(self):
         if not self.submission_deadline:
             return False
-        return self.submission_deadline <= datetime.now(self.submission_deadline.tzinfo)
+        return self.submission_deadline <= timezone.now()
 
     @property
     def is_evaluating(self):

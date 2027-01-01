@@ -26,7 +26,6 @@ from ...models.submissions import GradeApplication, TaskSolutionSubmission
 from ...school_field import OTHER_SCHOOL_VALUE, normalize_school_data
 from ...sessions import revoke_all_user_sessions
 from ...stickers.limits import get_sticker_display_info, is_assignment_in_series
-from ...stickers.services import grant_stickers_for_series
 from ...utils import delete_storage_files_on_commit, validate_pdf_upload
 from ..base import has_staff_perm
 from ..helpers import serve_protected_pdf
@@ -53,16 +52,6 @@ def _profile_url(participant_pk):
 
 def _get_participant(pk):
     return get_object_or_404(Participant.objects.select_related("user", "school"), pk=pk)
-
-
-def _get_or_error(queryset, error_msg: str, **filters):
-    try:
-        obj = queryset.filter(**filters).first()
-    except (ValidationError, ValueError, TypeError):
-        raise ValueError(error_msg)
-    if obj is None:
-        raise ValueError(error_msg)
-    return obj
 
 
 class OrganizerParticipantDetailView(DetailView):

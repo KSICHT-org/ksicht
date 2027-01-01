@@ -50,7 +50,9 @@
         {% include "includes/announcements.html" %}
 
         {% block navbar %}
-            {% include "includes/navbar.html" %}
+            <header>
+                {% include "includes/navbar.html" %}
+            </header>
         {% endblock %}
 
         {% include "includes/flash_messages.html" %}

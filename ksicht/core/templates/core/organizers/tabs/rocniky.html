@@ -1,0 +1,398 @@
+            <div
+                id="grade-batch-root"
+                data-save-url="{% url 'core:organizer_grade_batch_save' pk=selected_grade.pk %}"
+                data-csrf="{{ csrf_token }}"
+                data-grade-label="{{ selected_grade }}"
+            >
+                <div class="box p-4 mb-4 is-shadowless">
+                    <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3 mb-4">
+                        <form method="get" class="is-flex is-align-items-center is-gap-2">
+                            <input type="hidden" name="tab" value="rocniky">
+                            <label for="rocnik-manage-select" class="has-text-weight-semibold is-size-6">Ročník:</label>
+                            <div class="select is-small">
+                                <select id="rocnik-manage-select" name="rocnik" onchange="this.form.submit()">
+                                    {% for g in all_grades %}
+                                        <option value="{{ g.pk }}" {% if selected_grade and g.pk == selected_grade.pk %}selected{% endif %}>
+                                            {{ g }}{% if g == current_grade %} (Aktuální){% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <span class="is-size-7 ks-text-muted is-tabular-nums">{{ managed_series|length }} / 4 série</span>
+                        </form>
+                        <div class="buttons are-small mb-0">
+                            {% if perms.core.add_gradeseries and can_add_series %}
+                                <a href="{% url 'core:organizer_series_create' %}?grade={{ selected_grade.pk }}" class="button is-link is-light">
+                                    <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                    <span>Nová série</span>
+                                </a>
+                            {% endif %}
+                            {% if perms.core.add_grade %}
+                                <a href="{% url 'core:organizer_grade_create' %}" class="button is-primary">
+                                    <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                    <span>Nový ročník</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="columns is-multiline is-variable is-2 mb-0" id="grade-meta-fields">
+                        <div class="column is-4-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="grade-school-year">Školní rok</label>
+                            <input
+                                id="grade-school-year"
+                                type="text"
+                                class="input is-small js-grade-field"
+                                data-field="school_year"
+                                data-label="Školní rok"
+                                data-initial="{{ selected_grade.school_year }}"
+                                value="{{ selected_grade.school_year }}"
+                                maxlength="50"
+                                {% if not perms.core.change_grade %}readonly{% endif %}
+                            >
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="grade-start-date">Začíná</label>
+                            <input
+                                id="grade-start-date"
+                                type="date"
+                                class="input is-small js-grade-field"
+                                data-field="start_date"
+                                data-label="Začátek ročníku"
+                                data-initial="{{ selected_grade.start_date|date:'Y-m-d' }}"
+                                value="{{ selected_grade.start_date|date:'Y-m-d' }}"
+                                {% if not perms.core.change_grade %}readonly{% endif %}
+                            >
+                        </div>
+                        <div class="column is-narrow-desktop is-6-tablet">
+                            <label class="label is-small mb-1" for="grade-end-date">Končí</label>
+                            <input
+                                id="grade-end-date"
+                                type="date"
+                                class="input is-small js-grade-field"
+                                data-field="end_date"
+                                data-label="Konec ročníku"
+                                data-initial="{{ selected_grade.end_date|date:'Y-m-d' }}"
+                                value="{{ selected_grade.end_date|date:'Y-m-d' }}"
+                                {% if not perms.core.change_grade %}readonly{% endif %}
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                {% for entry in managed_series %}
+                    {% with s=entry.series %}
+                    <div class="card mb-4 org-series-card ks-accordion js-manage-series" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                        <div class="ks-accordion__header is-flex-wrap-wrap">
+                            <button type="button" class="ks-accordion__trigger series-toggle-btn" aria-expanded="{% if s.pk == expanded_manage_series_id %}true{% else %}false{% endif %}" aria-controls="manage-series-panel-{{ s.pk }}" onclick="toggleSeriesCard(this.closest('.org-series-card'));">
+                                <span class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                    <span class="title is-5 mb-0">{{ s }}</span>
+                                    {% include "core/includes/series_status_badge.html" with series=s %}
+                                    <span class="is-size-7 ks-text-muted is-tabular-nums js-series-count" data-series-id="{{ s.pk }}">
+                                        Uzávěrka {{ s.submission_deadline|date:"d.m.Y H:i" }} · <span class="js-series-task-count">{{ entry.task_count }}</span> / 5 úloh
+                                    </span>
+                                </span>
+                                <i class="fas fa-chevron-down ks-accordion__chevron" aria-hidden="true"></i>
+                            </button>
+                            {% if perms.core.delete_gradeseries and entry.submission_count == 0 %}
+                                <div class="px-4 py-2">
+                                    <form method="post" action="{% url 'core:organizer_series_delete' pk=s.pk %}" onsubmit="return confirm('Opravdu trvale smazat sérii „{{ s|escapejs }}“?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="button is-small is-danger is-outlined">
+                                            <span class="icon is-small"><i class="fas fa-trash" aria-hidden="true"></i></span>
+                                            <span>Smazat sérii</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div id="manage-series-panel-{{ s.pk }}" class="card-content p-4 {% if s.pk != expanded_manage_series_id %}is-hidden{% endif %}">
+                            <div class="columns is-multiline is-variable is-2 mb-4">
+                                <div class="column is-narrow-desktop is-6-tablet">
+                                    <label class="label is-small mb-1" for="s-pub-{{ s.pk }}">Předpokládané zveřejnění</label>
+                                    <input
+                                        id="s-pub-{{ s.pk }}"
+                                        type="date"
+                                        class="input is-small js-series-field"
+                                        data-series-id="{{ s.pk }}"
+                                        data-field="expected_publish_date"
+                                        data-label="Zveřejnění"
+                                        data-initial="{{ s.expected_publish_date|date:'Y-m-d'|default:'' }}"
+                                        value="{{ s.expected_publish_date|date:'Y-m-d'|default:'' }}"
+                                        {% if not perms.core.change_gradeseries %}readonly{% endif %}
+                                    >
+                                </div>
+                                <div class="column is-3-desktop is-6-tablet">
+                                    <label class="label is-small mb-1" for="s-dl-{{ s.pk }}">Uzávěrka řešení</label>
+                                    <input
+                                        id="s-dl-{{ s.pk }}"
+                                        type="datetime-local"
+                                        class="input is-small is-tabular-nums js-series-field"
+                                        data-series-id="{{ s.pk }}"
+                                        data-field="submission_deadline"
+                                        data-label="Uzávěrka"
+                                        data-initial="{{ entry.deadline_local }}"
+                                        value="{{ entry.deadline_local }}"
+                                        {% if not perms.core.change_gradeseries %}readonly{% endif %}
+                                    >
+                                </div>
+                                <div class="column is-4-desktop is-6-tablet">
+                                    <span class="label is-small mb-1">Brožurka zadání (PDF)</span>
+                                    <div class="is-flex is-align-items-center is-flex-wrap-wrap is-gap-2">
+                                        {% if s.task_file %}
+                                            <a href="{{ s.task_file.url }}" target="_blank" rel="noopener" class="is-size-7">
+                                                <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Aktuální PDF
+                                            </a>
+                                        {% else %}
+                                            <span class="is-size-7 ks-text-muted">Nenahrána</span>
+                                        {% endif %}
+                                        {% if perms.core.change_gradeseries %}
+                                            <label class="ks-file-pick">
+                                                <input type="file" accept="application/pdf,.pdf" class="is-sr-only js-series-brochure" data-series-id="{{ s.pk }}" aria-label="Nahrát brožuru pro {{ s }}">
+                                                <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                                                <span>{% if s.task_file %}Nahradit PDF{% else %}Nahrát PDF{% endif %}</span>
+                                            </label>
+                                            <span class="is-size-7 ks-text-muted js-brochure-note" data-series-id="{{ s.pk }}"></span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="column is-narrow-desktop is-6-tablet is-flex is-align-items-flex-end">
+                                    <label class="checkbox is-size-7 pb-2">
+                                        <input
+                                            type="checkbox"
+                                            class="js-series-field"
+                                            data-series-id="{{ s.pk }}"
+                                            data-field="results_published"
+                                            data-label="Zveřejněné výsledky"
+                                            data-initial="{% if s.results_published %}1{% else %}0{% endif %}"
+                                            {% if s.results_published %}checked{% endif %}
+                                            {% if not perms.core.change_gradeseries %}disabled{% endif %}
+                                        >
+                                        <span class="ml-1">Výsledky zveřejněny</span>
+                                    </label>
+                                </div>
+                                {% if has_series_errata %}
+                                    <div class="column is-12">
+                                        <label class="label is-small mb-1" for="s-errata-{{ s.pk }}">Errata</label>
+                                        <textarea
+                                            id="s-errata-{{ s.pk }}"
+                                            rows="2"
+                                            class="textarea is-small js-series-field js-autogrow"
+                                            style="min-height: 3.5rem; resize: vertical; overflow-y: hidden;"
+                                            data-series-id="{{ s.pk }}"
+                                            data-field="errata"
+                                            data-label="Errata"
+                                            data-initial="{{ entry.errata_val }}"
+                                            {% if not perms.core.change_gradeseries %}readonly{% endif %}
+                                        >
+{{ entry.errata_val }}</textarea>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {# Attachments #}
+                            <div class="mb-4 p-3 ks-surface-subtle-box">
+                                <p class="is-size-7 has-text-weight-semibold mb-2">
+                                    <i class="fas fa-paperclip mr-1 has-text-link" aria-hidden="true"></i>Přílohy série
+                                </p>
+                                <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2 mb-2 js-attachments-list" data-series-id="{{ s.pk }}">
+                                    {% for att in entry.attachments %}
+                                        <span class="tag is-light is-rounded is-small js-att-item" data-attachment-id="{{ att.pk }}">
+                                            <a href="{{ att.file.url }}" target="_blank" rel="noopener" class="mr-2">{{ att.title }}</a>
+                                            {% if perms.core.change_gradeseries %}
+                                                <button
+                                                    type="button"
+                                                    class="button is-small is-danger is-outlined py-0 px-2 js-att-remove"
+                                                    style="height: 1.35rem;"
+                                                    data-attachment-id="{{ att.pk }}"
+                                                    data-series-label="{{ s }}"
+                                                    data-title="{{ att.title }}"
+                                                    aria-label="Odebrat přílohu {{ att.title }}"
+                                                    aria-pressed="false"
+                                                >
+                                                    <i class="fas fa-times" aria-hidden="true"></i>
+                                                </button>
+                                            {% endif %}
+                                        </span>
+                                    {% empty %}
+                                        <span class="is-size-7 ks-text-muted js-att-empty">Zatím žádné přílohy.</span>
+                                    {% endfor %}
+                                </div>
+                                {% if perms.core.change_gradeseries %}
+                                    <div class="is-flex is-flex-wrap-wrap is-align-items-center is-gap-2">
+                                        <input
+                                            type="text"
+                                            class="input is-small js-att-new-title"
+                                            style="max-width: 16rem;"
+                                            data-series-id="{{ s.pk }}"
+                                            placeholder="Název nové přílohy…"
+                                            aria-label="Název nové přílohy pro {{ s }}"
+                                        >
+                                        <label class="ks-file-pick">
+                                            <input type="file" class="is-sr-only js-att-new-file" data-series-id="{{ s.pk }}" aria-label="Vybrat soubor přílohy pro {{ s }}">
+                                            <i class="fas fa-upload" aria-hidden="true"></i>
+                                            <span class="js-att-new-filename">Vybrat soubor</span>
+                                        </label>
+                                        <button type="button" class="button is-small is-link is-light js-att-add-btn" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                                            <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                                            <span>Přidat přílohu</span>
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {# Task cards (matching "Série a úlohy" grid) #}
+                            <div class="columns is-multiline js-task-cards-grid" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                                {% for t in entry.tasks %}
+                                    <div class="column is-4-desktop is-6-tablet js-task-card-col" data-task-id="{{ t.pk }}" data-series-id="{{ s.pk }}" data-initial-nr="{{ t.nr }}" data-initial-title="{{ t.title }}" data-initial-points="{{ t.points }}" {% if perms.core.change_task %}draggable="true"{% endif %}>
+                                        <div class="card is-flex is-flex-direction-column is-shadowless" style="height: 100%;">
+                                            <div class="card-content p-4 is-flex is-flex-direction-column is-gap-2 is-flex-grow-1">
+                                                <div class="is-flex is-justify-content-space-between is-align-items-center is-gap-2">
+                                                    <div class="is-flex is-align-items-center is-gap-1">
+                                                        {% if perms.core.change_task %}
+                                                            <span class="ks-text-muted mr-1" style="cursor: grab;" title="Přetáhněte pro změnu pořadí" aria-hidden="true">
+                                                                <i class="fas fa-grip-vertical"></i>
+                                                            </span>
+                                                        {% endif %}
+                                                        <span class="tag is-link is-light is-rounded has-text-weight-bold is-tabular-nums js-task-nr-badge">{{ t.nr }}. úloha</span>
+                                                        <input type="hidden" class="js-task-field" data-field="nr" value="{{ t.nr }}">
+                                                        {% if perms.core.change_task %}
+                                                            <button type="button" class="button is-small is-light py-0 px-1 js-task-move-prev" style="height: 1.4rem;" aria-label="Posunout úlohu {{ t.title }} dříve">
+                                                                <i class="fas fa-arrow-left is-size-7" aria-hidden="true"></i>
+                                                            </button>
+                                                            <button type="button" class="button is-small is-light py-0 px-1 js-task-move-next" style="height: 1.4rem;" aria-label="Posunout úlohu {{ t.title }} později">
+                                                                <i class="fas fa-arrow-right is-size-7" aria-hidden="true"></i>
+                                                            </button>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="is-flex is-align-items-center is-gap-1">
+                                                        <span class="tag is-light is-rounded is-small is-tabular-nums" title="Odevzdaná řešení">
+                                                            <i class="fas fa-user-friends mr-1" aria-hidden="true"></i>{{ t.submission_count }}
+                                                        </span>
+                                                        {% if perms.core.delete_task and t.submission_count == 0 %}
+                                                            <button
+                                                                type="button"
+                                                                class="button is-small is-danger is-outlined js-task-delete"
+                                                                data-task-id="{{ t.pk }}"
+                                                                data-series-id="{{ s.pk }}"
+                                                                data-series-label="{{ s }}"
+                                                                data-label="{{ t.nr }}. {{ t.title }}"
+                                                                aria-label="Smazat úlohu {{ t.nr }}. {{ t.title }}"
+                                                                aria-pressed="false"
+                                                            >
+                                                                <i class="fas fa-trash" aria-hidden="true"></i>
+                                                            </button>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label class="label is-small mb-1" for="task-title-{{ t.pk }}">Název úlohy</label>
+                                                    <input
+                                                        id="task-title-{{ t.pk }}"
+                                                        type="text"
+                                                        maxlength="150"
+                                                        class="input is-small js-task-field"
+                                                        data-field="title"
+                                                        value="{{ t.title }}"
+                                                        {% if not perms.core.change_task %}readonly{% endif %}
+                                                    >
+                                                </div>
+
+                                                <div class="mt-auto">
+                                                    <label class="label is-small mb-1" for="task-points-{{ t.pk }}">Max. bodů</label>
+                                                    <input
+                                                        id="task-points-{{ t.pk }}"
+                                                        type="number"
+                                                        min="1"
+                                                        class="input is-small is-tabular-nums js-task-field"
+                                                        data-field="points"
+                                                        value="{{ t.points }}"
+                                                        style="max-width: 6.5rem;"
+                                                        {% if not perms.core.change_task or t.submission_count > 0 %}disabled{% endif %}
+                                                    >
+                                                    {% if t.submission_count > 0 %}
+                                                        <p class="help is-size-7 mb-0">Nelze měnit (odevzdáno)</p>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+
+                                {% if perms.core.add_task %}
+                                    <div class="column is-4-desktop is-6-tablet js-add-task-slot {% if not entry.can_add_task %}is-hidden{% endif %}" data-series-id="{{ s.pk }}" data-series-label="{{ s }}">
+                                        <button
+                                            type="button"
+                                            class="js-add-task-btn is-flex is-flex-direction-column is-align-items-center is-justify-content-center p-4"
+                                            class="ks-dashed-dropzone"
+                                            style="width: 100%; height: 100%; min-height: 11rem; background: transparent; color: var(--ksicht-text-primary); cursor: pointer;"
+                                        >
+                                            <span class="icon is-medium has-text-link mb-1"><i class="fas fa-plus fa-lg" aria-hidden="true"></i></span>
+                                            <span class="has-text-weight-semibold">Přidat úlohu</span>
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                {% empty %}
+                    <div class="ks-empty-state">
+                        <p class="mb-0">Tento ročník zatím nemá žádné série.</p>
+                    </div>
+                {% endfor %}
+
+                <template id="new-task-card-template">
+                    <div class="column is-4-desktop is-6-tablet js-task-card-col" draggable="true">
+                        <div class="card is-flex is-flex-direction-column is-shadowless" style="height: 100%; border-color: var(--bulma-link);">
+                            <div class="card-content p-4 is-flex is-flex-direction-column is-gap-2 is-flex-grow-1">
+                                <div class="is-flex is-justify-content-space-between is-align-items-center is-gap-2">
+                                    <div class="is-flex is-align-items-center is-gap-1">
+                                        <span class="ks-text-muted mr-1" style="cursor: grab;" title="Přetáhněte pro změnu pořadí" aria-hidden="true">
+                                            <i class="fas fa-grip-vertical"></i>
+                                        </span>
+                                        <span class="tag is-link is-light is-rounded has-text-weight-bold is-tabular-nums js-task-nr-badge"></span>
+                                        <input type="hidden" class="js-task-field" data-field="nr">
+                                        <button type="button" class="button is-small is-light py-0 px-1 js-task-move-prev" style="height: 1.4rem;" aria-label="Posunout novou úlohu dříve">
+                                            <i class="fas fa-arrow-left is-size-7" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="button is-small is-light py-0 px-1 js-task-move-next" style="height: 1.4rem;" aria-label="Posunout novou úlohu později">
+                                            <i class="fas fa-arrow-right is-size-7" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <button type="button" class="button is-small is-light js-new-task-cancel" aria-label="Odebrat rozpracovanou úlohu">
+                                        <i class="fas fa-times" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div>
+                                    <label class="label is-small mb-1 js-new-task-title-label">Název úlohy</label>
+                                    <input type="text" maxlength="150" class="input is-small js-task-field js-new-task-title" data-field="title">
+                                </div>
+                                <div class="mt-auto">
+                                    <label class="label is-small mb-1 js-new-task-points-label">Max. bodů</label>
+                                    <input type="number" min="1" value="10" class="input is-small is-tabular-nums js-task-field js-new-task-points" data-field="points" style="max-width: 6.5rem;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                {# Sticky batch save bar #}
+                <div id="grade-sticky-bar" class="ks-sticky-bar is-hidden" role="region" aria-label="Neuložené změny ročníku">
+                    <div class="ks-sticky-bar__inner">
+                        <div>
+                            <strong id="grade-staged-count" class="is-size-7 is-tabular-nums" role="status" aria-live="polite">Neuložené změny: 0</strong>
+                            <p id="grade-save-error" class="help is-danger mb-0 is-hidden" role="alert"></p>
+                        </div>
+                        <div class="ks-sticky-bar__actions">
+                            <button type="button" id="grade-discard-btn" class="button is-small is-light">Zrušit změny</button>
+                            <button type="button" id="grade-save-btn" class="button is-small is-primary">
+                                <span class="icon is-small"><i class="fas fa-save" aria-hidden="true"></i></span>
+                                <span>Uložit změny</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>

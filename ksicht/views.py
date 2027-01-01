@@ -203,7 +203,6 @@ class AccountSessionRevokeView(View):
                     "UserSession",
                     str(user),
                     "Odhlášena aktivní relace uživatele.",
-                    target_id=session_key[:16],
                     subject_participant=participant,
                 )
             elif session_key == current_key:

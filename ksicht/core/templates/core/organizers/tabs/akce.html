@@ -1,0 +1,76 @@
+            <div class="box p-4 mb-4 is-shadowless">
+                <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap is-gap-3">
+                    <form method="get" class="is-flex is-align-items-center is-gap-2" style="flex: 1 1 240px;">
+                        <input type="hidden" name="rocnik" value="{{ selected_grade.pk }}">
+                        <input type="hidden" name="tab" value="akce">
+                        <div class="control has-icons-left" style="max-width: 22rem; width: 100%;">
+                            <input type="search" name="q" value="{{ list_query }}" class="input is-small" placeholder="Hledat akci nebo místo…" aria-label="Hledat akci">
+                            <span class="icon is-small is-left"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <button type="submit" class="button is-small is-link">Hledat</button>
+                    </form>
+                    {% if perms.core.add_event %}
+                        <a href="{% url 'core:organizer_event_create' %}" class="button is-small is-primary">
+                            <span class="icon is-small"><i class="fas fa-plus" aria-hidden="true"></i></span>
+                            <span>Nová akce</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable is-tabular-nums">
+                    <thead>
+                        <tr>
+                            <th scope="col">Akce</th>
+                            <th scope="col">Termín</th>
+                            <th scope="col">Místo</th>
+                            <th scope="col">Obsazenost</th>
+                            <th scope="col">Stav</th>
+                            <th scope="col" class="has-text-right">Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in page_obj %}
+                            <tr>
+                                <td><a href="{{ ev.get_absolute_url }}" class="has-text-weight-semibold">{{ ev.title }}</a></td>
+                                <td>{{ ev.start_date|date:"d.m.Y" }}–{{ ev.end_date|date:"d.m.Y" }}</td>
+                                <td>{{ ev.place|default:"–" }}</td>
+                                <td>{{ ev.attendee_count }}{% if ev.capacity %} / {{ ev.capacity }}{% endif %}</td>
+                                <td>
+                                    <div class="is-flex is-flex-wrap-wrap is-gap-1">
+                                        {% if ev.is_public %}
+                                            <span class="tag is-success is-light is-small is-rounded">Veřejná</span>
+                                        {% else %}
+                                            <span class="tag is-warning is-light is-small is-rounded">Neveřejná</span>
+                                        {% endif %}
+                                        {% if ev.enlistment_enabled %}
+                                            <span class="tag is-link is-light is-small is-rounded">Přihlašování otevřeno</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="has-text-right">
+                                    <div class="buttons are-small is-justify-content-flex-end mb-0">
+                                        {% if perms.core.export_event_attendees %}
+                                            <a href="{{ ev.get_export_url }}" class="button is-light">CSV</a>
+                                        {% endif %}
+                                        {% if perms.core.change_event or perms.core.export_event_attendees or perms.core.send_email %}
+                                            <a href="{% url 'core:organizer_event_email' pk=ev.pk %}" class="button is-light">
+                                                <span class="icon is-small"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+                                                <span>E-mail</span>
+                                            </a>
+                                        {% endif %}
+                                        {% if perms.core.change_event %}
+                                            <a href="{% url 'core:organizer_event_edit' pk=ev.pk %}" class="button is-link is-light">Upravit</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="has-text-centered ks-text-muted py-5">Žádné akce nenalezeny.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" %}

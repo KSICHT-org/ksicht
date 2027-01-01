@@ -1,0 +1,50 @@
+        <div id="tab-panel-ucet" role="tabpanel" class="js-profile-tab-panel is-hidden" data-tab="ucet">
+        <div class="box mb-5">
+            <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--ksicht-border);">
+                <p class="has-text-weight-semibold mb-3">Úprava profilu a e-mailu</p>
+                <div id="account-profile-fields">
+                    <div class="columns is-multiline">
+                        {% for field in account_form %}
+                            <div
+                                class="column {% if field.name == 'email' or field.name == 'school' or field.name == 'street' or field.name == 'school_alt_name' or field.name == 'school_alt_street' %}is-6-desktop{% else %}is-4-desktop{% endif %} is-12-tablet {% if field.name|slice:':11' == 'school_alt_' %}js-school-alt-field{% if participant.school_id or not participant.school_alt_name %} is-hidden{% endif %}{% endif %}"
+                            >
+                                {% if field.field.widget.input_type == 'checkbox' %}
+                                    <label class="checkbox mt-5">
+                                        {{ field }}
+                                        <span>{{ field.label }}</span>
+                                    </label>
+                                {% else %}
+                                    <div class="field">
+                                        <label class="label is-small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                        <div class="control">
+                                            {% if field.field.widget.input_type == 'select' %}
+                                                <div class="select is-small is-fullwidth">{{ field }}</div>
+                                            {% else %}
+                                                {{ field }}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="is-flex is-flex-wrap-wrap is-gap-3">
+                <form method="post" action="{% url 'core:organizer_participant_account' pk=participant.pk %}" onsubmit="return confirm('{% if target_user.is_active %}Opravdu deaktivovat účet?{% else %}Opravdu aktivovat účet?{% endif %}');">
+                    {% csrf_token %}
+                    <input type="hidden" name="operation" value="toggle_active">
+                    <button type="submit" class="button is-small {% if target_user.is_active %}is-danger{% else %}is-success{% endif %} is-outlined">
+                        {% if target_user.is_active %}Deaktivovat účet{% else %}Aktivovat účet{% endif %}
+                    </button>
+                </form>
+
+                <form method="post" action="{% url 'core:organizer_participant_account' pk=participant.pk %}" onsubmit="return confirm('Odeslat odkaz pro reset hesla na {{ target_user.email|escapejs }}?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="operation" value="password_reset">
+                    <button type="submit" class="button is-small is-link is-outlined">Odeslat odkaz pro reset hesla</button>
+                </form>
+            </div>
+        </div>
+        </div>

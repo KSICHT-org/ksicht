@@ -222,47 +222,62 @@ def get_similar_school_groups(
                 }
             )
 
+    def _cluster_by_city(entries_by_city, matches_fn):
+        found = []
+        for _, entries in sorted(entries_by_city.items()):
+            if len(entries) < 2:
+                continue
+            used = set()
+            for i, e1 in enumerate(entries):
+                if i in used:
+                    continue
+                group = [e1]
+                for j in range(i + 1, len(entries)):
+                    if j in used:
+                        continue
+                    e2 = entries[j]
+                    if matches_fn(e1, e2):
+                        group.append(e2)
+                        used.add(j)
+                if len(group) > 1:
+                    used.add(i)
+                    found.append(group)
+        return found
+
     # 2. Existing DB schools in the same city base with very similar names (precompute norms once).
     by_city: dict[str, list[tuple[School, str, str]]] = defaultdict(list)
     for s in schools:
         by_city[_city_base(s.city)].append(
             (s, normalize_search_text(s.label), _core_name(s.label))
         )
-    for _, city_entries in sorted(by_city.items()):
-        if len(city_entries) < 2:
+    for raw_group in _cluster_by_city(
+        by_city,
+        lambda a, b: a[0].country == b[0].country
+        and (
+            _similarity(a[1], b[1]) >= 0.86
+            or (a[2] and b[2] and len(a[2]) >= 5 and _similarity(a[2], b[2]) >= 0.88)
+        ),
+    ):
+        group = [entry[0] for entry in raw_group]
+        ids = frozenset(str(s.pk) for s in group)
+        if ids in seen_sets:
             continue
-        used = set()
-        for i, (s1, n1, c1) in enumerate(city_entries):
-            if s1.pk in used:
-                continue
-            group = [s1]
-            for s2, n2, c2 in city_entries[i + 1 :]:
-                if s2.pk in used or s1.country != s2.country:
-                    continue
-                if _similarity(n1, n2) >= 0.86 or (
-                    c1 and c2 and len(c1) >= 5 and _similarity(c1, c2) >= 0.88
-                ):
-                    group.append(s2)
-                    used.add(s2.pk)
-            if len(group) > 1:
-                ids = frozenset(str(s.pk) for s in group)
-                if ids not in seen_sets:
-                    seen_sets.add(ids)
-                    used.add(s1.pk)
-                    ckey = _make_cluster_key("db", list(ids))
-                    if ckey in ignored_keys:
-                        continue
-                    clusters.append(
-                        {
-                            "cluster_key": ckey,
-                            "label": f"Podobný název ({s1.city}): " + " / ".join(s.label for s in group[:3]),
-                            "reason": f"Podobný název ({s1.city})",
-                            "schools": group,
-                            "school_ids_param": ",".join(str(s.pk) for s in group),
-                            "pending": [],
-                            "pending_items": [],
-                        }
-                    )
+        seen_sets.add(ids)
+        ckey = _make_cluster_key("db", list(ids))
+        if ckey in ignored_keys:
+            continue
+        city = group[0].city
+        clusters.append(
+            {
+                "cluster_key": ckey,
+                "label": f"Podobný název ({city}): " + " / ".join(s.label for s in group[:3]),
+                "reason": f"Podobný název ({city})",
+                "schools": group,
+                "school_ids_param": ",".join(str(s.pk) for s in group),
+                "pending": [],
+                "pending_items": [],
+            }
+        )
 
     # 3. Similar pending user-entered schools in the same city base (precompute core names once).
     if pending_groups is None:
@@ -270,40 +285,28 @@ def get_similar_school_groups(
     pend_by_city: dict[str, list[tuple[dict, str]]] = defaultdict(list)
     for pg in pending_groups:
         pend_by_city[_city_base(pg["city"])].append((pg, _core_name(pg["name"])))
-    for _, p_entries in sorted(pend_by_city.items()):
-        if len(p_entries) < 2:
+    for raw_cluster in _cluster_by_city(
+        pend_by_city,
+        lambda a, b: _similarity(a[0]["norm_name"], b[0]["norm_name"]) >= 0.78
+        or (a[1] and b[1] and len(a[1]) >= 4 and _similarity(a[1], b[1]) >= 0.82),
+    ):
+        cluster = [entry[0] for entry in raw_cluster]
+        tokens = [encode_variant_item(g["norm_city"], g["norm_name"]) for g in cluster]
+        ckey = _make_cluster_key("pending", tokens)
+        if ckey in ignored_keys:
             continue
-        used_idx = set()
-        for i, (g1, c1) in enumerate(p_entries):
-            if i in used_idx:
-                continue
-            cluster = [g1]
-            for j in range(i + 1, len(p_entries)):
-                if j in used_idx:
-                    continue
-                g2, c2 = p_entries[j]
-                if _similarity(g1["norm_name"], g2["norm_name"]) >= 0.78 or (
-                    c1 and c2 and len(c1) >= 4 and _similarity(c1, c2) >= 0.82
-                ):
-                    cluster.append(g2)
-                    used_idx.add(j)
-            if len(cluster) > 1:
-                used_idx.add(i)
-                tokens = [encode_variant_item(g["norm_city"], g["norm_name"]) for g in cluster]
-                ckey = _make_cluster_key("pending", tokens)
-                if ckey in ignored_keys:
-                    continue
-                clusters.append(
-                    {
-                        "cluster_key": ckey,
-                        "label": f"Podobné ruční záznamy ({g1['city'] or 'bez obce'}): "
-                        + " / ".join(g["name"] for g in cluster[:3]),
-                        "reason": f"Podobné ruční záznamy ({g1['city'] or 'bez obce'})",
-                        "schools": [],
-                        "school_ids_param": "",
-                        "pending": cluster,
-                        "pending_items": tokens,
-                    }
-                )
+        city = cluster[0]["city"] or "bez obce"
+        clusters.append(
+            {
+                "cluster_key": ckey,
+                "label": f"Podobné ruční záznamy ({city}): "
+                + " / ".join(g["name"] for g in cluster[:3]),
+                "reason": f"Podobné ruční záznamy ({city})",
+                "schools": [],
+                "school_ids_param": "",
+                "pending": cluster,
+                "pending_items": tokens,
+            }
+        )
 
     return clusters
