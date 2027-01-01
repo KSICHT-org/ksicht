@@ -5,9 +5,8 @@
     "main": "index.js",
     "dependencies": {
         "@fontsource/inter": "^5.3.2",
-        "@vizuaalog/bulmajs": "^0.12.2",
         "bulma": "^1.0.4",
-        "core-js": "^3.52.0",
+        "vue": "^3.5.48",
         "webpack-bundle-tracker": "^3.2.4"
     },
     "devDependencies": {
@@ -23,6 +22,7 @@
         "sass-loader": "^17.2.0",
         "serialize-javascript": "^7.1.5",
         "terser-webpack-plugin": "^5.6.1",
+        "vue-loader": "^17.4.2",
         "webpack": "^5.114.1",
         "webpack-cli": "^7.3.3"
     },
@@ -42,10 +42,10 @@
     "homepage": "https://github.com/ksicht-org/ksicht/#readme",
     "overrides": {
         "serialize-javascript": "^7.1.5",
-        "css-what": "^8.1.0"
+        "css-what": "^8.1.0",
+        "domutils": "^4.1.0"
     },
     "allowScripts": {
-        "@parcel/watcher@2.6.0": true,
-        "core-js@3.52.0": true
+        "@parcel/watcher@2.6.0": true
     }
 }
