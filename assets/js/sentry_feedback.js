@@ -17,6 +17,12 @@ const FEEDBACK_MODES = {
         messagePlaceholder: 'Popiš prosím, co se děje při pokusu o přihlášení.',
         tags: { context: 'failed_login' },
     },
+    activation: {
+        isEmailRequired: true,
+        formTitle: 'Problém s aktivací účtu',
+        messagePlaceholder: 'Popiš prosím, co se stalo při aktivaci účtu.',
+        tags: { context: 'activation_failed' },
+    },
 };
 
 function getColorScheme() {

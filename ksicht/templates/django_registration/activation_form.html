@@ -16,6 +16,16 @@
                 <div class="message-body is-size-6">
                     <i class="fas fa-exclamation-triangle pr-2" aria-hidden="true"></i>
                     Uživatel nebyl nalezen. Pro více informací nám napiš na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
+                    {% if sentry_dsn %}
+                    <div class="mt-3">
+                        <button
+                            type="button"
+                            class="button is-small is-warning"
+                            data-sentry-activation-feedback
+                            data-sentry-dsn="{{ sentry_dsn }}"
+                        >Nahlásit problém s aktivací</button>
+                    </div>
+                    {% endif %}
                 </div>
             </article>
         {% endif %}
@@ -26,6 +36,16 @@
             <div class="message-body is-size-6">
                 <i class="fas fa-times-circle pr-2 has-text-danger" aria-hidden="true"></i>
                 Aktivační klíč je neplatný. Pro více informací nám napiš na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
+                {% if sentry_dsn %}
+                <div class="mt-3">
+                    <button
+                        type="button"
+                        class="button is-small is-warning"
+                        data-sentry-activation-feedback
+                        data-sentry-dsn="{{ sentry_dsn }}"
+                    >Nahlásit problém s aktivací</button>
+                </div>
+                {% endif %}
             </div>
         </article>
     {% endif %}

@@ -9,6 +9,16 @@
         Odkaz mohl vypršet nebo byl použit už dříve. Zkus se přihlásit, případně se ozvi organizátorům na <a href="mailto:ksicht@natur.cuni.cz" class="has-text-weight-bold">ksicht@natur.cuni.cz</a>.
     </div>
 </article>
+{% if sentry_dsn %}
+<div class="mt-4">
+    <button
+        type="button"
+        class="button is-warning"
+        data-sentry-activation-feedback
+        data-sentry-dsn="{{ sentry_dsn }}"
+    >Nahlásit problém s aktivací</button>
+</div>
+{% endif %}
 <p class="has-text-centered mt-4">
     <a href="{% url 'login' %}">Přihlášení</a> &nbsp;·&nbsp;
     <a href="{% url 'django_registration_register' %}">Registrace</a> &nbsp;·&nbsp;

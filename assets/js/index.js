@@ -287,6 +287,7 @@ function bindLazySentryTrigger(selector, handler) {
 function initSentryFeedback() {
     bindLazySentryTrigger('[data-sentry-feedback]', (mod, btn) => mod.openFeedbackForm(btn, 'general'));
     bindLazySentryTrigger('[data-sentry-login-feedback]', (mod, btn) => mod.openFeedbackForm(btn, 'login'));
+    bindLazySentryTrigger('[data-sentry-activation-feedback]', (mod, btn) => mod.openFeedbackForm(btn, 'activation'));
     bindLazySentryTrigger('[data-sentry-report-dialog]', (mod, btn) => mod.openReportDialog(btn));
 }
 
