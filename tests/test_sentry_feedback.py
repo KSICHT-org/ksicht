@@ -145,3 +145,40 @@ def test_global_info_context_processor_exposes_sentry_dsn(settings):
 
     settings.SENTRY_DSN = None
     assert global_info(request)["sentry_dsn"] == ""
+
+
+def test_activation_failed_template_shows_feedback_button_with_dsn(settings):
+    from django.template.loader import render_to_string
+
+    settings.SENTRY_DSN = TEST_DSN
+    html_with_dsn = render_to_string(
+        "django_registration/activation_failed.html",
+        {"sentry_dsn": TEST_DSN, "siteinfo": {"name": "KSICHT", "description": "", "keywords": ()}},
+    )
+    assert "data-sentry-activation-feedback" in html_with_dsn
+    assert "Nahlásit problém s aktivací" in html_with_dsn
+    assert TEST_DSN in html_with_dsn
+    assert "ksicht@natur.cuni.cz" in html_with_dsn
+
+    html_no_dsn = render_to_string(
+        "django_registration/activation_failed.html",
+        {"sentry_dsn": "", "siteinfo": {"name": "KSICHT", "description": "", "keywords": ()}},
+    )
+    assert "data-sentry-activation-feedback" not in html_no_dsn
+
+
+def test_activation_invalid_key_shows_feedback_button(client: Client, settings):
+    settings.SENTRY_DSN = TEST_DSN
+    url = reverse("django_registration_activate")
+
+    res = client.post(url, {"activation_key": "not-a-valid-key"})
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert "Aktivační klíč je neplatný" in html
+    assert "data-sentry-activation-feedback" in html
+    assert "Nahlásit problém s aktivací" in html
+
+    settings.SENTRY_DSN = None
+    res_no_dsn = client.post(url, {"activation_key": "not-a-valid-key"})
+    assert res_no_dsn.status_code == 200
+    assert "data-sentry-activation-feedback" not in res_no_dsn.content.decode("utf-8")
