@@ -7,6 +7,21 @@
 <div class="box p-5" data-submit-once>
   {% crispy form %}
 </div>
+{% if show_login_feedback and sentry_dsn %}
+<div class="notification is-warning is-light mt-4">
+  <p class="mb-3"><strong>Nedaří se ti přihlásit?</strong> Zkus nejprve obnovit heslo, nebo nám dej vědět a rádi pomůžeme.</p>
+  <div class="buttons mb-0">
+    <a href="{% url "password_reset" %}" class="button is-small is-warning">Obnovit heslo</a>
+    <button
+      type="button"
+      class="button is-small is-light"
+      data-sentry-login-feedback
+      data-sentry-dsn="{{ sentry_dsn }}"
+      data-sentry-failed-attempts="{{ failed_login_count }}"
+    >Nahlásit problém s přihlášením</button>
+  </div>
+</div>
+{% endif %}
 <p class="has-text-centered mt-4">
   <a href="{% url "django_registration_register" %}">Registrace</a> &nbsp;·&nbsp;
   <a href="{% url "password_reset" %}">Zapomenuté heslo</a> &nbsp;·&nbsp;

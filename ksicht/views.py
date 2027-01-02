@@ -14,7 +14,7 @@ from django.http import (
     HttpResponsePermanentRedirect,
     HttpResponseRedirect,
 )
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -22,6 +22,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_protect
 from django.views.generic import FormView, UpdateView
 import pydash as py_
+import sentry_sdk
 from django_registration.backends.activation.views import ActivationView
 
 from . import forms
@@ -30,6 +31,40 @@ from .core.models.accounts import UserSession
 from .core.models.audit import ActionLog
 from .core.school_field import OTHER_SCHOOL_VALUE
 from .core.sessions import revoke_all_user_sessions, revoke_user_session
+
+
+FAILED_LOGIN_SESSION_KEY = "failed_login_count"
+FAILED_LOGIN_FEEDBACK_THRESHOLD = 3
+
+
+class KsichtLoginView(auth_views.LoginView):
+    def form_valid(self, form):
+        self.request.session.pop(FAILED_LOGIN_SESSION_KEY, None)
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        count = int(self.request.session.get(FAILED_LOGIN_SESSION_KEY, 0)) + 1
+        self.request.session[FAILED_LOGIN_SESSION_KEY] = count
+        return super().form_invalid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        count = int(self.request.session.get(FAILED_LOGIN_SESSION_KEY, 0))
+        context["failed_login_count"] = count
+        context["show_login_feedback"] = count >= FAILED_LOGIN_FEEDBACK_THRESHOLD
+        return context
+
+
+def custom_server_error(request, *args, **kwargs):
+    return render(
+        request,
+        "500.html",
+        {
+            "sentry_event_id": sentry_sdk.last_event_id(),
+            "sentry_dsn": getattr(settings, "SENTRY_DSN", None) or "",
+        },
+        status=500,
+    )
 
 
 class UserProfileEditView(UpdateView):

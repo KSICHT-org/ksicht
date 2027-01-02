@@ -50,7 +50,7 @@ urlpatterns = (
         ),
         path(
             "ucet/prihlaseni/",
-            auth_views.LoginView.as_view(
+            views.KsichtLoginView.as_view(
                 template_name="registration/login.html",
                 form_class=forms.KsichtAuthenticationForm,
             ),
@@ -162,3 +162,6 @@ if settings.DEBUG_TOOLBAR:
     urlpatterns = [
         path("__debug__/", include(debug_toolbar.urls)),
     ] + urlpatterns
+
+
+handler500 = "ksicht.views.custom_server_error"

@@ -5,6 +5,7 @@
     "main": "index.js",
     "dependencies": {
         "@fontsource/inter": "^5.3.2",
+        "@sentry/browser": "^11.30.0",
         "bulma": "^1.0.4",
         "vue": "^3.5.48",
         "webpack-bundle-tracker": "^3.2.4"
