@@ -2,9 +2,40 @@ import * as Sentry from '@sentry/browser';
 
 let initializedDsn = null;
 let feedbackInstance = null;
+let themeObserverStarted = false;
+
+const FEEDBACK_MODES = {
+    general: {
+        isEmailRequired: false,
+        formTitle: 'Nahlásit problém',
+        messagePlaceholder: 'Co se stalo a co jsi očekával(a)?',
+        tags: {},
+    },
+    login: {
+        isEmailRequired: true,
+        formTitle: 'Problém s přihlášením',
+        messagePlaceholder: 'Popiš prosím, co se děje při pokusu o přihlášení.',
+        tags: { context: 'failed_login' },
+    },
+};
 
 function getColorScheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+function ensureThemeObserver() {
+    if (themeObserverStarted || typeof MutationObserver === 'undefined') return;
+    themeObserverStarted = true;
+
+    const observer = new MutationObserver(() => {
+        if (feedbackInstance) {
+            feedbackInstance.setTheme(getColorScheme());
+        }
+    });
+    observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+    });
 }
 
 function ensureSentryInitialized(dsn) {
@@ -20,7 +51,7 @@ function ensureSentryInitialized(dsn) {
     });
 }
 
-function getOrCreateFeedbackIntegration(options) {
+function getOrCreateFeedbackIntegration() {
     if (feedbackInstance) {
         return feedbackInstance;
     }
@@ -28,77 +59,71 @@ function getOrCreateFeedbackIntegration(options) {
     feedbackInstance = Sentry.feedbackIntegration({
         autoInject: false,
         enableScreenshot: false,
-        showBranding: false,
         colorScheme: getColorScheme(),
         showName: true,
         showEmail: true,
         isNameRequired: false,
-        isEmailRequired: options.isEmailRequired,
-        formTitle: options.formTitle,
         nameLabel: 'Jméno',
         namePlaceholder: 'Tvoje jméno',
         emailLabel: 'E-mail pro odpověď',
         emailPlaceholder: 'jmeno@example.com',
         messageLabel: 'Popis problému',
-        messagePlaceholder: options.messagePlaceholder,
         submitButtonLabel: 'Odeslat hlášení',
         cancelButtonLabel: 'Zrušit',
         successMessageText: 'Děkujeme! Zpráva byla odeslána.',
         isRequiredLabel: '(povinné)',
     });
     Sentry.addIntegration(feedbackInstance);
+    ensureThemeObserver();
     return feedbackInstance;
 }
 
-function applyUserContext(triggerEl) {
+function readUserContext(triggerEl) {
     const isHijacked = triggerEl.getAttribute('data-sentry-hijacked') === 'true';
     if (isHijacked) {
-        Sentry.setUser(null);
-        Sentry.setTag('hijacked', 'true');
-        return;
+        return { isHijacked: true, user: null };
     }
 
-    const name = triggerEl.getAttribute('data-sentry-user-name') || '';
-    const email = triggerEl.getAttribute('data-sentry-user-email') || '';
-    if (name || email) {
-        Sentry.setUser({ name: name || undefined, email: email || undefined });
+    const name = triggerEl.getAttribute('data-sentry-user-name') || undefined;
+    const email = triggerEl.getAttribute('data-sentry-user-email') || undefined;
+    return {
+        isHijacked: false,
+        user: name || email ? { name, email } : null,
+    };
+}
+
+function applyUserContext(userContext) {
+    Sentry.setUser(userContext.user);
+    if (userContext.isHijacked) {
+        Sentry.setTag('hijacked', 'true');
     } else {
-        Sentry.setUser(null);
+        Sentry.setTag('hijacked', undefined);
     }
 }
 
-export async function openFeedbackForm(triggerEl, mode) {
+export async function openFeedbackForm(triggerEl, mode = 'general') {
     const dsn = triggerEl.getAttribute('data-sentry-dsn');
     if (!dsn) return;
 
+    const config = FEEDBACK_MODES[mode] || FEEDBACK_MODES.general;
+    const userContext = readUserContext(triggerEl);
+
     ensureSentryInitialized(dsn);
-    applyUserContext(triggerEl);
+    applyUserContext(userContext);
 
-    const isLoginMode = mode === 'login';
-    if (isLoginMode) {
-        Sentry.setTag('context', 'failed_login');
-        const attempts = triggerEl.getAttribute('data-sentry-failed-attempts');
-        if (attempts) {
-            Sentry.setTag('failed_login_attempts', attempts);
-        }
-    } else {
-        Sentry.setTag('context', 'user_report');
-    }
+    const feedback = getOrCreateFeedbackIntegration();
+    feedback.setTheme(getColorScheme());
 
-    const feedback = getOrCreateFeedbackIntegration({
-        isEmailRequired: isLoginMode,
-        formTitle: isLoginMode ? 'Problém s přihlášením' : 'Nahlásit problém',
-        messagePlaceholder: isLoginMode
-            ? 'Popiš prosím, co se děje při pokusu o přihlášení.'
-            : 'Co se stalo a co jsi očekával(a)?',
-    });
-
-    if (typeof feedback.setTheme === 'function') {
-        feedback.setTheme(getColorScheme());
-    }
+    const tags = {
+        ...config.tags,
+        ...(userContext.isHijacked ? { hijacked: 'true' } : {}),
+    };
 
     const form = await feedback.createForm({
-        tags: isLoginMode ? { context: 'failed_login' } : { context: 'user_report' },
+        isEmailRequired: config.isEmailRequired,
+        formTitle: config.formTitle,
+        messagePlaceholder: config.messagePlaceholder,
+        tags,
     });
     form.appendToDom();
     form.open();
@@ -109,21 +134,14 @@ export function openReportDialog(triggerEl) {
     const eventId = triggerEl.getAttribute('data-sentry-event-id');
     if (!dsn || !eventId) return;
 
+    const userContext = readUserContext(triggerEl);
     ensureSentryInitialized(dsn);
-    applyUserContext(triggerEl);
-
-    const isHijacked = triggerEl.getAttribute('data-sentry-hijacked') === 'true';
-    const user = isHijacked
-        ? undefined
-        : {
-              name: triggerEl.getAttribute('data-sentry-user-name') || undefined,
-              email: triggerEl.getAttribute('data-sentry-user-email') || undefined,
-          };
+    applyUserContext(userContext);
 
     Sentry.showReportDialog({
         eventId,
         lang: 'cs',
-        user,
+        user: userContext.user || undefined,
         title: 'Něco se pokazilo',
         subtitle: 'Pomoz nám chybu rychleji opravit.',
         subtitle2: 'Popiš prosím, co jsi před chybou dělal(a).',

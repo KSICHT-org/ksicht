@@ -133,3 +133,15 @@ def test_login_failed_callout_hidden_when_sentry_dsn_unset(client: Client, setti
 
     html = res.content.decode("utf-8")
     assert "data-sentry-login-feedback" not in html
+
+
+def test_global_info_context_processor_exposes_sentry_dsn(settings):
+    from ksicht.context_processors import global_info
+
+    request = RequestFactory().get("/")
+
+    settings.SENTRY_DSN = TEST_DSN
+    assert global_info(request)["sentry_dsn"] == TEST_DSN
+
+    settings.SENTRY_DSN = None
+    assert global_info(request)["sentry_dsn"] == ""
