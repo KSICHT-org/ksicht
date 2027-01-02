@@ -274,30 +274,20 @@ function initSubmitOnce() {
     });
 }
 
+function bindLazySentryTrigger(selector, handler) {
+    document.querySelectorAll(selector).forEach((btn) => {
+        btn.addEventListener('click', () => {
+            import(/* webpackChunkName: "sentry_feedback" */ './sentry_feedback').then((mod) => {
+                handler(mod, btn);
+            });
+        });
+    });
+}
+
 function initSentryFeedback() {
-    document.querySelectorAll('[data-sentry-feedback]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            import(/* webpackChunkName: "sentry_feedback" */ './sentry_feedback').then((mod) => {
-                mod.openFeedbackForm(btn, 'general');
-            });
-        });
-    });
-
-    document.querySelectorAll('[data-sentry-login-feedback]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            import(/* webpackChunkName: "sentry_feedback" */ './sentry_feedback').then((mod) => {
-                mod.openFeedbackForm(btn, 'login');
-            });
-        });
-    });
-
-    document.querySelectorAll('[data-sentry-report-dialog]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            import(/* webpackChunkName: "sentry_feedback" */ './sentry_feedback').then((mod) => {
-                mod.openReportDialog(btn);
-            });
-        });
-    });
+    bindLazySentryTrigger('[data-sentry-feedback]', (mod, btn) => mod.openFeedbackForm(btn, 'general'));
+    bindLazySentryTrigger('[data-sentry-login-feedback]', (mod, btn) => mod.openFeedbackForm(btn, 'login'));
+    bindLazySentryTrigger('[data-sentry-report-dialog]', (mod, btn) => mod.openReportDialog(btn));
 }
 
 window.addEventListener('DOMContentLoaded', () => {
