@@ -51,7 +51,7 @@ urlpatterns = (
         path(
             "ucet/prihlaseni/",
             views.KsichtLoginView.as_view(
-                template_name="registration/login.html",
+                template_name="account/login.html",
                 form_class=forms.KsichtAuthenticationForm,
             ),
             name="login",
@@ -89,25 +89,31 @@ urlpatterns = (
         path(
             "ucet/zapomenute-heslo/",
             auth_views.PasswordResetView.as_view(
-                form_class=forms.KsichtPasswordResetForm
+                template_name="account/password_reset_form.html",
+                form_class=forms.KsichtPasswordResetForm,
             ),
             name="password_reset",
         ),
         path(
             "ucet/zapomenute-heslo/hotovo/",
-            auth_views.PasswordResetDoneView.as_view(),
+            auth_views.PasswordResetDoneView.as_view(
+                template_name="account/password_reset_done.html"
+            ),
             name="password_reset_done",
         ),
         path(
             "ucet/zapomenute-heslo/overeni/<uidb64>/<token>/",
             auth_views.PasswordResetConfirmView.as_view(
-                form_class=forms.KsichtSetPasswordForm
+                template_name="account/password_reset_confirm.html",
+                form_class=forms.KsichtSetPasswordForm,
             ),
             name="password_reset_confirm",
         ),
         path(
             "ucet/zapomenute-heslo/dokonceno/",
-            auth_views.PasswordResetCompleteView.as_view(),
+            auth_views.PasswordResetCompleteView.as_view(
+                template_name="account/password_reset_complete.html"
+            ),
             name="password_reset_complete",
         ),
         path(

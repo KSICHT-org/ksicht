@@ -69,7 +69,7 @@ def custom_server_error(request, *args, **kwargs):
 
 class UserProfileEditView(UpdateView):
     form_class = forms.KsichtEditProfileForm
-    template_name = "registration/user_change_form.html"
+    template_name = "account/user_change_form.html"
     success_url = reverse_lazy("edit_profile")
 
     @method_decorator(csrf_protect)
@@ -110,7 +110,7 @@ class UserProfileEditView(UpdateView):
 
 class KsichtPasswordChangeView(auth_views.PasswordChangeView):
     form_class = forms.KsichtChangePasswordForm
-    template_name = "registration/password_change_form.html"
+    template_name = "account/password_change_form.html"
     success_url = reverse_lazy("password_change")
 
     def form_valid(self, form):
@@ -120,7 +120,7 @@ class KsichtPasswordChangeView(auth_views.PasswordChangeView):
 
 class AccountManagementView(FormView):
     form_class = forms.AccountDeactivateForm
-    template_name = "registration/account_management.html"
+    template_name = "account/account_management.html"
 
     @method_decorator(csrf_protect)
     @method_decorator(login_required)

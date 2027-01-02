@@ -39,7 +39,7 @@ def test_password_strength_widget_rendered_on_all_three_forms(client: Client):
     assert "Použij aspoň 10 znaků." in chg_html
 
     reset_html = render_to_string(
-        "registration/password_reset_confirm.html",
+        "account/password_reset_confirm.html",
         {"form": KsichtSetPasswordForm(user)},
     )
     assert "ks-pw-strength" in reset_html
