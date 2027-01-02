@@ -1,0 +1,75 @@
+.ks-linktree {
+    width: 100%;
+}
+
+.ks-linktree__intro {
+    margin-bottom: 1.5rem;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--ksicht-text-primary);
+    text-wrap: pretty;
+}
+
+.ks-linktree__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.875rem;
+}
+
+// Qualified with .content a so it cleanly overrides flatpage link underlines
+.content a.ks-linktree__card,
+a.ks-linktree__card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--ksicht-radius-lg);
+    border: 1px solid var(--ksicht-border);
+    background: var(--ksicht-surface-subtle);
+    color: var(--ksicht-text-primary);
+    text-decoration: none;
+    overflow-wrap: break-word;
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out;
+
+    @media (hover: hover) {
+        &:hover {
+            border-color: var(--ksicht-border-accent-soft);
+            background: var(--ksicht-surface-accent-tint);
+            box-shadow: 0 4px 14px rgba(1, 87, 192, 0.1);
+            transform: translateY(-2px);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--ksicht-focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+.ks-linktree__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ksicht-brand);
+
+    .icon {
+        flex-shrink: 0;
+        color: var(--ksicht-brand);
+    }
+}
+
+.ks-linktree__desc {
+    margin: 0;
+    font-size: 0.925rem;
+    line-height: 1.5;
+    color: var(--ksicht-text-secondary);
+
+    strong {
+        color: var(--ksicht-text-primary);
+        font-weight: 600;
+    }
+}
