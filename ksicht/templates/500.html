@@ -10,6 +10,23 @@
 <div class="box p-5">
     <p class="mb-4">Zkus stránku za chvíli načíst znovu. Kdyby se chyba opakovala, dej nám vědět na <a href="mailto:ksicht@natur.cuni.cz">ksicht@natur.cuni.cz</a>.</p>
     <div class="buttons mb-0">
+        {% if sentry_dsn and sentry_event_id %}
+        <button
+            type="button"
+            class="button is-warning"
+            data-sentry-report-dialog
+            data-sentry-dsn="{{ sentry_dsn }}"
+            data-sentry-event-id="{{ sentry_event_id }}"
+            {% if user.is_authenticated %}
+                {% if user.is_hijacked %}
+                data-sentry-hijacked="true"
+                {% else %}
+                data-sentry-user-name="{{ user.get_full_name|default:user.email }}"
+                data-sentry-user-email="{{ user.email }}"
+                {% endif %}
+            {% endif %}
+        >Nahlásit podrobnosti</button>
+        {% endif %}
         <button type="button" class="button is-link" onclick="location.reload()">Zkusit znovu</button>
         <a href="{% url "core:home" %}" class="button is-light">Zpět na úvod</a>
     </div>

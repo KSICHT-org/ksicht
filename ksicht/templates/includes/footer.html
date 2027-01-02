@@ -55,6 +55,25 @@
                         <span>Zulip</span>
                     </a>
                 </div>
+                {% if user.is_authenticated and sentry_dsn %}
+                <p class="is-size-7 mb-3">
+                    <button
+                        type="button"
+                        class="button is-small is-light"
+                        data-sentry-feedback
+                        data-sentry-dsn="{{ sentry_dsn }}"
+                        {% if user.is_hijacked %}
+                        data-sentry-hijacked="true"
+                        {% else %}
+                        data-sentry-user-name="{{ user.get_full_name|default:user.email }}"
+                        data-sentry-user-email="{{ user.email }}"
+                        {% endif %}
+                    >
+                        <span class="icon"><i class="fas fa-bug fa-fw" aria-hidden="true"></i></span>
+                        <span>Nahlásit problém</span>
+                    </button>
+                </p>
+                {% endif %}
                 <p class="is-size-7 ks-text-muted mb-3">
                     <i class="fas fa-comments fa-fw mr-1 has-text-link" aria-hidden="true"></i> Organizátoři pro vzájemnou komunikaci využívají <a href="https://ksicht.zulipchat.com/" target="_blank" rel="noopener" class="has-text-weight-semibold has-text-link">Zulip</a>.
                 </p>

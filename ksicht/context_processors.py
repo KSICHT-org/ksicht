@@ -75,4 +75,5 @@ def global_info(request):
         "siteinfo": settings.SITEINFO,
         "announcements": announcements,
         "ui_spark": ui_spark,
+        "sentry_dsn": getattr(settings, "SENTRY_DSN", None) or "",
     }
